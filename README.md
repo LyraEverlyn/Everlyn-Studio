@@ -61,6 +61,10 @@ ui/<Tên UI>/<Nhóm>/<script>.lua      UI Editor, vd ui/Login/Triggers/checkday.
 
 Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creative Tools (Công cụ sáng tạo) là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Creative Tools" để chuyển.
 
+`_G` được hiểu như trong Lua: `_G.x`, `_G["x"]` và `function _G.x()` chính là toàn cục `x` (gợi ý sau `_G.`, tham chiếu, đổi tên, không báo "chưa khai báo"). Mỗi phạm vi có `_G` riêng nên `_G` của Creative Tools không thấy toàn cục của UI và ngược lại. Viết `local _G = ...` thì `_G` là biến thường.
+
+API Mini World lấy từ API Pack (mọi mảnh của ngôn ngữ tài liệu, gồm cả `internal`): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
+
 ## Lỗi, cảnh báo và tham chiếu
 
 Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), bỏ qua script đang tắt; thông điệp theo ngôn ngữ tài liệu (English / Tiếng Việt). Mỗi luật chỉnh được mức Off / Hint / Info / Warning / Error trong Editor settings › Problems.

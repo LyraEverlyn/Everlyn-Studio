@@ -7,6 +7,8 @@
  * - Symbol: biến local, tham số, biến vòng for, local function, self; có vị trí khai báo, nơi bắt đầu thấy được (from),
  *   biểu thức khởi tạo (init), các lần gán lại (assigns) và mọi chỗ dùng (refs). Dùng cho gợi ý, definition, references, biến không dùng.
  * - globals: các lần gán cho tên toàn cục; writes: gán trường (a.b = ..., function a:b() ...); globalRefs: chỗ đọc tên toàn cục.
+ * - _G (khi không bị che bởi biến local tên _G): _G.x, _G["x"] và function _G.x() được coi đúng là toàn cục x
+ *   (node name có viaG = true, vị trí là chỗ chữ x) → gợi ý, tham chiếu, đổi tên, "chưa khai báo" đều hiểu như x.
  * Biểu thức được giữ dạng node chưa tính kiểu; kiểu tính lười ở _lua-types.js (cần biết tệp khác cùng phạm vi).
  * Chú thích ngay trên một khai báo là tài liệu của nó; hỗ trợ ---@param tên kiểu, ---@return kiểu, ---@type kiểu.
  * © Lyra Everlyn. Code theo giấy phép MIT.
@@ -158,6 +160,18 @@
       if (sym) { sym.refs.push(t.s); out.refAt[t.s] = sym; } else out.globalRefs.push({ name: t.v, at: t.s });
       return n;
     }
+    /** <summary>Toàn cục nm viết qua _G (at = vị trí chữ nm trong code).</summary> */
+    function gName(nm, at){
+      out.globalRefs.push({ name: nm, at: at, viaG: true });
+      return { op: 'name', name: nm, at: at, sym: null, viaG: true };
+    }
+    /** <summary>e là _G toàn cục (không phải biến local tên _G).</summary> */
+    function isG(e){ return e && e.op === 'name' && e.name === '_G' && !e.sym && !e.viaG; }
+    /** <summary>Đang đứng ở ["tên"] (chuỗi thường, tên hợp lệ): trả token chuỗi, không thì null.</summary> */
+    function gKey(){
+      var a = toks[p], b = toks[p + 1], c = toks[p + 2];
+      return a && a.t === 'op' && a.v === '[' && b && b.t === 'str' && !b.long && !b.open && /^[A-Za-z_]\w*$/.test(b.v) && !KW[b.v] && c && c.t === 'op' && c.v === ']' ? b : null;
+    }
 
     //#region [Expressions]
     var BIN = { 'or': [1, 1], 'and': [2, 2], '<': [3, 3], '>': [3, 3], '<=': [3, 3], '>=': [3, 3], '~=': [3, 3], '==': [3, 3],
@@ -203,6 +217,8 @@
       var st = tk().s, e = primary();
       for (;;) {
         var t = tk();
+        if (isG(e) && is('.') && toks[p + 1] && toks[p + 1].t === 'name') { nx(); var gk = name(); e = gName(gk.v, gk.s); continue; }
+        if (isG(e) && gKey()) { var gs = gKey(); nx(); nx(); nx(); e = gName(gs.v, gs.s + 1); continue; }
         if (is('.')) { nx(); var k = name(); e = { op: 'index', obj: e, key: k.v, at: k.s }; out.fieldRefs.push({ obj: e.obj, key: k.v, at: k.s, node: e }); }
         else if (is('[')) {
           nx(); var ke = expr(); want(']');
@@ -417,6 +433,7 @@
 
     function funcStat(){
       var ft = nx(), doc = docAbove(src, L.comments, ft.s), first = name(), target = nameNode(first), path = first.v, selfOf = null;
+      if (isG(target) && is('.') && toks[p + 1] && toks[p + 1].t === 'name') { nx(); var gk = name(); target = gName(gk.v, gk.s); path = gk.v; } // function _G.x()
       while (is('.') || is(':')) {
         var colon = nx().v === ':', k = name(), obj = target;
         path += (colon ? ':' : '.') + k.v;
