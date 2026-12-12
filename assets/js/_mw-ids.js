@@ -1,0 +1,313 @@
+/**
+ * <summary>
+ * [MW IDs] ID khối, vật phẩm, sinh vật của Mini World trong Everlyn Studio:
+ * - Dữ liệu: assets/data/ids/<loại>.json { format: 'everlyn-studio-ids', v, lang, rows: [[id, tên, mô tả], ...] }, chỉ tải khi cần.
+ *   Thêm loại mới: thêm một mục vào CATS (và tệp .json cùng dạng), không phải sửa chỗ nào khác.
+ * - Hộp "Insert ID" (phím tắt mặc định Ctrl+Alt+I, đổi trong Editor settings, hoặc nút # ID trên thanh dưới editor):
+ *   chọn loại ở thanh bên trái, tìm theo tên (không cần dấu), số ID hoặc mô tả, chèn số ID (kèm tên trong chú thích nếu muốn).
+ *   Con trỏ đang ở trên một số: hộp mở sẵn ID đó và nút chính thành "Replace" (chọn lại ID).
+ * - Đoán loại theo ngữ cảnh: tên tham số của hàm đang gọi (blockid, itemid, actorid...) hoặc tên biến được gán (local blockid = 12).
+ * - Hover trên số ở các chỗ đó: tên và mô tả. Gợi ý code ở các chỗ đó: gõ tên khối/vật phẩm, chọn thì chèn số ID.
+ * Mọi phần bật/tắt được trong Editor settings › Features.
+ * © Lyra Everlyn. Code theo giấy phép MIT.
+ * </summary>
+ */
+(function(S){
+  'use strict';
+
+  //#region [Config]
+  var BASE = 'assets/data/ids/';
+  /**
+   * <summary>Các loại ID. param = tên tham số / tên biến thuộc loại này. Loại sau (trong danh sách) không ghi đè loại trước.</summary>
+   */
+  var CATS = [
+    { id: 'block', name: 'Blocks', one: 'Block', icon: 'fa-solid fa-cube', file: 'blocks.json', param: /block(?!range)/i },
+    { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', param: /item(?!num|ix|cnt|count)|equipid/i },
+    { id: 'creature', name: 'Creatures', one: 'Creature', icon: 'fa-solid fa-paw', file: 'creatures.json', param: /^(target)?actorid$|creature(?!s?group)|monster|mobid/i }
+  ];
+  /** <summary>Số dòng mỗi trang của hộp chọn (nút mũi tên để sang trang).</summary> */
+  var PAGE = 200;
+  //#endregion
+
+  //#region [Data]
+  var data = {}, loading = {};
+  function cat(id){ return CATS.filter(function(c){ return c.id === id; })[0] || null; }
+
+  /** <summary>Bỏ dấu tiếng Việt + chữ thường, để tìm "cat lun" ra "Cát Lún".</summary> */
+  function fold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); }
+  /** <summary>Bỏ mã màu / định dạng của Mini World (#cRRGGBB, #R, #n...) khỏi mô tả để hiển thị.</summary> */
+  function plain(s){ return String(s || '').replace(/#c[0-9a-fA-F]{0,6}/g, '').replace(/#[WKRGBYLnbr]/g, ' ').replace(/\s+/g, ' ').trim(); }
+
+  /**
+   * <summary>Tải một loại (một lần). Trả Promise { rows, byId: Map, keys: chuỗi tìm đã bỏ dấu }.</summary>
+   */
+  function load(id){
+    if (data[id]) return Promise.resolve(data[id]);
+    if (loading[id]) return loading[id];
+    var c = cat(id);
+    if (!c) return Promise.reject(new Error('unknown kind ' + id));
+    loading[id] = fetch(BASE + c.file, { cache: 'no-cache', credentials: 'omit' })
+      .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function(j){
+        var rows = (j && j.rows) || [], byId = new Map(), keys = new Array(rows.length);
+        rows.forEach(function(r, i){ r[2] = plain(r[2]); byId.set(r[0], r); keys[i] = fold(r[1]); });
+        delete loading[id];
+        return (data[id] = { rows: rows, byId: byId, keys: keys });
+      }, function(e){ delete loading[id]; throw e; });
+    return loading[id];
+  }
+  function loadAll(){ return Promise.all(CATS.map(function(c){ return load(c.id).catch(function(){ return null; }); })); }
+
+  /** <summary>Dòng [id, tên, mô tả] của một ID (null nếu chưa tải hoặc không có).</summary> */
+  function find(kind, id){ var d = data[kind]; return d ? d.byId.get(+id) || null : null; }
+  //#endregion
+
+  //#region [Context] Số ID nằm ở đâu: tham số nào của hàm nào, hoặc gán cho biến tên gì
+  /** <summary>Loại ID theo tên tham số / tên biến (null nếu không đoán được).</summary> */
+  function kindOfName(n){
+    if (!n) return null;
+    for (var i = 0; i < CATS.length; i++) if (CATS[i].param.test(n)) return CATS[i].id;
+    return null;
+  }
+
+  /**
+   * <summary>Loại ID cho vị trí pos (trong code, không phải chuỗi/chú thích): theo tham số hàm đang gọi, hoặc biến được gán.</summary>
+   * <returns>{ kind, why: 'blockid' (tên tham số/biến) } hoặc null</returns>
+   */
+  function kindAt(model, pos){
+    var path = S.scopes.pathOfModel(model);
+    if (!path) return null;
+    var an = S.intellisense.analysis(path), off = model.getOffsetAt(pos);
+    if (S.luaParse.inCommentOrString(an, off)) return null;
+    var ci = null;
+    try { ci = S.intellisense.callInfo(model, pos); } catch (e) { ci = null; }
+    if (ci) {
+      var p = ci.params[ci.index];
+      var k = p && kindOfName(p.name);
+      return k ? { kind: k, why: p.name, fn: ci.label } : null;
+    }
+    // local blockid = 12 / item.itemid = 12 / { itemid = 12 } / if blockid == 12
+    var line = model.getLineContent(pos.lineNumber), w = model.getWordAtPosition(pos);
+    var before = line.slice(0, (w ? w.startColumn : pos.column) - 1);
+    var m = /([A-Za-z_]\w*)\s*(?:==|~=|=)\s*$/.exec(before);
+    var k2 = m && kindOfName(m[1]);
+    return k2 ? { kind: k2, why: m[1] } : null;
+  }
+
+  /** <summary>Số nguyên dưới con trỏ: { value, range } hoặc null.</summary> */
+  function numberAt(model, pos){
+    var line = model.getLineContent(pos.lineNumber), re = /\d+/g, m;
+    while ((m = re.exec(line))) {
+      var s = m.index + 1, e = s + m[0].length;
+      if (pos.column < s || pos.column > e) continue;
+      // Không phải một phần của tên (abc12) hay số thực (1.5, 0x1F)
+      var pre = line[m.index - 1], post = line[m.index + m[0].length];
+      if (pre && /[\w.]/.test(pre)) return null;
+      if (post && /[\w.]/.test(post)) return null;
+      return { value: +m[0], range: new monaco.Range(pos.lineNumber, s, pos.lineNumber, e) };
+    }
+    return null;
+  }
+  //#endregion
+
+  //#region [Hover]
+  function L(en, vi){ return S.settings.get('docsLang') === 'vi' ? vi : en; }
+
+  function rowDoc(c, r){
+    return '**' + c.one + ' ' + r[0] + '** · ' + r[1] + (r[2] ? '\n\n' + r[2] : '') +
+      '\n\n*' + L('Pick another ID: ', 'Chọn ID khác: ') + S.settings.get('idKey') + '*';
+  }
+
+  function hover(model, pos){
+    if (S.settings.get('idHover') === false) return null;
+    var n = numberAt(model, pos);
+    if (!n) return null;
+    var k = kindAt(model, pos);
+    if (!k) return null;
+    var c = cat(k.kind);
+    if (!data[k.kind]) {
+      // Chưa tải: tải rồi Monaco hỏi lại lần sau (lần đầu không có popup)
+      return load(k.kind).then(function(){ return hover(model, pos); }, function(){ return null; });
+    }
+    var r = find(k.kind, n.value);
+    var md = r ? rowDoc(c, r) : '**' + c.one + ' ' + n.value + '** · *' + L('not in the ID list', 'không có trong danh sách ID') + '*';
+    return { range: n.range, contents: [{ value: md }] };
+  }
+  //#endregion
+
+  //#region [Suggest] Ở chỗ cần ID: gõ tên → chèn số
+  function suggest(ctx){
+    if (ctx.where !== 'code' || S.settings.get('idSuggest') === false) return [];
+    var model = ctx.model, pos = ctx.position;
+    var k = kindAt(model, pos);
+    if (!k) return [];
+    var d = data[k.kind];
+    if (!d) { load(k.kind).catch(function(){}); return []; }
+    var c = cat(k.kind), K = monaco.languages.CompletionItemKind;
+    // Thay cả phần số / chữ vừa gõ
+    var line = model.getLineContent(pos.lineNumber), b = /[\w]*$/.exec(line.slice(0, pos.column - 1))[0];
+    var range = new monaco.Range(pos.lineNumber, pos.column - b.length, pos.lineNumber, pos.column);
+    return d.rows.map(function(r, i){
+      return {
+        label: { label: r[1], description: c.one + ' ' + r[0] }, kind: K.Value,
+        insertText: String(r[0]), filterText: d.keys[i] + ' ' + d.keys[i].replace(/ /g, '') + ' ' + r[1] + ' ' + r[0], range: range,
+        documentation: { value: rowDoc(c, r) }, sortText: 'zz' + String(i).padStart(6, '0'), _afterNum: true
+      };
+    });
+  }
+  //#endregion
+
+  //#region [Picker] Hộp "Insert ID"
+  var last = { kind: 'block', q: {}, sel: {} };
+  function esc(s){ return S.ui.esc(s); }
+
+  /** <summary>Kết quả tìm: số = khớp ID trước (đúng rồi đến bắt đầu bằng), rồi tên bắt đầu bằng, tên chứa, mô tả chứa.</summary> */
+  function search(d, q){
+    q = fold(q).trim();
+    if (!q) return { list: d.rows, total: d.rows.length };
+    var num = /^\d+$/.test(q), a = [], b = [], cc = [], dd = [], words = q.split(/\s+/);
+    d.rows.forEach(function(r, i){
+      var id = String(r[0]), key = d.keys[i];
+      if (num && id === q) a.push(r);
+      else if (num && id.indexOf(q) === 0) b.push(r);
+      else if (key.indexOf(q) === 0) b.push(r);
+      else if (words.every(function(w){ return key.indexOf(w) >= 0; })) cc.push(r);
+      else if (!num && q.length > 2 && fold(r[2]).indexOf(q) >= 0) dd.push(r);
+    });
+    var list = a.concat(b, cc, dd);
+    return { list: list, total: list.length };
+  }
+
+  /** <summary>Chèn / thay ID trong editor. Thay cả chú thích tên cũ --[[...]] ngay sau số (nếu có).</summary> */
+  function put(editor, range, r, withName){
+    var model = editor.getModel(), text = String(r[0]);
+    if (withName) text += ' --[[' + r[1].replace(/\]\]/g, '] ]') + ']]';
+    var rg = range || editor.getSelection();
+    if (range) {
+      var rest = model.getLineContent(range.startLineNumber).slice(range.endColumn - 1), m = /^\s*--\[\[[^\]]*\]\]/.exec(rest);
+      if (m) rg = new monaco.Range(range.startLineNumber, range.startColumn, range.startLineNumber, range.endColumn + m[0].length);
+    }
+    editor.focus();
+    editor.pushUndoStop();
+    editor.executeEdits('mw-ids', [{ range: rg, text: text, forceMoveMarkers: true }]);
+    editor.pushUndoStop();
+  }
+
+  /** <summary>Mở hộp chọn ID. Cần một editor đang mở.</summary> */
+  function form(){
+    var editor = S.editors.editor && S.editors.editor();
+    if (!editor || !editor.getModel()) { S.ui.toast('Open a script first, then press ' + S.settings.get('idKey') + ' to insert an ID.', 'err'); return; }
+    var model = editor.getModel(), pos = editor.getPosition(), sel = editor.getSelection();
+    var at = sel && sel.isEmpty() ? numberAt(model, pos) : null, ctx = null;
+    try { ctx = kindAt(model, pos); } catch (e) { ctx = null; }
+    var kind = ctx ? ctx.kind : last.kind, pick = at ? at.value : null;
+
+    var html =
+      '<div class="side-dlg idp">' +
+        '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + CATS.map(function(c){
+          return '<button role="tab" data-idk="' + c.id + '"><i class="' + c.icon + '"></i> ' + esc(c.name) + '<small data-cnt="' + c.id + '"></small></button>';
+        }).join('') + '</div>' +
+        '<div class="idp-pane">' +
+          '<div class="field search"><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name, ID or description"><i class="fa-solid fa-magnifying-glass"></i></div>' +
+          (ctx ? '<p class="idp-ctx"><i class="fa-solid fa-location-crosshairs"></i> ' + esc('Here the code expects ' + cat(ctx.kind).name.toLowerCase() + ' (' + ctx.why + (ctx.fn ? ' of ' + ctx.fn : '') + ')') + '</p>' : '') +
+          '<div class="evf-list idp-list" id="idpList" role="listbox" tabindex="-1"></div>' +
+          '<div class="idp-pager" id="idpPager">' +
+            '<button class="btn idp-pg" data-pg="-1" title="Previous page (Alt+←)"><i class="fa-solid fa-chevron-left"></i></button>' +
+            '<span id="idpMore"></span>' +
+            '<button class="btn idp-pg" data-pg="1" title="Next page (Alt+→)"><i class="fa-solid fa-chevron-right"></i></button>' +
+          '</div>' +
+          '<label class="idp-opt"><input type="checkbox" id="idpName"' + (S.prefs.get('idComment', false) ? ' checked' : '') + '> Add the name as a comment, like <code>12 --[[Name]]</code></label>' +
+        '</div>' +
+      '</div>';
+
+    var cur = null, shownList = [], page = 0;
+    S.ui.dialog({
+      title: at ? 'Pick another ID' : 'Insert ID', html: html, ok: at ? 'Replace' : 'Insert', wide: true,
+      onOpen: function(d){
+        d.classList.add('idp-dlg');
+        var q = d.querySelector('#idpQ'), list = d.querySelector('#idpList'), more = d.querySelector('#idpMore'), pager = d.querySelector('#idpPager');
+        function tab(k){
+          kind = k; last.kind = k;
+          d.querySelectorAll('[data-idk]').forEach(function(b){ var on = b.dataset.idk === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+          q.value = last.q[k] || '';
+          cur = pick != null && find(k, pick) ? pick : last.sel[k] || null;
+          pick = null;
+          if (!data[k]) {
+            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>'; pager.hidden = true;
+            load(k).then(function(){ if (kind === k) { counts(); render(); } }, function(){ if (kind === k) list.innerHTML = '<p class="evf-empty">Could not load the list. Check your connection and try again.</p>'; });
+            return;
+          }
+          render();
+        }
+        function counts(){ CATS.forEach(function(c){ var s = d.querySelector('[data-cnt="' + c.id + '"]'); if (s && data[c.id]) s.textContent = data[c.id].rows.length.toLocaleString('en-US'); }); }
+        /**
+         * <summary>Vẽ một trang kết quả. to: số trang muốn đến (bỏ trống = trang có dòng đang chọn).</summary>
+         */
+        function render(to){
+          var dd = data[kind];
+          if (!dd) return;
+          var res = search(dd, q.value), pages = Math.max(1, Math.ceil(res.total / PAGE));
+          var r0 = cur != null ? dd.byId.get(cur) : null, at = r0 ? res.list.indexOf(r0) : -1;
+          if (to != null) { page = Math.max(0, Math.min(pages - 1, to)); r0 = null; }
+          else page = at >= 0 ? Math.floor(at / PAGE) : 0;
+          shownList = res.list.slice(page * PAGE, page * PAGE + PAGE);
+          if (!r0 || shownList.indexOf(r0) < 0) cur = shownList.length ? shownList[0][0] : null;
+          list.innerHTML = shownList.length ? shownList.map(function(r){
+            return '<div class="evf-item idp-item' + (r[0] === cur ? ' on' : '') + '" role="option" data-id="' + r[0] + '">' +
+              '<em>' + r[0] + '</em><div><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</div></div>';
+          }).join('') : '<p class="evf-empty">No ' + cat(kind).name.toLowerCase() + ' match.</p>';
+          // "201–400 of 2,040" + mũi tên trang trước / sau
+          pager.hidden = !res.total;
+          more.textContent = res.total ? (page * PAGE + 1).toLocaleString('en-US') + '–' + (page * PAGE + shownList.length).toLocaleString('en-US') + ' of ' + res.total.toLocaleString('en-US') : '';
+          pager.querySelector('[data-pg="-1"]').disabled = page === 0;
+          pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
+          if (to != null) list.scrollTop = 0;
+          var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+        }
+        function choose(id){ cur = id; last.sel[kind] = id; list.querySelectorAll('.idp-item').forEach(function(x){ x.classList.toggle('on', +x.dataset.id === id); }); }
+        function move(dl){
+          if (!shownList.length) return;
+          var i = -1; shownList.forEach(function(r, j){ if (r[0] === cur) i = j; });
+          choose(shownList[Math.max(0, Math.min(shownList.length - 1, i + dl))][0]);
+          var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+        }
+        d.querySelector('.side-tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-idk]'); if (b && b.dataset.idk !== kind) { tab(b.dataset.idk); q.focus(); } });
+        q.addEventListener('input', function(){ last.q[kind] = q.value; cur = null; render(); });
+        pager.addEventListener('click', function(e){ var b = e.target.closest('[data-pg]'); if (b && !b.disabled) { render(page + +b.dataset.pg); q.focus(); } });
+        q.addEventListener('keydown', function(e){
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); }
+          else if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); move(e.key === 'PageDown' ? 8 : -8); }
+          else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); render(page + (e.key === 'ArrowRight' ? 1 : -1)); }
+        });
+        list.addEventListener('click', function(e){ var it = e.target.closest('.idp-item'); if (it) choose(+it.dataset.id); });
+        list.addEventListener('dblclick', function(e){ if (e.target.closest('.idp-item')) d.querySelector('[data-x=ok]').click(); });
+        d.querySelector('#idpName').addEventListener('change', function(e){ S.prefs.set('idComment', e.target.checked); });
+        counts();
+        tab(kind);
+        loadAll().then(counts);
+      },
+      onOk: function(d){
+        var r = cur != null && find(kind, cur);
+        if (!r) return false;
+        last.sel[kind] = r[0];
+        return { r: r, name: d.querySelector('#idpName').checked };
+      }
+    }).then(function(res){ if (res) put(editor, at && at.range, res.r, res.name); });
+  }
+  //#endregion
+
+  //#region [Install]
+  var installed = false;
+  function install(){
+    if (installed) return;
+    installed = true;
+    monaco.languages.registerHoverProvider('lua', { provideHover: function(m, p){ try { return hover(m, p); } catch (e) { console.warn('[mw-ids]', e); return null; } } });
+    S.intellisense.addProvider({ id: 'mw-ids', suggest: function(ctx){ try { return suggest(ctx); } catch (e) { console.warn('[mw-ids]', e); return []; } } });
+  }
+  //#endregion
+
+  S.mwIds = {
+    CATS: CATS, install: install, load: load, form: form, find: find,
+    _kindOfName: kindOfName, _search: search, _fold: fold, _plain: plain
+  };
+})(window.Studio = window.Studio || {});

@@ -102,6 +102,7 @@
     var ed = g.editor = monaco.editor.create(g.host, o);
     roomySuggest(ed);
     if (S.opSymbols) S.opSymbols.attach(ed); // vẽ toán tử thành ký hiệu + tự sửa => / =<
+    if (S.colorCodes) S.colorCodes.attach(ed); // ô màu + bảng chọn màu cho mã màu Mini World trong chuỗi
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });

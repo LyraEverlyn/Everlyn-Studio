@@ -3,6 +3,7 @@
  * [Editorbar] Thanh dưới của từng nhóm editor (bố cục giống thanh dưới editor của Visual Studio, giao diện theo Studio):
  * - Zoom theo %, bấm để chọn mức (dùng chung các nấc cỡ chữ của S.settings).
  * - Số lỗi/cảnh báo của tệp (marker của Monaco), bấm để nhảy tới lỗi, mũi tên lên/xuống = lỗi trước/sau.
+ * - Nút "# ID": chèn / chọn lại ID khối, vật phẩm, sinh vật (_mw-ids.js).
  * - Dọn code: định dạng (nếu có formatter cho Lua), chuẩn hóa thụt lề, bỏ khoảng trắng cuối dòng, một dòng trống cuối tệp.
  * - Ln/Ch của con trỏ, thụt lề (SPC/TAB, cỡ), kiểu xuống dòng (CRLF/LF), mã hóa (UTF-8 / UTF-8 with BOM, lưu đúng BOM).
  * © Lyra Everlyn. Code theo giấy phép MIT.
@@ -22,6 +23,7 @@
         '<button class="ef-btn" data-f="next" title="Next issue (F8)"><i class="fa-solid fa-chevron-down"></i></button></span>' +
       '<span class="ef-sep"></span>' +
       '<button class="ef-btn ef-event" data-f="event"><i class="fa-solid fa-bolt"></i> Event</button>' +
+      '<button class="ef-btn ef-id" data-f="id"><i class="fa-solid fa-hashtag"></i> ID</button>' +
       '<button class="ef-btn ef-clean" data-f="clean" title="Code cleanup: format, fix indentation, remove trailing spaces"><i class="fa-solid fa-broom"></i></button>' +
       '<span class="ef-gap"></span>' +
       '<span class="ef-pos"></span>' +
@@ -60,6 +62,9 @@
     evb.hidden = !/\.lua$/i.test(path || '') || !S.mwEvents || S.settings.get('eventButton') === false;
     q('.ef-clean').hidden = S.settings.get('cleanButton') === false;
     evb.title = 'Register a Mini World event (' + S.settings.get('eventKey') + ')';
+    var idb = q('.ef-id');
+    idb.hidden = !/\.lua$/i.test(path || '') || !S.mwIds || S.settings.get('idButton') === false;
+    idb.title = 'Insert a block, item or creature ID. On a number: pick another ID (' + S.settings.get('idKey') + ')';
 
     var pos = ed.getPosition() || { lineNumber: 1, column: 1 };
     q('.ef-pos').textContent = 'Ln: ' + pos.lineNumber + ', Ch: ' + pos.column;
@@ -128,6 +133,8 @@
   var ACT = {
     /** <summary>Mở hộp "Register event" cho editor của nhóm này.</summary> */
     event: function(g){ if (g.editor) g.editor.focus(); S.mwEvents.form(); },
+    /** <summary>Mở hộp "Insert ID" cho editor của nhóm này.</summary> */
+    id: function(g){ if (g.editor) g.editor.focus(); S.mwIds.form(); },
     zoom: function(g, btn){
       var base = S.settings.get('fontSize'), cur = S.settings.fontSize(), sizes = S.settings.SIZES, b = 0;
       sizes.forEach(function(s, i){ if (Math.abs(s - base) < Math.abs(sizes[b] - base)) b = i; });
