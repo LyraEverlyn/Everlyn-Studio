@@ -6,7 +6,11 @@
  */
 
 /* #region [Section] */
-.fs-pane{max-height:min(66vh,640px);overflow:auto;margin:0 -6px;padding:0 6px}
+.fs-pane{height:min(62vh,600px);overflow:auto;margin:0 -6px;padding:0 6px}
+/* Tab nhóm cài đặt (dùng lại .th-tabs của hộp Themes) */
+.fs-tabs{margin:4px 0 10px}
+.fs-tabs i{font-size:12px}
+.fs-pane>.fs-zoom:first-child{margin-top:6px}
 .fs-h{display:flex;align-items:center;gap:8px;margin:16px 0 8px;color:var(--lav-t);font:600 14px 'Lora',Georgia,serif}
 .fs-h:first-child{margin-top:8px}
 .fs-zoom{font-size:12.5px}

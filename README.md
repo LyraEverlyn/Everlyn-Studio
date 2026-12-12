@@ -68,7 +68,7 @@ Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), 
 |---|---|---|
 | `syntax` | Error | Thiếu `end`/`)`, chuỗi chưa đóng, code sau `return`/`break` (Lua 5.1), `break` ngoài vòng lặp |
 | `undefined-global` | Warning | Tên toàn cục không được khai báo trong phạm vi (nói rõ nếu nó ở UI khác hoặc chỉ ở script đang tắt; hàm bị chặn trong sandbox như `require`) |
-| `unused-local` / `unused-function` | Warning | Biến / hàm cục bộ không được đọc (tên bắt đầu bằng `_` được bỏ qua) |
+| `unused-local` / `unused-function` | Hint | Biến / hàm cục bộ không được đọc (tên bắt đầu bằng `_` được bỏ qua) |
 | `unused-param` | Hint | Tham số / biến vòng lặp cuối danh sách không dùng |
 | `shadowing` | Warning | Biến cục bộ trùng tên che biến cục bộ khác, hoặc khai báo lại trong cùng khối |
 | `unreachable` | Warning | Code sau `return`, `break`, `error()`, `while true` không có `break` |
