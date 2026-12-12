@@ -36,6 +36,7 @@
   /** <summary>Danh sách [vị trí, độ dài, loại] cần tô trong tệp.</summary> */
   function collect(path){
     var IS = S.intellisense, an = IS.analysis(path), env = IS.envFor(path), out = [];
+    if (S.settings && S.settings.get('mwColors') === false) { collectLua(an, env, out); return out.sort(function(a, b){ return a[0] - b[0]; }); }
     var cls = { module: 'mwModule', enum: 'mwConst', func: 'mwMethod', 'const': 'mwConst' };
     an.globalRefs.forEach(function(g){
       var k = kindOf(env, g.name);
@@ -57,7 +58,7 @@
       if (!NAME_FNS[fn] || !a || a.op !== 'str' || !ev[a.v]) return;
       out.push([a.at, a.v.length + 2, IX.mwEvent]);
     });
-    if (!S.settings || S.settings.get('nameColors') !== false) collectLua(an, env, out);
+    collectLua(an, env, out);
     return out.sort(function(a, b){ return a[0] - b[0] || b[1] - a[1]; });
   }
 
@@ -66,6 +67,7 @@
    * Chỗ nào API Mini World đã tô thì bỏ qua.</summary>
    */
   function collectLua(an, env, out){
+    if (S.settings && S.settings.get('nameColors') === false) return;
     var taken = {}, called = {}, fnDecl = {};
     out.forEach(function(x){ taken[x[0]] = 1; });
     function add(at, len, t){ if (at == null || taken[at]) return; taken[at] = 1; out.push([at, len, IX[t]]); }

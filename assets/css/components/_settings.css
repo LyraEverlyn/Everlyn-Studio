@@ -52,3 +52,16 @@
 .fs-langs{margin-top:10px;padding-bottom:3px}
 @media (max-width:560px){.fs-choice{grid-column:auto}}
 /* #endregion */
+
+/* #region [Features] Tab bật/tắt mọi tính năng: ô tìm, xuất/nhập cài đặt, nút trả về mặc định cạnh tên */
+.ft-bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 6px}
+.ft-bar .btn{height:34px;padding:0 14px;font-size:13px}
+.ft-find{position:relative;flex:1 1 150px}
+.ft-find i{position:absolute;top:50%;left:12px;color:var(--muted);font-size:12px;transform:translateY(-50%);pointer-events:none}
+.ft-find input{padding-left:32px;font-size:13px}
+.ft-note{margin:4px 0 0;color:var(--muted);font-size:12.5px}
+.ft-none{margin:18px 0;color:var(--muted);text-align:center}
+.ft-group[hidden],.fs-toggle[hidden]{display:none}
+.ft-reset{margin-left:6px;padding:0 4px;border:none;background:none;color:var(--lav);font-size:11px;cursor:pointer;vertical-align:1px}
+.ft-reset:hover{color:var(--gold)}
+/* #endregion */

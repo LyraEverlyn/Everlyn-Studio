@@ -120,10 +120,10 @@
   }
 
   // Quay lại cửa sổ/tab: kiểm tra quyền + thay đổi trên đĩa (tối đa mỗi 1,5 giây); khi đang mở thì quét nhẹ mỗi 10 giây
-  function syncSoon(){ if (ws && !document.hidden && Date.now() - lastSync > 1500) syncDisk(false); }
+  function syncSoon(){ if (ws && S.settings.get('autoRescan') !== false && !document.hidden && Date.now() - lastSync > 1500) syncDisk(false); }
   addEventListener('focus', syncSoon);
   document.addEventListener('visibilitychange', syncSoon);
-  setInterval(function(){ if (ws && !document.hidden && document.hasFocus() && Object.keys(ws.files).length <= 400) syncDisk(false); }, 10000);
+  setInterval(function(){ if (ws && S.settings.get('autoRescan') !== false && !document.hidden && document.hasFocus() && Object.keys(ws.files).length <= 400) syncDisk(false); }, 10000);
   //#endregion
 
   //#region [Tree] Explorer theo cấu trúc Mini World
@@ -614,7 +614,10 @@
       '-',
       { label: 'Word wrap', icon: S.settings.get('wrap') === 'on' ? 'fa-solid fa-check' : 'fa-solid fa-paragraph', kbd: 'Alt+Z', run: toggleWrap },
       { label: 'Minimap', icon: S.settings.get('minimap') ? 'fa-solid fa-check' : 'fa-regular fa-map', run: toggleMinimap },
-      { label: 'Editor settings…', icon: 'fa-solid fa-gear', kbd: 'Ctrl+,', run: S.settings.open }
+      { label: 'Editor settings…', icon: 'fa-solid fa-gear', kbd: 'Ctrl+,', run: S.settings.open },
+      { label: 'Features on / off…', icon: 'fa-solid fa-toggle-on', run: function(){ S.settings.open('features'); } },
+      { label: 'Export settings…', icon: 'fa-solid fa-file-export', run: function(){ S.settings.exportAll(); } },
+      { label: 'Import settings…', icon: 'fa-solid fa-file-import', run: function(){ S.settings.importAll(); } }
     ]; },
     help: function(){ return [
       { label: 'December 2026 Feature Update', icon: 'fa-regular fa-star', run: S.actions.news },

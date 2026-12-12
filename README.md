@@ -31,7 +31,7 @@ assets/js/_workspace.js             Dự án trên ổ đĩa (File System Access
 assets/js/_ui.js                    Toast, dialog, menu nổi
 assets/js/_recent.js                Thẻ dự án gần đây: nhóm theo ngày, lọc, tìm, ghim, xóa
 assets/js/_actions.js               Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
-assets/js/_settings.js              Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap
+assets/js/_settings.js              Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap; tab Features bật/tắt mọi tính năng nhỏ (có ô tìm); xuất/nhập toàn bộ cài đặt .json
 assets/js/_editors.js               Nhóm editor chia màn hình, tab (xem trước, ghim, kéo thả), Monaco, lưu tệp, lưu bố cục theo dự án
 assets/js/_scopes.js                Phạm vi code Mini World (Công cụ sáng tạo / từng UI), definition + references trong cùng phạm vi
 assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khóa, snippet, hàm toàn cục, thư viện chuẩn (mô tả tiếng Anh + tiếng Việt)
@@ -52,6 +52,8 @@ assets/js/index.js                  Khởi động (nạp cuối)
 ```
 
 File màu cú pháp (Themes › Syntax colors › Export .json) là JSON: `{ "format": "everlyn-studio-syntax", "version": 1, "name", "tokens": { "bool": { "color": "#FF3366", "bold": true, "italic": false, "underline": false } } }`. Loại nào không có trong `tokens` thì theo bộ Code colors đang dùng.
+
+File cài đặt (Editor settings › Features › Export settings, hoặc View › Export settings…) là JSON: `{ "format": "everlyn-studio-settings", "version": 1, "settings": { … }, "problems": { "rules", "ignore" }, "theme": { "ui", "bg", "code" }, "syntax": { … } }`. Khi nhập, giá trị sai kiểu hoặc không có trong danh sách lựa chọn sẽ bị bỏ qua.
 
 Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "version": 1, "name", "files": { "path": "nội dung" }, "dirs": [], "mw": { "disabled": [] } }`.
 

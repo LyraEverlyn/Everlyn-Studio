@@ -92,7 +92,6 @@
     if (g.editor) return g.editor;
     var o = S.settings.monaco();
     o.theme = 'studio'; o.automaticLayout = true; o.tabSize = 4; o.insertSpaces = true; o.model = null;
-    o.renderWhitespace = 'selection'; o.smoothScrolling = true; o.cursorBlinking = 'smooth';
     o.mouseWheelZoom = false; // zoom do S.settings xử lý (theo nấc, lưu lại, áp cho mọi nhóm)
     // Tắt gợi ý theo chữ của Monaco (lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác).
     // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
@@ -139,8 +138,9 @@
     groups.forEach(function(g){ if (g.editor) { g.editor.updateOptions(o); roomySuggest(g.editor); } });
     if (window.monaco && (k === 'font' || k === 'customFont')) setTimeout(function(){ monaco.editor.remeasureFonts(); }, 60);
     hooks.zoom && hooks.zoom();
-    if (k === 'nameColors' && S.mwColors) S.mwColors.refresh();
     if (k === 'bracketPairs' && window.monaco) monaco.editor.getModels().forEach(brackets);
+    if ((k === 'nameColors' || k === 'mwColors') && S.mwColors) S.mwColors.refresh();
+    if (hooks.foot) groups.forEach(function(g){ hooks.foot(g); }); // nút Event / dọn code trên thanh dưới
   });
 
   /** <summary>Tô màu ngoặc theo cặp: Monaco giữ cờ này ở từng model, đổi tùy chọn editor thôi chưa đủ.</summary> */

@@ -36,8 +36,16 @@
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
   // opSymbols: vẽ == ~= <= >= .. ... :: thành ký hiệu (chỉ hiển thị); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, fixOps: true, eventKey: 'Ctrl+Alt+E', bracketPairs: true, nameColors: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors' };
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, fixOps: true, eventKey: 'Ctrl+Alt+E', bracketPairs: true, nameColors: true,
+    // Bật/tắt từng tính năng nhỏ (tab Features)
+    mwColors: true, showUnused: true, lineNumbers: true, folding: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
+    cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
+    highlightRefs: true, selectionHighlight: true, eventButton: true, cleanButton: true, autoRescan: true };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
+    mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
+    whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
+    suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
+    eventButton: 'edEventButton', cleanButton: 'edCleanButton', autoRescan: 'autoRescan' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
   var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
@@ -59,6 +67,56 @@
     return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
   }
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
+
+  /**
+   * <summary>Tab Features: mọi tính năng nhỏ bật/tắt được, theo nhóm. k = khóa cài đặt, ch = các lựa chọn (không có = công tắc).</summary>
+   */
+  var FEATURES = [
+    { g: 'View', icon: 'fa-solid fa-eye', items: [
+      { k: 'minimap', name: 'Minimap', note: 'A small map of the file on the right side' },
+      { k: 'wrap', name: 'Word wrap', note: 'Wrap long lines to fit the editor (Alt+Z)' },
+      { k: 'lineNumbers', name: 'Line numbers', note: 'Numbers on the left of each line' },
+      { k: 'folding', name: 'Code folding', note: 'Arrows beside functions, ifs, loops and --#region to fold them' },
+      { k: 'indentGuides', name: 'Indent guides', note: 'Thin lines that show each indent level' },
+      { k: 'stickyScroll', name: 'Sticky scroll', note: 'Keep the current function and block headers at the top while you scroll' },
+      { k: 'smoothScroll', name: 'Smooth scrolling', note: 'Animate scrolling instead of jumping' },
+      { k: 'whitespace', name: 'Show spaces and tabs', note: 'Draw dots for spaces and arrows for tabs', ch: [['none', 'Never'], ['selection', 'In selection'], ['all', 'Always']] },
+      { k: 'cursorStyle', name: 'Cursor shape', note: 'How the text cursor looks', ch: [['line', 'Line'], ['block', 'Block'], ['underline', 'Underline']] },
+      { k: 'cursorBlink', name: 'Blinking cursor', note: 'Off keeps the cursor solid' }
+    ] },
+    { g: 'Colors', icon: 'fa-solid fa-palette', items: [
+      { k: 'nameColors', name: 'Colors by meaning', note: 'Different colors for local variables, parameters, functions, globals and fields (Themes › Syntax colors)' },
+      { k: 'mwColors', name: 'Mini World API colors', note: 'Own colors for modules, API functions, constants and event names' },
+      { k: 'bracketPairs', name: 'Colored bracket pairs', note: 'Each pair of ( ) [ ] { } gets its own color' },
+      { k: 'showUnused', name: 'Fade unused code', note: 'Unused variables, parameters and functions look faded' },
+      { k: 'ligatures', name: 'Font ligatures', note: 'Join symbols like => and != when the font supports it' },
+      { k: 'opSymbols', name: 'Operator symbols', note: 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. The file keeps the real text' }
+    ] },
+    { g: 'Typing', icon: 'fa-solid fa-keyboard', items: [
+      { k: 'autoClose', name: 'Close brackets and quotes', note: 'Typing ( [ { " or \' adds the closing one' },
+      { k: 'fixOps', name: 'Fix reversed operators', note: 'Typing => becomes >= and =< becomes <=. Ctrl+Z undoes the fix' },
+      { k: 'dragText', name: 'Drag selected text', note: 'Move selected code by dragging it with the mouse' }
+    ] },
+    { g: 'Code suggestions', icon: 'fa-solid fa-wand-magic-sparkles', items: [
+      { k: 'suggestOnType', name: 'Suggest while typing', note: 'Off: the list only opens with Ctrl+Space' },
+      { k: 'snippets', name: 'Snippets', note: 'Suggest code templates like for, if, function, class' },
+      { k: 'callParens', name: 'Add parentheses to functions', note: 'Picking a function adds ( ) with its parameters to fill in' },
+      { k: 'suggestDocs', name: 'Docs beside suggestions', note: 'Off keeps the list compact. Ctrl+Space while the list is open shows or hides the docs' },
+      { k: 'paramHints', name: 'Parameter hints', note: 'Show the function signature while you type its arguments' },
+      { k: 'hover', name: 'Hover popups', note: 'Docs, types and problems when the mouse rests on a name' }
+    ] },
+    { g: 'References', icon: 'fa-solid fa-diagram-project', items: [
+      { k: 'highlightRefs', name: 'Highlight uses of a name', note: 'Mark every place the variable or function under the cursor is used' },
+      { k: 'selectionHighlight', name: 'Highlight same text', note: 'Mark other copies of the selected text' },
+      { k: 'codeLens', name: 'Reference counts', note: 'Show “N references” above functions and file-level variables' }
+    ] },
+    { g: 'Tools', icon: 'fa-solid fa-toolbox', items: [
+      { k: 'eventButton', name: 'Event button', note: 'The bolt “Event” button on the bar below the editor. The shortcut still works when it is hidden' },
+      { k: 'cleanButton', name: 'Code cleanup button', note: 'The broom button on the bar below the editor' },
+      { k: 'autoRescan', name: 'Watch the project folder', note: 'Check for files changed outside Studio every 10 seconds and when you come back. Off: use File › Reload from disk' },
+      { k: 'autoSave', name: 'Auto save', note: 'Save files by themselves', ch: [['off', 'Off'], ['delay', 'After 1 second'], ['focus', 'When leaving the editor']] }
+    ] }
+  ];
   var subs = [];
 
   function get(k){ return S.prefs.get(KEY[k], DEF[k]); }
@@ -130,7 +188,15 @@
       fontFamily: family(), fontSize: size, lineHeight: Math.round(size * 1.5),
       fontLigatures: get('ligatures') && (!f || !!f.lig),
       minimap: { enabled: get('minimap') }, wordWrap: get('wrap'), codeLens: get('codeLens'),
-      bracketPairColorization: { enabled: get('bracketPairs') }
+      bracketPairColorization: { enabled: get('bracketPairs') },
+      showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', folding: get('folding'),
+      guides: { indentation: get('indentGuides') }, stickyScroll: { enabled: get('stickyScroll') },
+      renderWhitespace: get('whitespace'), cursorStyle: get('cursorStyle'), cursorBlinking: get('cursorBlink') ? 'smooth' : 'solid',
+      smoothScrolling: get('smoothScroll'), dragAndDrop: get('dragText'),
+      autoClosingBrackets: get('autoClose') ? 'languageDefined' : 'never', autoClosingQuotes: get('autoClose') ? 'languageDefined' : 'never',
+      quickSuggestions: get('suggestOnType') ? { other: 'on', comments: 'off', strings: 'off' } : { other: 'off', comments: 'off', strings: 'off' },
+      suggestOnTriggerCharacters: get('suggestOnType'), parameterHints: { enabled: get('paramHints') }, hover: { enabled: get('hover') },
+      occurrencesHighlight: get('highlightRefs') ? 'singleFile' : 'off', selectionHighlight: get('selectionHighlight')
     };
   }
   //#endregion
@@ -149,8 +215,10 @@
       { id: 'font', name: 'Font and size', icon: 'fa-solid fa-font' },
       { id: 'editor', name: 'Editor', icon: 'fa-solid fa-sliders' },
       { id: 'suggest', name: 'Code suggestions', icon: 'fa-solid fa-wand-magic-sparkles' },
-      { id: 'problems', name: 'Problems', icon: 'fa-solid fa-triangle-exclamation' }
+      { id: 'problems', name: 'Problems', icon: 'fa-solid fa-triangle-exclamation' },
+      { id: 'features', name: 'Features', icon: 'fa-solid fa-toggle-on' }
     ];
+    var find = '';
     var tab = typeof section === 'string' && TABS.some(function(t){ return t.id === section; }) ? section : S.prefs.get('settingsTab', 'font');
     if (!TABS.some(function(t){ return t.id === tab; })) tab = 'font';
 
@@ -189,6 +257,7 @@
           toggle('codeLens', 'Reference counts', 'Show “N references” above functions and file-level variables', get('codeLens')) +
         '</div>';
       if (tab === 'problems') return S.diagnostics ? S.diagnostics.settingsHtml() : '';
+      if (tab === 'features') return featuresHtml();
       return '<h4 class="fs-h"><i class="fa-solid fa-language"></i> Language</h4><div class="fs-toggles">' +
           '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers, function signatures and problem messages</small>' +
             '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
@@ -208,6 +277,38 @@
             (get('eventKey') !== DEF.eventKey ? '<button class="fs-step" data-kbreset="eventKey">Reset to ' + DEF.eventKey + '</button>' : '') + '</span></span></div>' +
         '</div>';
     }
+    /** <summary>Tab Features: thanh tìm + xuất/nhập cài đặt, rồi mọi công tắc theo nhóm.</summary> */
+    function featuresHtml(){
+      var changed = 0;
+      var groups = FEATURES.map(function(G){
+        return '<div class="ft-group"><h4 class="fs-h"><i class="' + G.icon + '"></i> ' + esc(G.g) + '</h4><div class="fs-toggles">' + G.items.map(function(f){
+          var v = get(f.k), dv = DEF[f.k], mine = JSON.stringify(v) !== JSON.stringify(dv);
+          if (mine) changed++;
+          var rs = mine ? '<button class="ft-reset" data-ftreset="' + f.k + '" title="Back to default"><i class="fa-solid fa-rotate-left"></i></button>' : '';
+          var key = esc((f.name + ' ' + f.note + ' ' + G.g).toLowerCase());
+          if (f.ch) return '<div class="fs-toggle fs-choice" data-find="' + key + '"><span><b>' + esc(f.name) + rs + '</b><small>' + esc(f.note) + '</small>' +
+            '<span class="fs-steps fs-langs">' + f.ch.map(function(c){ return '<button class="fs-step' + (c[0] === v ? ' on' : '') + '" data-ftch="' + f.k + '" data-v="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</span></span></div>';
+          var on = f.k === 'wrap' ? v === 'on' : v !== false;
+          return toggle(f.k, esc(f.name) + rs, esc(f.note), on).replace('<label class="fs-toggle"', '<label class="fs-toggle" data-find="' + key + '"');
+        }).join('') + '</div></div>';
+      }).join('');
+      return '<div class="ft-bar"><div class="field ft-find"><i class="fa-solid fa-magnifying-glass"></i><input id="ftFind" spellcheck="false" placeholder="Find a feature" value="' + esc(find) + '"></div>' +
+          '<button class="btn" data-ftact="import"><i class="fa-solid fa-file-import"></i> Import settings</button>' +
+          '<button class="btn" data-ftact="export"><i class="fa-solid fa-file-export"></i> Export settings</button>' +
+          (changed ? '<button class="btn" data-ftact="reset"><i class="fa-solid fa-rotate-left"></i> Reset ' + changed + '</button>' : '') + '</div>' +
+        '<p class="ft-note">Turn any part of the editor on or off. Export settings saves everything (fonts, features, problems, themes and syntax colors) to one .json file you can import on another computer.</p>' +
+        groups + '<p class="ft-none" hidden>No feature matches.</p>';
+    }
+    /** <summary>Ẩn các mục không khớp ô tìm.</summary> */
+    function filter(root){
+      var q = find.trim().toLowerCase(), any = false;
+      root.querySelectorAll('.ft-group').forEach(function(G){
+        var vis = 0;
+        G.querySelectorAll('[data-find]').forEach(function(r){ var ok = !q || r.dataset.find.indexOf(q) >= 0; r.hidden = !ok; if (ok) vis++; });
+        G.hidden = !vis; if (vis) any = true;
+      });
+      var n = root.querySelector('.ft-none'); if (n) n.hidden = any;
+    }
     function toggle(k, label, note, on){
       return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
     }
@@ -219,11 +320,11 @@
         }).join('') + '</div><div class="fs-pane" id="fsPane" role="tabpanel"></div>',
       onOpen: function(d){
         var p = d.querySelector('#fsPane');
-        function draw(){ var y = p.scrollTop; p.innerHTML = pane(); p.scrollTop = y; }
+        function draw(){ var y = p.scrollTop; p.innerHTML = pane(); filter(p); p.scrollTop = y; }
         function showTab(id){
           tab = id; S.prefs.set('settingsTab', id);
           d.querySelectorAll('[data-fstab]').forEach(function(b){ var on = b.dataset.fstab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-          p.innerHTML = pane(); p.scrollTop = 0;
+          p.innerHTML = pane(); filter(p); p.scrollTop = 0;
         }
         showTab(tab);
         // Hộp thoại tự focus ô nhập đầu tiên (làm cuộn xuống): đưa focus về tab đang mở
@@ -235,6 +336,16 @@
           var kr = e.target.closest('[data-kbrec]'), kz = e.target.closest('[data-kbreset]');
           if (kz) { set(kz.dataset.kbreset, DEF[kz.dataset.kbreset]); draw(); return; }
           if (kr) { recordKey(kr, kr.dataset.kbrec); return; }
+          var fc = e.target.closest('[data-ftch]'), fr = e.target.closest('[data-ftreset]'), fa = e.target.closest('[data-ftact]');
+          if (fc) { set(fc.dataset.ftch, fc.dataset.v); draw(); return; }
+          if (fr) { e.preventDefault(); set(fr.dataset.ftreset, DEF[fr.dataset.ftreset]); draw(); return; }
+          if (fa) {
+            if (fa.dataset.ftact === 'export') exportAll();
+            else if (fa.dataset.ftact === 'import') importAll().then(function(ok){ if (ok) draw(); });
+            else if (!fa.dataset.armed) { fa.dataset.armed = '1'; fa.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Click again to reset'; }
+            else { FEATURES.forEach(function(G){ G.items.forEach(function(f){ if (JSON.stringify(get(f.k)) !== JSON.stringify(DEF[f.k])) set(f.k, DEF[f.k]); }); }); draw(); }
+            return;
+          }
           var as = e.target.closest('[data-autosave]');
           if (as) { set('autoSave', as.dataset.autosave); draw(); return; }
           var ps = e.target.closest('[data-popsize]');
@@ -266,10 +377,11 @@
         }
         d.addEventListener('change', function(e){
           var o = e.target.dataset.opt;
-          if (o) set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked);
+          if (o) { set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked); if (tab === 'features') draw(); }
         });
         d.addEventListener('input', function(e){
           if (e.target.id === 'dgIgnore') { S.diagnostics.setIgnore(e.target.value); return; }
+          if (e.target.id === 'ftFind') { find = e.target.value; filter(p); return; }
           if (e.target.id !== 'fsCustom') return;
           var v = e.target.value;
           set('customFont', v.trim());
@@ -279,6 +391,88 @@
           card.querySelector('.fs-sample').style.fontFamily = v.trim() ? '"' + v.trim().replace(/["\\]/g, '') + '", monospace' : 'monospace';
         });
       }
+    });
+  }
+  //#endregion
+
+  //#region [Settings file] Xuất / nhập toàn bộ cài đặt (.json)
+  var FORMAT = 'everlyn-studio-settings';
+  /** <summary>Mọi cài đặt: editor + tính năng, mức của luật Problems, theme 3 lớp, màu cú pháp tự chỉnh.</summary> */
+  function snapshot(){
+    var st = {};
+    Object.keys(DEF).forEach(function(k){ st[k] = get(k); });
+    var T = S.theme;
+    return {
+      format: FORMAT, version: 1, savedAt: new Date().toISOString(), settings: st,
+      problems: { rules: S.prefs.get('diagRules', {}) || {}, ignore: S.prefs.get('diagIgnore', '') || '' },
+      theme: T ? { ui: T.current('ui'), bg: T.current('bg'), code: T.current('code') } : null,
+      syntax: S.syntax ? S.syntax.data() : null
+    };
+  }
+  function exportAll(){
+    var blob = new Blob([JSON.stringify(snapshot(), null, 2)], { type: 'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'everlyn-studio-settings.json';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+  }
+  /** <summary>Giá trị v có hợp lệ cho cài đặt k không (cùng kiểu với mặc định, đúng danh sách lựa chọn).</summary> */
+  function valid(k, v){
+    var d = DEF[k];
+    if (typeof v !== typeof d) return false;
+    var ch = null;
+    FEATURES.forEach(function(G){ G.items.forEach(function(f){ if (f.k === k && f.ch) ch = f.ch.map(function(c){ return c[0]; }); }); });
+    if (ch) return ch.indexOf(v) >= 0;
+    if (k === 'wrap') return v === 'on' || v === 'off';
+    if (k === 'docsLang') return DOC_LANGS.some(function(l){ return l.id === v; });
+    if (k === 'fontSize') return SIZES.indexOf(v) >= 0;
+    if (k === 'popupSize') return POPUP_SIZES.some(function(o){ return o.v === v; });
+    if (k === 'zoom') return Math.abs(v) <= SIZES.length;
+    if (k === 'font') return v === 'custom' || FONTS.some(function(f){ return f.id === v; });
+    if (k === 'customFont') return v.length <= 80;
+    if (k === 'eventKey') return /^(Ctrl\+|Alt\+|Shift\+)*([A-Z0-9]|F\d{1,2}|Space|.)$/.test(v) && KEY_TAKEN.indexOf(v) < 0;
+    return true;
+  }
+  /** <summary>Nhập từ đối tượng (đã đọc JSON). Trả số mục đã áp, hoặc -1 nếu không phải file cài đặt.</summary> */
+  function applyAll(o){
+    if (!o || typeof o !== 'object' || (o.format && o.format !== FORMAT) || typeof o.settings !== 'object') return -1;
+    var n = 0, bad = 0;
+    Object.keys(o.settings || {}).forEach(function(k){
+      if (!(k in DEF)) return;
+      if (!valid(k, o.settings[k])) { bad++; return; }
+      if (JSON.stringify(get(k)) !== JSON.stringify(o.settings[k])) set(k, o.settings[k]);
+      n++;
+    });
+    if (o.problems && typeof o.problems === 'object') {
+      if (o.problems.rules && typeof o.problems.rules === 'object') {
+        var r = {};
+        Object.keys(o.problems.rules).forEach(function(id){ var v = o.problems.rules[id]; if (/^(off|hint|info|warning|error)$/.test(v)) r[id] = v; });
+        S.prefs.set('diagRules', r); n++;
+      }
+      if (typeof o.problems.ignore === 'string' && S.diagnostics) { S.diagnostics.setIgnore(o.problems.ignore.slice(0, 2000)); n++; }
+    }
+    if (o.theme && S.theme) ['ui', 'bg', 'code'].forEach(function(l){ if (typeof o.theme[l] === 'string' && S.theme.find(l, o.theme[l])) { S.theme.set(l, o.theme[l]); n++; } });
+    if (o.syntax && S.syntax && S.syntax.setData(o.syntax)) n++;
+    if (S.diagnostics && S.diagnostics.setIgnore && !(o.problems && typeof o.problems.ignore === 'string')) S.diagnostics.setIgnore(S.prefs.get('diagIgnore', '') || ''); // chạy lại kiểm tra với luật mới
+    if (bad) S.ui.toast(bad + ' setting' + (bad === 1 ? ' was' : 's were') + ' skipped because the value is not valid.', 'err');
+    return n;
+  }
+  function importAll(){
+    return new Promise(function(res){
+      var inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = '.json,application/json';
+      inp.onchange = function(){
+        var f = inp.files && inp.files[0];
+        if (!f) return res(false);
+        f.text().then(function(txt){
+          var o; try { o = JSON.parse(txt); } catch (e) { S.ui.toast('This file is not valid JSON.', 'err'); return res(false); }
+          var n = applyAll(o);
+          if (n < 0) { S.ui.toast('This is not an Everlyn Studio settings file.', 'err'); return res(false); }
+          S.ui.toast('Settings imported (' + n + ' items).', 'ok');
+          res(true);
+        }, function(){ res(false); });
+      };
+      inp.click();
     });
   }
   //#endregion
@@ -300,7 +494,8 @@
     SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, comboOf: comboOf,
     /** <summary>Sự kiện bàn phím có đúng phím tắt đã đặt (vd. 'eventKey') không.</summary> */
     isKey: function(e, k){ return comboOf(e) === get(k); },
-    get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
+    get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open, FEATURES: FEATURES, DEF: DEF,
+    exportAll: exportAll, importAll: importAll, applyAll: applyAll, snapshot: snapshot,
     /** <summary>Đăng ký hàm chạy khi một cài đặt đổi: fn(key, value).</summary> */
     on: function(fn){ subs.push(fn); }
   };
