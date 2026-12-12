@@ -1,12 +1,13 @@
 /**
  * <summary>
  * [Code colors] Violet ink – từ khóa tím đậm, chuỗi cam đất (cho nền sáng).
- * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
  * </summary>
  */
 
 /* #region [Violet ink] */
 :root{
   --ed-fg:#24224F; --ed-comment:#6F8F76; --ed-keyword:#6A3FD8; --ed-string:#B4651B; --ed-number:#1E8A5A; --ed-func:#2F5BC8; --ed-global:#C2417F; --ed-op:#5F5B8C;
+  --ed-mw-module:#00838F; --ed-mw-method:#C2417F; --ed-mw-const:#8A6D00; --ed-mw-event:#2F5BC8;
 }
 /* #endregion */

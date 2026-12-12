@@ -46,9 +46,13 @@
           '<code>' + d.rule + '</code><span class="pb-pos">[Ln ' + d.line + ', Col ' + d.col + ']</span></button>';
       });
     });
-    var ws = S.scopes.workspace();
+    var ws = S.scopes.workspace(), all = 0;
+    Object.keys(data).forEach(function(p){ all += data[p].length; });
+    // Có vấn đề nhưng bộ lọc ẩn hết: nói rõ số bị ẩn, không báo "không có vấn đề"
+    if (!html && ws && all) html = '<p class="pb-empty pb-hidden"><i class="fa-solid fa-filter"></i> ' + all + ' problem' + (all > 1 ? 's are' : ' is') +
+      ' hidden by the current filters.<button class="btn btn-sm pb-showall" data-pb="showall">Show all</button></p>';
     list.innerHTML = html || '<p class="pb-empty"><i class="fa-solid fa-circle-check"></i> ' +
-      (!ws ? 'Open a project to see its problems.' : q || onlyActive || !show.hint ? 'No problems match the current filters.' : 'No problems have been detected in the project.') + '</p>';
+      (!ws ? 'Open a project to see its problems.' : 'No problems have been detected in the project.') + '</p>';
     $('pbCount').textContent = total ? total : '';
     panel.querySelectorAll('[data-sev]').forEach(function(b){ b.classList.toggle('on', !!show[b.dataset.sev]); });
     panel.querySelector('[data-pb=active]').classList.toggle('on', onlyActive);
@@ -81,6 +85,7 @@
   stBtn.addEventListener('click', toggle);
   filterEl.addEventListener('input', render);
   list.addEventListener('click', function(e){
+    if (e.target.closest('[data-pb=showall]')) { show = { error: true, warning: true, info: true, hint: true }; S.prefs.set('pbShow', show); filterEl.value = ''; onlyActive = false; render(); return; }
     var f = e.target.closest('.pb-file'), it = e.target.closest('.pb-item');
     if (f) { var p = f.dataset.p; folded[p] ? delete folded[p] : (folded[p] = 1); render(); return; }
     if (it) E.open(it.dataset.p, { line: +it.dataset.l, col: +it.dataset.c });

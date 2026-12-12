@@ -40,6 +40,7 @@
   /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
   function defineTheme(){
     var h = function(n){ return cssVar(n).replace('#', ''); };
+    var h2 = function(n, alt){ return h(cssVar(n) ? n : alt); }; // bộ màu cũ chưa có biến mới thì dùng màu gần nhất
     monaco.editor.defineTheme('studio', {
       base: cssVar('--ed-base') === 'light' ? 'vs' : 'vs-dark', inherit: true,
       rules: [
@@ -48,7 +49,12 @@
         { token: 'string', foreground: h('--ed-string') },
         { token: 'number', foreground: h('--ed-number') },
         { token: 'delimiter', foreground: h('--ed-op') },
-        { token: 'identifier', foreground: h('--ed-fg') }
+        { token: 'identifier', foreground: h('--ed-fg') },
+        // API Mini World (semantic tokens từ _mw-colors.js)
+        { token: 'mwModule', foreground: h2('--ed-mw-module', '--ed-func') },
+        { token: 'mwMethod', foreground: h2('--ed-mw-method', '--ed-func') },
+        { token: 'mwConst', foreground: h2('--ed-mw-const', '--ed-number') },
+        { token: 'mwEvent', foreground: h2('--ed-mw-event', '--ed-string') }
       ],
       colors: {
         'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
@@ -100,6 +106,7 @@
     // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
     o.wordBasedSuggestions = 'off';
     o.suggest = { showWords: false, preview: true };
+    o['semanticHighlighting.enabled'] = true; // màu riêng cho API Mini World
     o.fixedOverflowWidgets = true; // khung gợi ý/hover không bị cắt bởi mép nhóm editor
     var ed = g.editor = monaco.editor.create(g.host, o);
     roomySuggest(ed);

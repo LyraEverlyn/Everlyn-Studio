@@ -22,7 +22,8 @@
 .pb-filter{width:min(260px,30vw);height:26px}
 .pb-filter input{height:26px;font-size:12px}
 .pb-sevs{display:flex;gap:2px;padding:2px;border:1px solid var(--line-soft);border-radius:999px}
-.pb-sev{width:26px;height:22px;border:none;border-radius:999px;background:none;color:var(--faint);cursor:pointer;font-size:12px}
+.pb-sev{width:26px;height:22px;border:none;border-radius:999px;background:none;color:var(--faint);cursor:pointer;font-size:12px;opacity:.55}
+.pb-sev.on{opacity:1}
 .pb-sev:hover{background:var(--row)}
 .pb-sev.on{background:var(--row-on)}
 .pb-sev.on.pb-error{color:var(--rose)}
@@ -55,6 +56,8 @@
 .pb-pos{flex:none;color:var(--faint);font-size:11.5px}
 .pb-empty{display:flex;align-items:center;gap:8px;margin:10px 14px;color:var(--muted)}
 .pb-empty i{color:var(--meadow)}
+.pb-hidden i{color:var(--gold)}
+.pb-showall{margin-left:6px}
 /* #endregion */
 
 /* #region [Statusbar] Nút đếm lỗi / cảnh báo */
