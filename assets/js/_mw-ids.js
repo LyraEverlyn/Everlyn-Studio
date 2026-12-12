@@ -36,7 +36,7 @@
   /** <summary>Bỏ dấu tiếng Việt + chữ thường, để tìm "cat lun" ra "Cát Lún".</summary> */
   function fold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); }
   /** <summary>Bỏ mã màu / định dạng của Mini World (#cRRGGBB, #R, #n...) khỏi mô tả để hiển thị.</summary> */
-  function plain(s){ return String(s || '').replace(/#c[0-9a-fA-F]{0,6}/g, '').replace(/#[WKRGBYLnb]/g, '').replace(/\s+/g, ' ').trim(); }
+  function plain(s){ return String(s || '').replace(/#c[0-9a-fA-F]{0,6}/g, '').replace(/#[WKRGBYLnbr]/g, ' ').replace(/\s+/g, ' ').trim(); }
 
   /**
    * <summary>Tải một loại (một lần). Trả Promise { rows, byId: Map, keys: chuỗi tìm đã bỏ dấu }.</summary>
@@ -247,7 +247,7 @@
           if (!r0 || shownList.indexOf(r0) < 0) cur = shownList.length ? shownList[0][0] : null;
           list.innerHTML = shownList.length ? shownList.map(function(r){
             return '<div class="evf-item idp-item' + (r[0] === cur ? ' on' : '') + '" role="option" data-id="' + r[0] + '">' +
-              '<b><em>' + r[0] + '</em> ' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</div>';
+              '<em>' + r[0] + '</em><div><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</div></div>';
           }).join('') : '<p class="evf-empty">No ' + cat(kind).name.toLowerCase() + ' match.</p>';
           more.textContent = res.total > shownList.length ? 'Showing ' + shownList.length + ' of ' + res.total.toLocaleString('en-US') + '. Type more to narrow the list.' : '';
           var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
