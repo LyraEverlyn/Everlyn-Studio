@@ -105,7 +105,7 @@
     // Tắt gợi ý theo chữ của Monaco (lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác).
     // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
     o.wordBasedSuggestions = 'off';
-    o.suggest = { showWords: false, preview: true };
+    o.suggest = { showWords: false, preview: true, showInlineDetails: false };
     o['semanticHighlighting.enabled'] = true; // màu riêng cho API Mini World
     o.fixedOverflowWidgets = true; // khung gợi ý/hover không bị cắt bởi mép nhóm editor
     var ed = g.editor = monaco.editor.create(g.host, o);
@@ -126,15 +126,16 @@
    */
   function roomySuggest(ed){
     try {
+      var fs = S.settings.fontSize(), sf = Math.max(11, Math.round(fs * 0.92));
+      // Khung gợi ý gọn: chữ nhỏ hơn code một chút, 9 dòng
+      ed.updateOptions({ suggestFontSize: sf, suggestLineHeight: Math.round(sf * 1.65) });
       var c = ed.getContribution('editor.contrib.suggestController'), w = c && c.widget && c.widget.value;
       if (!w || !w._persistedSize) return;
-      var width = Math.max(Math.round(S.settings.fontSize() * 24), 420);
-      var lh = ed.getOption(monaco.editor.EditorOption.lineHeight) || 20;
-      w._persistedSize.store({ width: width, height: lh * 12 + 2 }); // 12 dòng
-      if (w._setDetailsVisible) w._setDetailsVisible(true);
-      // Phần tài liệu bên cạnh: mặc định 330px, cho rộng theo cỡ chữ
+      w._persistedSize.store({ width: Math.max(Math.round(sf * 19), 280), height: Math.round(sf * 1.65) * 9 + 2 });
+      // Tài liệu bên cạnh: theo cài đặt (mặc định tắt); Ctrl+Space khi danh sách đang mở để bật/tắt nhanh
+      if (w._setDetailsVisible) w._setDetailsVisible(!!S.settings.get('suggestDocs'));
       var dw = w._details && w._details.widget;
-      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(S.settings.fontSize() * 26), 360), dw._size.height);
+      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(sf * 24), 320), dw._size.height);
     } catch (e) { /* bản Monaco khác: giữ mặc định */ }
   }
 
