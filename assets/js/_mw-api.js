@@ -65,7 +65,7 @@
     // Module: Tên:hàm(...)
     Object.keys(all.modules || {}).forEach(function(m){
       var mod = all.modules[m], t = T.table(m);
-      t.doc = mod.desc || ''; t.lib = true;
+      t.doc = mod.desc || ''; t.lib = true; t.mw = 'module';
       Object.keys(mod.functions || {}).forEach(function(fn){
         var f = mod.functions[fn];
         if (f.internal) return;
@@ -82,7 +82,7 @@
         return;
       }
       var t = T.table(g);
-      t.doc = en.desc || ''; t.lib = true;
+      t.doc = en.desc || ''; t.lib = true; t.mw = 'enum';
       Object.keys(vals).forEach(function(n){
         if (!/^[A-Za-z_]\w*$/.test(n)) return; // khóa dạng [GameActorType.X] không gõ được dạng NHÓM.TÊN
         var v = vals[n];
@@ -108,7 +108,7 @@
     });
     Object.keys(objs).forEach(function(o){
       if (std[o]) return;
-      var t = T.table(o); t.lib = true;
+      var t = T.table(o); t.lib = true; t.mw = 'module';
       objs[o].forEach(function(r){ t.fields[r.name] = field(r.name, r.type, r.doc); });
       add(o, t, '', 'lib');
     });

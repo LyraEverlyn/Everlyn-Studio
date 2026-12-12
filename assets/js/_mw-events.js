@@ -162,6 +162,7 @@
       data = byLang[lang]; state = 'ready';
       S.intellisense.addProvider(provider); // dựng lại ScriptSupportEvent, CurEventParam với tài liệu mới
       if (S.diagnostics) S.diagnostics.schedule(0);
+      if (S.mwColors) S.mwColors.refresh();
     }
     return data;
   }
@@ -502,6 +503,7 @@
     if (installed) return;
     installed = true;
     monaco.languages.registerHoverProvider('lua', { provideHover: function(m, p){ try { return hover(m, p); } catch (e) { console.warn('[mw-events]', e); return null; } } });
+    if (S.mwColors) S.mwColors.install();
     load().catch(function(){});
   }
   //#endregion
@@ -511,6 +513,8 @@
     state: function(){ return state; },
     /** <summary>Số sự kiện đã nạp (0 = chưa nạp).</summary> */
     count: function(){ return data ? Object.keys(data.e).length : 0; },
+    /** <summary>Bảng sự kiện đã nạp { tên: {...} } (null = chưa nạp).</summary> */
+    events: function(){ return data ? data.e : null; },
     _build: build, _eventOfParam: eventOfParam
   };
 })(window.Studio = window.Studio || {});
