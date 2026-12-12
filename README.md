@@ -40,12 +40,12 @@ Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "versi
 ## Cấu trúc dự án Mini World
 
 ```
-creative/<Nhóm>/<script>.lua         Công cụ sáng tạo, vd creative/Bộ kích hoạt/main.lua
-ui/<Tên UI>/<Nhóm>/<script>.lua      Chỉnh sửa UI, vd ui/Đăng nhập/Bộ kích hoạt/checkday.lua
+creative/<Nhóm>/<script>.lua         Creative Tools, vd creative/Triggers/main.lua
+ui/<Tên UI>/<Nhóm>/<script>.lua      UI Editor, vd ui/Login/Triggers/checkday.lua
 .everlyn/project.json                Tệp mô tả; khóa "mw.disabled" = nhóm/script đang tắt (checkbox trong Explorer)
 ```
 
-Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Công cụ sáng tạo là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Muốn gửi dữ liệu giữa các phạm vi thì dùng `ScriptSupportEvent:triggerCustomEvent` (xem `mini-world-patterns.md` mục 3). Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Công cụ sáng tạo" để chuyển.
+Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creative Tools (Công cụ sáng tạo) là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Muốn gửi dữ liệu giữa các phạm vi thì dùng `ScriptSupportEvent:triggerCustomEvent` (xem `mini-world-patterns.md` mục 3). Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Creative Tools" để chuyển.
 
 ## Cấu trúc CSS
 

@@ -44,7 +44,7 @@
   // Hai mục gốc cố định: "Công cụ sáng tạo" (creative/<Nhóm>/<script>) và "Chỉnh sửa UI" (ui/<Tên UI>/<Nhóm>/<script>).
   // Tệp nằm ngoài hai thư mục đó (dự án cũ) hiện trong mục "Other files" như cây thư mục thường.
   // Nhóm và script có checkbox bật/tắt (lưu trong ws.meta). Code giữa các phạm vi không thấy nhau: xem _scopes.js.
-  var SC = S.scopes, LABEL = SC.LABEL, OTHER = '::other', DEFAULT_GROUP = 'Bộ kích hoạt';
+  var SC = S.scopes, LABEL = SC.LABEL, OTHER = '::other', DEFAULT_GROUP = 'Triggers';
 
   /** <summary>Dựng cây thư mục từ danh sách tệp + thư mục của workspace.</summary> */
   function buildTree(){

@@ -14,15 +14,15 @@
   var PROJECT_FORMAT = 'everlyn-studio-project';
 
   //#region [Templates] Mẫu dự án mới
-  // Cấu trúc giống Mini World: creative/<Nhóm>/<script> (Công cụ sáng tạo) và ui/<Tên UI>/<Nhóm>/<script> (Chỉnh sửa UI).
-  // Code ở Công cụ sáng tạo và ở mỗi UI chạy riêng, không thấy biến của nhau (xem _scopes.js).
+  // Cấu trúc giống Mini World: creative/<Nhóm>/<script> (Creative Tools) và ui/<Tên UI>/<Nhóm>/<script> (Chỉnh sửa UI).
+  // Code ở Creative Tools và ở mỗi UI chạy riêng, không thấy biến của nhau (xem _scopes.js).
   var TEMPLATES = {
     starter: {
       label: 'Mini World starter',
-      hint: 'Công cụ sáng tạo: a main script that greets players and a config table. Chỉnh sửa UI: a “Đăng nhập” UI with one script.',
+      hint: 'Creative Tools: a main script that greets players and a config table. UI Editor: a “Login” UI with one script.',
       dirs: ['creative', 'ui'],
       files: {
-        'creative/Bộ kích hoạt/main.lua':
+        'creative/Triggers/main.lua':
           '-- main.lua: chạy khi bản đồ bắt đầu\n' +
           '-- Tra API trong Mini World Data/mini-world-api.json (modules, events, enums)\n\n' +
           '--- Gửi lời chào khi một người chơi vào phòng.\n' +
@@ -31,23 +31,23 @@
           '    Chat:sendSystemMsg(Config.welcome, e.eventobjid)\n' +
           'end\n\n' +
           'ScriptSupportEvent:registerEvent("Game.AnyPlayer.EnterGame", onEnterGame)\n',
-        'creative/Bộ kích hoạt/config.lua':
-          '-- config.lua: hằng số dùng chung cho mọi script của Công cụ sáng tạo\n' +
+        'creative/Triggers/config.lua':
+          '-- config.lua: hằng số dùng chung cho mọi script của Creative Tools\n' +
           'Config = {\n' +
           '    welcome = "Welcome to the map!",\n' +
           '}\n',
-        'ui/Đăng nhập/Bộ kích hoạt/login.lua':
-          '-- login.lua: script của UI "Đăng nhập".\n' +
-          '-- Code của UI chạy riêng: không thấy Config của Công cụ sáng tạo, cũng không thấy code của UI khác.\n' +
-          '-- Muốn gửi yêu cầu sang Công cụ sáng tạo thì dùng sự kiện tùy chỉnh:\n' +
+        'ui/Login/Triggers/login.lua':
+          '-- login.lua: script của UI "Login".\n' +
+          '-- Code của UI chạy riêng: không thấy Config của Creative Tools, cũng không thấy code của UI khác.\n' +
+          '-- Muốn gửi yêu cầu sang Creative Tools thì dùng sự kiện tùy chỉnh:\n' +
           '-- ScriptSupportEvent:triggerCustomEvent("TênSựKiện", { ... })\n'
       }
     },
     empty: {
       label: 'Empty project',
-      hint: 'Công cụ sáng tạo with one empty main.lua, and an empty Chỉnh sửa UI.',
+      hint: 'Creative Tools with one empty main.lua, and an empty UI Editor.',
       dirs: ['creative', 'ui'],
-      files: { 'creative/Bộ kích hoạt/main.lua': '' }
+      files: { 'creative/Triggers/main.lua': '' }
     }
   };
   //#endregion

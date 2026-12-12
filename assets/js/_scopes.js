@@ -14,7 +14,7 @@
 (function(S){
   'use strict';
   var CREATIVE = 'creative', UI = 'ui';
-  var LABEL = { creative: 'Công cụ sáng tạo', ui: 'Chỉnh sửa UI', other: 'Other files' };
+  var LABEL = { creative: 'Creative Tools', ui: 'UI Editor', other: 'Other files' };
   var ws = null;
 
   //#region [Scope]
