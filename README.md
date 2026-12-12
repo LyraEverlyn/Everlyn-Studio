@@ -18,6 +18,7 @@ assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / 
 assets/css/components/_settings.css Hộp Editor settings: thẻ font, nấc cỡ chữ, công tắc minimap / wrap / ligature
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast, logo
 assets/img/protected/logo.bin       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo)
+assets/data/protected/mw-events.bin Dữ liệu API sự kiện Mini World đã mã hóa (khóa DATA_KEY nằm trong Worker, không có trong repo)
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, nhóm editor chia màn hình, statusbar)
 assets/css/index.css                Bố cục trang, chuyển màn hình, responsive
@@ -35,6 +36,7 @@ assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khó
 assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
 assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
+assets/js/_mw-events.js             API sự kiện Mini World (nạp qua Worker, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; Ctrl+O chèn khung đăng ký sự kiện
 assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
 assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
 assets/js/_problems.js              Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
@@ -109,7 +111,8 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Explorer theo cấu trúc Mini World, bật/tắt nhóm và script, cô lập code giữa Công cụ sáng tạo và từng UI
 - [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
 - [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
-- [ ] Gợi ý API Mini World (từ `mini-world-api.json`) và ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
+- [x] API sự kiện Mini World (dữ liệu mã hóa): danh sách sự kiện, tham số, tài liệu en/vi, Ctrl+O chèn khung đăng ký
+- [ ] Phần còn lại của API Mini World và ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
 - [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems
 - [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 

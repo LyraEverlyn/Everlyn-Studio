@@ -874,6 +874,8 @@
     modelFor: function(p){ return modelOf(p).model; },
     save: saveFile, saveAll: saveAll, renamed: renamed, closePath: closePath, reopen: reopen, trigger: trigger,
     active: function(){ return cur && cur.active; },
+    /** <summary>Editor Monaco của nhóm đang chọn (null nếu chưa có).</summary> */
+    editor: function(){ return cur && cur.active ? cur.editor : null; },
     closeActive: function(){ if (cur && cur.active) closeTab(cur, cur.active); },
     split: function(side){ if (cur) splitActive(cur, side || 'right'); },
     closeGroup: function(){ if (cur) closeGroup(cur); },
