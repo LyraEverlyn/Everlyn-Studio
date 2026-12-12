@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Forest – nền xanh rừng tối cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Forest] */
+:root{
+  --ed-base:dark; --ed-bg:#14201A; --ed-line:#1A2A22; --ed-sel:#2F4D3D; --ed-gutter:#5A7A68; --ed-gutter-on:#C8F0B0; --ed-cursor:#FFC94D;
+}
+/* #endregion */

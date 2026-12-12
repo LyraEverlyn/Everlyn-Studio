@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Theme] Lyra Dawn – giao diện sáng, lấy màu từ chế độ sáng của trang chính (nền oải hương nhạt, chữ xanh đêm).
- * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (màu vùng code nằm ở themes/code/).
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
  * </summary>
  */
 

@@ -11,14 +11,15 @@ Dự án và script được lưu trên máy người dùng: tạo dự án = t�
 ```
 index.html                          Màn hình Get started + khung editor (Monaco 0.52 từ cdnjs)
 assets/css/themes/studio-night.css  Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
-assets/css/themes/<ten>.css         Theme giao diện khác (lyra-dawn, aurora): chỉ ghi đè biến giao diện
-assets/css/themes/code/<ten>.css    Theme code (dawn, aurora, starfall, meadow, paper): chỉ ghi đè --ed-*
-assets/css/components/_theme-picker.css  Hộp Themes: tab Interface / Code
+assets/css/themes/<ten>.css         Interface khác (lyra-dawn, aurora): chỉ ghi đè biến giao diện
+assets/css/themes/background/<ten>.css  Nền vùng code (void, aurora, meadow, dawn, paper)
+assets/css/themes/code/<ten>.css    Màu chữ code (jade, neon, garden, violet, ink)
+assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / Background / Code colors
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, statusbar)
 assets/css/index.css                Bố cục trang, chuyển màn hình, responsive
-assets/js/_theme.js                 Danh sách theme, áp theme đã lưu (nạp đồng bộ trong <head> để không nháy màu)
+assets/js/_theme.js                 Danh sách lớp theme + Combo, áp lựa chọn đã lưu (nạp đồng bộ trong <head> để không nháy màu)
 assets/js/_store.js                 IndexedDB: danh sách gần đây, dự án lưu trong trình duyệt, handle thư mục/tệp
 assets/js/_workspace.js             Hệ thống tệp ảo: "browser" (IndexedDB) hoặc "disk" (File System Access API)
 assets/js/_ui.js                    Toast, dialog, menu nổi
@@ -32,7 +33,7 @@ Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "versi
 
 ## Cấu trúc CSS
 
-Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `_theme.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `_theme.js`). Theme giao diện và theme code tách riêng, chọn độc lập. Thêm theme giao diện: tạo `themes/<ten>.css` chỉ ghi đè biến giao diện (không đụng `--ed-*`), khai báo trong mảng `UI` của `_theme.js`. Thêm theme code: tạo `themes/code/<ten>.css` chỉ ghi đè `--ed-*` (`--ed-base: dark|light`), khai báo trong mảng `CODE`. Theme code mặc định "Night" là các `--ed-*` trong `studio-night.css`.
+Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `_theme.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `_theme.js`). Giao diện gồm 3 lớp: **Interface** (`themes/<ten>.css`, biến giao diện), **Background** (`themes/background/<ten>.css`: `--ed-base`, `--ed-bg`, `--ed-line`, `--ed-sel`, `--ed-gutter*`, `--ed-cursor`) và **Code colors** (`themes/code/<ten>.css`: `--ed-fg`, `--ed-comment`, `--ed-keyword`, `--ed-string`, `--ed-number`, `--ed-func`, `--ed-global`, `--ed-op`). Người dùng chọn cả bộ theo **Combo** (`COMBOS` trong `_theme.js`) hoặc chọn lẻ từng lớp. Mặc định (Studio Night + Night sky + Lavender) nằm trong `studio-night.css`. Thêm một lựa chọn: tạo file CSS ở đúng thư mục rồi khai báo trong `LAYERS` (và `COMBOS` nếu muốn) của `_theme.js`.
 
 ## Quy ước đặt tên
 
@@ -49,7 +50,7 @@ File CSS/JS cùng tên với file HTML mà nó thuộc về (`index.html` → `i
 ## Lộ trình
 
 - [x] Màn hình Get started, khung editor cơ bản (explorer, tab, Monaco, lưu)
-- [x] Lưu dự án trên máy, theme giao diện + theme code
+- [x] Lưu dự án trên máy, theme theo Combo hoặc chọn lẻ (giao diện, nền code, màu chữ code)
 - [ ] Chia màn hình editor
 - [ ] Gợi ý API Mini World (từ `mini-world-api.json`)
 - [ ] Go to definition, find references

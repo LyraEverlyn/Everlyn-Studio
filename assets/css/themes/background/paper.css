@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Paper – nền giấy kem sáng cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Paper] */
+:root{
+  --ed-base:light; --ed-bg:#FBF8F1; --ed-line:#F3EEE1; --ed-sel:#E3DAC2; --ed-gutter:#B5AD98; --ed-gutter-on:#5A4E2A; --ed-cursor:#7C6CE0;
+}
+/* #endregion */

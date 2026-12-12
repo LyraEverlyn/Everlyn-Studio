@@ -274,40 +274,76 @@
   }
   //#endregion
 
-  //#region [Appearance] Theme giao diện và theme code: hai mục riêng, chọn độc lập
+  //#region [Appearance] Hộp Themes: chọn cả bộ theo Combo, hoặc chọn lẻ từng lớp
+  /** <summary>Đoạn code mẫu tô màu: c = [chữ, từ khóa, chuỗi, số, chú thích] trên nền bg.</summary> */
+  function codeSample(bg, c){
+    return '<span class="th-code" style="background:' + bg + ';color:' + c[0] + '">' +
+      '<span style="color:' + c[4] + '">-- greet</span>' +
+      '<span><em style="color:' + c[1] + '">local</em> hp = <em style="color:' + c[3] + '">100</em></span>' +
+      '<span>Chat:send(<em style="color:' + c[2] + '">"Hi"</em>)</span></span>';
+  }
+
+  /** <summary>Một thẻ chọn. on: đang chọn; warn: ghi chú nhỏ (vd hợp nền sáng).</summary> */
+  function themeCard(kind, id, on, preview, name, note, warn){
+    return '<button class="th-card' + (on ? ' on' : '') + (warn ? ' off-tone' : '') + '" data-kind="' + kind + '" data-id="' + id + '" aria-pressed="' + on + '">' +
+      preview + '<b>' + esc(name) + '</b>' + (note ? '<small>' + esc(note) + '</small>' : '') + (warn ? '<small class="th-warn">' + esc(warn) + '</small>' : '') + '</button>';
+  }
+
   /**
-   * <summary>Hộp thoại Themes có 2 tab: Interface (nền, khung, thẻ) và Code (nền + màu cú pháp vùng code).</summary>
-   * <param name="tab">'ui' | 'code' – tab mở sẵn.</param>
+   * <summary>Hộp Themes. 4 tab: Combos (cả bộ), Interface, Background, Code colors (từng lớp riêng).</summary>
+   * <param name="tab">'combo' | 'ui' | 'bg' | 'code' – tab mở sẵn.</param>
    */
   function appearance(tab){
-    tab = tab === 'code' ? 'code' : 'ui';
-    var cur = { ui: S.theme.current('ui'), code: S.theme.current('code') };
-    var uiCards = S.theme.ui.map(function(t){
-      return '<button class="th-card' + (t.id === cur.ui ? ' on' : '') + '" data-id="' + t.id + '" aria-pressed="' + (t.id === cur.ui) + '"><span class="th-sw">' +
-        t.sw.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join('') + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.note) + '</small></button>';
-    }).join('');
-    var codeCards = S.theme.code.map(function(t){
-      var c = t.pv;
-      return '<button class="th-card' + (t.id === cur.code ? ' on' : '') + '" data-id="' + t.id + '" aria-pressed="' + (t.id === cur.code) + '">' +
-        '<span class="th-code" style="background:' + c[0] + ';color:' + c[1] + '">' +
-          '<span style="color:' + c[5] + '">-- greet</span>' +
-          '<span><em style="color:' + c[2] + '">local</em> hp = <em style="color:' + c[4] + '">100</em></span>' +
-          '<span>Chat:send(<em style="color:' + c[3] + '">"Hi"</em>)</span>' +
-        '</span><b>' + esc(t.name) + '</b><small>' + esc(t.note) + '</small></button>';
-    }).join('');
+    var T = S.theme, L = T.layers;
+    tab = ['combo', 'ui', 'bg', 'code'].indexOf(tab) >= 0 ? tab : 'combo';
+    var TABS = [['combo', 'fa-solid fa-swatchbook', 'Combos'], ['ui', 'fa-solid fa-display', 'Interface'], ['bg', 'fa-solid fa-fill-drip', 'Background'], ['code', 'fa-solid fa-code', 'Code colors']];
+    var HINT = {
+      combo: 'Pick a whole set at once: interface, code background and code colors. You can still change any part afterwards.',
+      ui: 'Background, panels, cards and buttons of the whole app.',
+      bg: 'Only the background of the code area.',
+      code: 'Only the text colors of your code: keywords, strings, numbers, comments.'
+    };
+
+    /** <summary>Vẽ lại nội dung tab (thẻ xem trước phụ thuộc lựa chọn hiện tại).</summary> */
+    function pane(t){
+      var ui = T.current('ui'), bg = T.find('bg', T.current('bg')), code = T.find('code', T.current('code'));
+      var cards = '';
+      if (t === 'combo') {
+        var cur = T.currentCombo();
+        cards = T.combos.map(function(c){
+          var u = T.find('ui', c.ui), b = T.find('bg', c.bg), k = T.find('code', c.code);
+          return themeCard('combo', c.id, c.id === cur,
+            '<span class="th-sw slim">' + u.sw.map(function(x){ return '<i style="background:' + x + '"></i>'; }).join('') + '</span>' + codeSample(b.c, k.pv),
+            c.name, u.name + ' · ' + b.name + ' · ' + k.name);
+        }).join('');
+        if (!cur) cards = '<p class="th-custom"><i class="fa-solid fa-sliders"></i> Custom mix: ' + esc(T.find('ui', ui).name + ' · ' + bg.name + ' · ' + code.name) + '</p>' + cards;
+      } else if (t === 'ui') {
+        cards = L.ui.items.map(function(u){
+          return themeCard('ui', u.id, u.id === ui, '<span class="th-sw">' + u.sw.map(function(x){ return '<i style="background:' + x + '"></i>'; }).join('') + '</span>', u.name, u.note);
+        }).join('');
+      } else if (t === 'bg') {
+        cards = L.bg.items.map(function(b){
+          return themeCard('bg', b.id, b.id === bg.id, codeSample(b.c, code.pv), b.name, b.tone === 'dark' ? 'Dark' : 'Light',
+            b.tone !== code.tone ? 'Your code colors are made for ' + code.tone + ' backgrounds' : '');
+        }).join('');
+      } else {
+        cards = L.code.items.map(function(k){
+          return themeCard('code', k.id, k.id === code.id, codeSample(bg.c, k.pv), k.name, 'For ' + k.tone + ' backgrounds',
+            k.tone !== bg.tone ? 'Hard to read on your ' + bg.tone + ' background' : '');
+        }).join('');
+      }
+      return '<p>' + HINT[t] + '</p><div class="th-grid">' + cards + '</div>';
+    }
 
     S.ui.dialog({
       title: 'Themes', wide: true,
-      html: '<div class="th-tabs" role="tablist">' +
-              '<button role="tab" data-tab="ui"><i class="fa-solid fa-display"></i> Interface</button>' +
-              '<button role="tab" data-tab="code"><i class="fa-solid fa-code"></i> Code</button>' +
-            '</div>' +
-            '<div class="th-pane" data-pane="ui"><p>Background, panels, cards and buttons of the whole app.</p><div class="th-grid" data-kind="ui">' + uiCards + '</div></div>' +
-            '<div class="th-pane" data-pane="code"><p>Only the code area: its background and syntax colors. Works with any interface theme.</p><div class="th-grid" data-kind="code">' + codeCards + '</div></div>',
+      html: '<div class="th-tabs" role="tablist">' + TABS.map(function(x){ return '<button role="tab" data-tab="' + x[0] + '"><i class="' + x[1] + '"></i> ' + x[2] + '</button>'; }).join('') + '</div><div class="th-pane" id="thPane"></div>',
       onOpen: function(d){
+        var paneEl = d.querySelector('#thPane');
         function show(t){
+          tab = t;
           d.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
-          d.querySelectorAll('[data-pane]').forEach(function(p){ p.hidden = p.dataset.pane !== t; });
+          paneEl.innerHTML = pane(t);
         }
         show(tab);
         d.addEventListener('click', function(e){
@@ -315,9 +351,8 @@
           if (tb) { show(tb.dataset.tab); return; }
           var c = e.target.closest('.th-card');
           if (!c) return;
-          var g = c.parentNode;
-          S.theme.set(g.dataset.kind, c.dataset.id);
-          g.querySelectorAll('.th-card').forEach(function(x){ x.classList.toggle('on', x === c); x.setAttribute('aria-pressed', x === c); });
+          if (c.dataset.kind === 'combo') T.setCombo(c.dataset.id); else T.set(c.dataset.kind, c.dataset.id);
+          show(tab);
         });
       }
     });
@@ -343,7 +378,7 @@
     importProject: importProject, openFolder: openFolder, openFile: openFile, exportProject: exportProject, news: news, appearance: appearance,
     /** <summary>Chạy hành động theo tên (data-act trong HTML).</summary> */
     run: function(name){
-      var map = { 'new-project': newProject, 'new-script': newScript, 'import-project': importProject, 'open-folder': openFolder, 'open-file': openFile, appearance: function(){ appearance('ui'); } };
+      var map = { 'new-project': newProject, 'new-script': newScript, 'import-project': importProject, 'open-folder': openFolder, 'open-file': openFile, appearance: function(){ appearance('combo'); } };
       if (map[name]) map[name]();
     }
   };

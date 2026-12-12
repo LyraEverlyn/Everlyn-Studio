@@ -1,12 +1,12 @@
 /**
  * <summary>
- * [Theme picker] Hộp Themes: 2 tab (Interface, Code), lưới thẻ chọn theme. Thẻ giao diện có dải màu mẫu,
- * thẻ code có đoạn code xem trước tô theo màu của theme đó.
+ * [Theme picker] Hộp Themes: 4 tab (Combos, Interface, Background, Code colors), lưới thẻ chọn.
+ * Thẻ có dải màu mẫu và/hoặc đoạn code xem trước; thẻ không hợp tông nền bị làm mờ kèm ghi chú.
  * </summary>
  */
 
 /* #region [Tabs] */
-.th-tabs{display:inline-flex;gap:4px;margin:8px 0 4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
+.th-tabs{display:inline-flex;flex-wrap:wrap;gap:4px;margin:8px 0 4px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--surface)}
 .th-tabs button{display:inline-flex;align-items:center;gap:8px;height:32px;padding:0 16px;border:none;border-radius:999px;background:none;color:var(--muted);font:600 13px 'Lora',Georgia,serif;cursor:pointer}
 .th-tabs button:hover{color:var(--text)}
 .th-tabs button.on{background:var(--lav);color:var(--on-accent)}
@@ -22,6 +22,11 @@
 .th-card small{color:var(--muted);font-size:12px;line-height:1.35}
 .th-sw{display:flex;width:100%;height:34px;margin-bottom:6px;overflow:hidden;border:1px solid var(--line);border-radius:8px}
 .th-sw i{flex:1}
+.th-sw.slim{height:10px;margin-bottom:6px;border-radius:5px}
+.th-card.off-tone{opacity:.6}
+.th-card.off-tone:hover{opacity:1}
+.th-warn{color:var(--rose)!important}
+.th-custom{display:flex;align-items:center;gap:8px;grid-column:1/-1;margin:0;padding:8px 12px;border:1px dashed var(--lav-d);border-radius:10px;color:var(--lav-t)}
 /* #endregion */
 
 /* #region [Code preview] */
