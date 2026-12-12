@@ -11,6 +11,7 @@
 .btn-primary{background:var(--lav);border-color:var(--lav);color:var(--on-accent);font-weight:600}
 .btn-primary:hover{background:var(--lav-t);border-color:var(--lav-t)}
 .btn:disabled{opacity:.5;cursor:default}
+.btn-sm{min-height:24px;padding:0 10px;font-size:12px}
 /* #endregion */
 
 /* #region [Pill] Nút viên thuốc có icon tròn, bóng đáy (giống .btn của trang chính) */

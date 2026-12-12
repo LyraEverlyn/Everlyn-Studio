@@ -13,6 +13,10 @@
 .field.search i{position:absolute;right:11px;color:var(--muted);pointer-events:none}
 .field input[type=search]::-webkit-search-cancel-button{display:none}
 .field-lab{display:block;margin:12px 0 6px;color:var(--muted);font-size:12px}
+/* Nơi lưu dự án trong hộp tạo dự án: đường dẫn + nút Change… */
+.np-loc{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.np-loc span{color:var(--text);overflow-wrap:anywhere}
+.np-loc .btn{margin-left:auto}
 .field-hint{margin:6px 0 0;color:var(--faint);font-size:12px}
 .field-err{margin:6px 0 0;color:var(--rose);font-size:12px}
 /* #endregion */
