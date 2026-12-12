@@ -118,11 +118,14 @@
   //#endregion
 
   /**
-   * <summary>Tạo thư mục dự án tên name trong thư mục dự án (Documents › Everlyn Studio), ghi các tệp và tệp mô tả .everlyn/project.json.</summary>
+   * <summary>Tạo thư mục dự án tên name trong thư mục dự án (Documents › Everlyn Studio, hoặc thư mục target chọn riêng), ghi các tệp và tệp mô tả .everlyn/project.json.</summary>
    * <returns>{ dir, location }, hoặc null nếu người dùng hủy / thư mục đã có nội dung.</returns>
    */
-  async function writeProjectToDisk(name, files, dirs, mw){
-    var home = await homeReady();
+  async function writeProjectToDisk(name, files, dirs, mw, target){
+    // target: thư mục người dùng chọn riêng cho dự án này trong hộp tạo dự án ({ handle, name, parent })
+    var home = target;
+    if (home) { try { if (!await ensurePermission(home.handle)) home = null; } catch(e) { home = null; } }
+    else home = await homeReady();
     if (!home) return null;
     var parent = home.handle;
     var dir = await parent.getDirectoryHandle(name, { create: true });
@@ -159,25 +162,43 @@
   /** <summary>Hộp thoại tạo dự án Mini World mới. Có File System Access API thì lưu thành thư mục trên máy.</summary> */
   function newProject(){
     var html =
-      (hasFS ? '<label class="field-lab">Location</label><p class="np-loc"><i class="fa-regular fa-folder-open"></i> <span id="npLoc"></span> <button type="button" class="btn btn-sm" id="npLocBtn">Change…</button></p>'
-             : '<p>This browser cannot write to your computer, so the project is kept in the browser. Export it anytime from File › Export project.</p>') +
       '<label class="field-lab" for="npName">Project name</label>' +
       '<div class="field"><input id="npName" value="My Mini World map" spellcheck="false" maxlength="80"></div>' +
       '<p class="field-err" id="npErr" hidden></p>' +
+      (hasFS ? '<label class="field-lab">Will be saved in</label>' +
+        '<div class="np-path"><i class="fa-solid fa-folder-open"></i><code id="npPath"></code><button type="button" class="btn btn-sm" id="npLocBtn"><i class="fa-regular fa-folder"></i> Change…</button></div>' +
+        '<p class="field-hint" id="npHint"></p>' +
+        '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef"> Use this folder for new projects from now on</label>'
+             : '<p>This browser cannot write to your computer, so the project is kept in the browser. Export it anytime from File › Export project.</p>') +
       '<label class="field-lab">Template</label>' +
       '<div class="choice">' + Object.keys(TEMPLATES).map(function(k, i){
         return '<label><input type="radio" name="npTpl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + esc(TEMPLATES[k].label) + '</b><small>' + esc(TEMPLATES[k].hint) + '</small></span></label>';
       }).join('') + '</div>';
 
-    /** <summary>Hiện nơi lưu trong hộp thoại; nút Change… chọn lại thư mục dự án.</summary> */
+    // Nơi lưu của lần tạo này: thư mục chọn riêng (picked) hoặc thư mục mặc định (home, Documents › Everlyn Studio)
+    var home = null, picked = null;
+
+    /** <summary>Hiện đường dẫn đầy đủ sẽ lưu, cập nhật theo tên đang gõ; Change… chọn thư mục khác cho dự án này.</summary> */
     function showLoc(d){
-      var loc = d.querySelector('#npLoc'), btn = d.querySelector('#npLocBtn');
-      if (!loc) return;
-      homeRec().then(function(r){
-        loc.textContent = r ? homeLabel(r) + ' › (project name)' : 'Documents › ' + HOME_DIR + ' (you will confirm the folder once)';
-        btn.textContent = r ? 'Change…' : 'Choose…';
-      });
-      btn.onclick = function(){ pickHome().then(function(){ showLoc(d); }); };
+      var path = d.querySelector('#npPath'), hint = d.querySelector('#npHint'), name = d.querySelector('#npName');
+      if (!path) return;
+      function draw(){
+        var base = picked ? homeLabel(picked) : home ? homeLabel(home) : 'Documents › ' + HOME_DIR;
+        path.textContent = base + ' › ' + (name.value.trim() || '…');
+        hint.textContent = picked ? 'A new folder with the project name is created inside “' + picked.name + '”. Browsers only show the folder name, not the full disk path.'
+          : home ? 'Your default projects folder. Click Change… to save this project somewhere else.'
+          : 'First time: when you click Create, confirm the Documents folder once. New projects then go to Everlyn Studio automatically.';
+        d.querySelector('#npDefWrap').hidden = !picked;
+      }
+      name.addEventListener('input', draw);
+      homeRec().then(function(r){ home = r; draw(); });
+      draw();
+      d.querySelector('#npLocBtn').onclick = async function(){
+        var start = picked ? picked.handle : home ? home.handle : 'documents', h;
+        try { h = await showDirectoryPicker({ id: 'studio-parent', mode: 'readwrite', startIn: start }); } catch(e) { return; }
+        picked = { handle: h, name: h.name, parent: '' };
+        draw();
+      };
     }
 
     return S.ui.dialog({
@@ -185,7 +206,8 @@
       onOk: function(d){
         var name = d.querySelector('#npName').value.trim(), e = d.querySelector('#npErr');
         if (badName(name)) { e.textContent = name ? 'A folder name cannot contain \\ / : * ? " < > | or end with a dot.' : 'Please enter a project name.'; e.hidden = false; return false; }
-        return { name: name, tpl: d.querySelector('[name=npTpl]:checked').value };
+        var def = d.querySelector('#npDef');
+        return { name: name, tpl: d.querySelector('[name=npTpl]:checked').value, def: !!(def && def.checked) };
       }
     }).then(async function(v){
       if (!v) return;
@@ -195,7 +217,8 @@
       var first = Object.keys(files)[0];
       if (hasFS) {
         var r;
-        try { r = await writeProjectToDisk(v.name, files, Object.keys(dirs)); } catch(e) { S.ui.toast('Could not create the project: ' + e.message, 'err'); return; }
+        if (picked && v.def) await S.store.put({ id: HOME_ID, kind: 'home', name: picked.name, parent: '', handle: picked.handle, openedAt: 0 });
+        try { r = await writeProjectToDisk(v.name, files, Object.keys(dirs), null, picked); } catch(e) { S.ui.toast('Could not create the project: ' + e.message, 'err'); return; }
         if (!r) return;
         return launch({ id: S.store.uid(), kind: 'project', name: v.name, location: r.location, handle: r.dir, openFirst: first });
       }

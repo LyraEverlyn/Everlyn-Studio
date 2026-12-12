@@ -404,6 +404,7 @@
     o = o || {};
     if (!ws || !(path in ws.files)) return;
     try { await loadMonaco(); } catch(e) { S.ui.toast('Could not load the code editor. Check the internet connection and reload.', 'err'); return; }
+    if (!ws || !(path in ws.files)) return; // dự án đã đóng trong lúc chờ nạp Monaco
     var g = o.group || cur || groups[0], i = idx(g, path);
     if (i < 0) {
       var at = o.index != null ? o.index : idx(g, g.active) + 1 || g.tabs.length;
