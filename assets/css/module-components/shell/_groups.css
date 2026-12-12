@@ -77,4 +77,7 @@
 /* #region [Suggest] Khung gợi ý code của Monaco: chữ ký xuống dòng theo từ, không cắt giữa chữ (lặp .monaco-editor để thắng CSS Monaco nạp sau) */
 .monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .header > .type.auto-wrap{word-break:normal;overflow-wrap:anywhere}
 .monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .docs.markdown-docs .monaco-tokenized-source{white-space:pre-wrap;overflow-wrap:anywhere}
+/* Thanh cuộn của danh sách gợi ý và phần tài liệu luôn hiện khi nội dung dài hơn khung (Monaco mặc định chỉ hiện lúc rê chuột) */
+.monaco-editor.monaco-editor .suggest-widget .monaco-scrollable-element > .scrollbar.vertical.fade,
+.monaco-editor.monaco-editor .suggest-details .monaco-scrollable-element > .scrollbar.vertical.fade{opacity:1;visibility:visible}
 /* #endregion */
