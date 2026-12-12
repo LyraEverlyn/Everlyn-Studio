@@ -117,18 +117,20 @@
 
   function togglePin(p){ p.pinned = !p.pinned; S.store.put(p).then(refresh); }
 
-  function remove(p){
-    S.store.del(p.id).then(function(){
-      refresh();
-      S.ui.toast(p.kind === 'project' && !p.handle ? 'Removed “' + p.name + '”. Its scripts were stored in this browser and are now deleted.' : 'Removed “' + p.name + '” from the list.');
-    });
-  }
-
-  /** <summary>Xóa khỏi danh sách. Dự án lưu trong trình duyệt sẽ mất nội dung, nên hỏi trước.</summary> */
+  /**
+   * <summary>Gỡ một mục khỏi danh sách. Tệp trên máy KHÔNG bị đụng tới;
+   * chỉ dự án lưu trong trình duyệt (không có handle) mới mất nội dung, nên hỏi trước.</summary>
+   */
   function askRemove(p){
-    if (p.kind === 'project' && p.files) {
-      S.ui.confirm('Delete “' + p.name + '”?', 'This project lives only in this browser. Removing it deletes its scripts. Export it first (File › Export project) if you want a copy.', 'Delete').then(function(ok){ if (ok) remove(p); });
-    } else remove(p);
+    var inBrowser = !p.handle && !!p.files;
+    var go = function(){
+      S.store.del(p.id).then(function(){
+        refresh();
+        S.ui.toast(inBrowser ? 'Deleted “' + p.name + '” from this browser.' : 'Removed “' + p.name + '” from the list. Its files on this computer were not touched.');
+      });
+    };
+    if (!inBrowser) return go();
+    S.ui.confirm('Delete “' + p.name + '”?', 'This item lives only in this browser, not on your computer, so removing it deletes its scripts. Export it first (File › Export project) if you want a copy.', 'Delete').then(function(ok){ if (ok) go(); });
   }
 
   function rename(p){

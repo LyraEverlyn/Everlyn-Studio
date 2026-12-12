@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code theme] Paper – nền giấy sáng, chữ mực, dùng ban ngày.
+ * Chỉ ghi đè biến --ed-* (màu Monaco), nạp sau theme giao diện.
+ * </summary>
+ */
+
+/* #region [Paper] */
+:root{
+  --ed-base:light; --ed-bg:#FBF8F1; --ed-fg:#2B2A33; --ed-line:#F3EEE1; --ed-sel:#E3DAC2; --ed-gutter:#B5AD98; --ed-gutter-on:#5A4E2A; --ed-cursor:#7C6CE0;
+  --ed-comment:#8C8F7A; --ed-keyword:#7A3FD8; --ed-string:#A35A12; --ed-number:#1F7A4D; --ed-func:#2F5BC8; --ed-global:#C2417F; --ed-op:#5E5A6E;
+}
+/* #endregion */

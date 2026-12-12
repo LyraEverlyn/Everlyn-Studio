@@ -1,0 +1,23 @@
+/**
+ * <summary>
+ * [Theme] Aurora – giao diện tối xanh ngọc như cực quang trên trời đêm, nhấn xanh lá và vàng.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu.
+ * </summary>
+ */
+
+/* #region [Aurora] */
+:root{
+  --page:#0F1C22; --panel:#13242B; --surface:#182D35; --row:#1F3A44; --row-on:#284A56; --input:#0B161B;
+  --text:#E4F4F2; --muted:#93B8B4; --faint:#678C89; --line:#24414A; --line-soft:#1C3139;
+  --lav:#6EE7C8; --lav-d:#3FC1A2; --lav-s:rgba(110,231,200,.14); --lav-t:#A8F3DF;
+  --sky:#7CC8FF; --sky-s:rgba(124,200,255,.14); --meadow:#9BE36E; --rose:#FF8F8F;
+  --on-accent:#0F1C22; --btn-lav-d:#1E7F69;
+  --start-bg:radial-gradient(900px 420px at 80% 0%,rgba(110,231,200,.16),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(124,200,255,.12),transparent 70%),#0C171C;
+  --ic-project:#6EE7C8; --ic-lua:#7CC8FF; --ic-file:#93B8B4;
+  --card:#182D35; --card-h:#1F3A44; --card-shadow:0 3px 0 #071014; --rose-s:rgba(255,143,143,.14);
+  --scroll:rgba(110,231,200,.18); --scroll-h:rgba(110,231,200,.32);
+  --status:#1E6B5C; --on-status:#EFFFFB;
+  --ed-base:dark; --ed-bg:#0F1C22; --ed-fg:#E4F4F2; --ed-line:#142830; --ed-sel:#26525A; --ed-gutter:#4F7270; --ed-gutter-on:#A8F3DF; --ed-cursor:#FFC94D;
+  --ed-comment:#5F8A80; --ed-keyword:#6EE7C8; --ed-string:#FFD08A; --ed-number:#C3A6FF; --ed-func:#7CC8FF; --ed-global:#FF9FC8; --ed-op:#B7D3D0;
+}
+/* #endregion */

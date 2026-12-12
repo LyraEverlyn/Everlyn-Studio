@@ -19,7 +19,7 @@
 /* #endregion */
 
 /* #region [More] Continue without code + tin cập nhật */
-.st-more{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:10px;padding-top:14px;border-top:1px dashed var(--line)}
+.st-more{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:10px;padding-top:14px;border-top:1px dashed var(--line)}
 .st-news{display:inline-flex;align-items:center;gap:8px;padding:0 4px;border:none;background:none;color:var(--muted);font:600 13px 'Lora',Georgia,serif;cursor:pointer}
 .st-news i{color:var(--gold)}
 .st-news:hover{color:var(--gold);text-decoration:underline}

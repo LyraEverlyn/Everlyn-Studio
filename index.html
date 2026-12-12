@@ -6,7 +6,7 @@
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
   CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
-  JS: assets/js/ (_store, _ui, _workspace, _recent, _actions, _shell, index.js nạp cuối).
+  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_store, _ui, _workspace, _recent, _actions, _shell, index.js nạp cuối).
   Chỉ một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
   </summary>
 -->
@@ -50,7 +50,9 @@
 <link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css">
 <link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css">
 <link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css">
+<link rel="stylesheet" href="assets/css/components/_theme-picker.css">
 <link rel="stylesheet" href="assets/css/index.css">
+<script src="assets/js/_theme.js"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
@@ -66,6 +68,7 @@
         <span class="st-tag">Mini World Lua IDE</span>
       </div>
     </div>
+    <button class="st-theme" data-act="appearance" title="Appearance: interface and code themes"><i class="fa-solid fa-palette"></i> Appearance</button>
     <h2 class="st-sub">Get started</h2>
   </header>
 
@@ -86,23 +89,23 @@
       <h3 class="st-col-title">Start something</h3>
       <button class="act" data-act="new-project">
         <span class="act-ic"><i class="fa-solid fa-cube"></i></span>
-        <span class="act-txt"><b>Create a new project</b><small>Mini World map scripts with a starter template</small></span>
+        <span class="act-txt"><b>Create a new project</b><small>A folder of Mini World scripts on this computer</small></span>
       </button>
       <button class="act" data-act="new-script">
         <span class="act-ic"><i class="fa-regular fa-file-code"></i></span>
-        <span class="act-txt"><b>New Lua script</b><small>One blank script, ready to paste into the game</small></span>
-      </button>
-      <button class="act" data-act="open-project">
-        <span class="act-ic"><i class="fa-regular fa-folder-open"></i></span>
-        <span class="act-txt"><b>Open a project</b><small>An Everlyn Studio project file (.mwproj)</small></span>
+        <span class="act-txt"><b>New Lua script</b><small>Save one blank .lua file on this computer</small></span>
       </button>
       <button class="act" data-act="open-folder">
-        <span class="act-ic"><i class="fa-regular fa-folder"></i></span>
-        <span class="act-txt"><b>Open a folder</b><small>Edit the .lua files of a folder on this computer</small></span>
+        <span class="act-ic"><i class="fa-regular fa-folder-open"></i></span>
+        <span class="act-txt"><b>Open a project or folder</b><small>Edit the .lua files of a folder on this computer</small></span>
       </button>
       <button class="act" data-act="open-file">
         <span class="act-ic"><i class="fa-solid fa-moon"></i></span>
         <span class="act-txt"><b>Open a Lua file</b><small>A single .lua or .txt script</small></span>
+      </button>
+      <button class="act" data-act="import-project">
+        <span class="act-ic"><i class="fa-solid fa-file-import"></i></span>
+        <span class="act-txt"><b>Import a .mwproj file</b><small>Unpack an exported project into a folder</small></span>
       </button>
       <div class="st-more">
         <button class="btn-pill btn-gold" id="continueBtn"><span class="ic"><i class="fa-solid fa-arrow-right"></i></span>Continue without code</button>
@@ -132,6 +135,7 @@
       <button class="ac-item on" data-view="explorer" title="Explorer (Ctrl+Shift+E)"><i class="fa-regular fa-copy"></i></button>
       <button class="ac-item" data-view="search" title="Search (Ctrl+Shift+F)"><i class="fa-solid fa-magnifying-glass"></i></button>
       <div class="ac-bottom">
+        <button class="ac-item" data-cmd="appearance" title="Appearance"><i class="fa-solid fa-palette"></i></button>
         <button class="ac-item" data-cmd="home" title="Get started"><i class="fa-solid fa-house"></i></button>
       </div>
     </div>

@@ -2,7 +2,8 @@
  * <summary>
  * [Theme] Studio Night – theme gốc của Everlyn Studio, lấy màu từ chế độ tối của Lyra Night (nền xanh đêm, nhấn tím oải hương và vàng).
  * Định nghĩa MỌI biến màu của IDE, kể cả màu cho Monaco (_shell.js đọc các biến --ed-*).
- * Theme khác chỉ cần tạo file mới trong themes/, nạp SAU file này và ghi đè các biến màu cần đổi.
+ * Theme giao diện khác: themes/<ten>.css (ghi đè biến giao diện + --ed-* mặc định của nó).
+ * Theme code: themes/code/<ten>.css (chỉ ghi đè --ed-*). Cả hai nạp SAU file này, qua _theme.js.
  * </summary>
  */
 
@@ -27,8 +28,8 @@
   --overlay:rgba(8,9,26,.66); --drop:0 12px 32px rgba(0,0,0,.45); --scroll:rgba(182,170,255,.18); --scroll-h:rgba(182,170,255,.32);
   /* thanh trạng thái */
   --status:#2B2F7A; --on-status:#EEF0FF;
-  /* Monaco (đọc qua getComputedStyle) */
-  --ed-bg:#14162E; --ed-fg:#E6E8FA; --ed-line:#1B1E40; --ed-sel:#3A3F8A; --ed-gutter:#5C5F8C; --ed-gutter-on:#CFC7FF; --ed-cursor:#FFC94D;
+  /* Monaco (đọc qua getComputedStyle). --ed-base: dark | light (nền Monaco kế thừa) */
+  --ed-base:dark; --ed-bg:#14162E; --ed-fg:#E6E8FA; --ed-line:#1B1E40; --ed-sel:#3A3F8A; --ed-gutter:#5C5F8C; --ed-gutter-on:#CFC7FF; --ed-cursor:#FFC94D;
   --ed-comment:#6E8A74; --ed-keyword:#B6AAFF; --ed-string:#F2C287; --ed-number:#9BE3B5; --ed-func:#8FB2FF; --ed-global:#FF9FC8; --ed-op:#C9CBEA;
 }
 /* #endregion */

@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code theme] Starfall – nền đen sâu, từ khóa vàng, chuỗi hồng: tương phản cao.
+ * Chỉ ghi đè biến --ed-* (màu Monaco), nạp sau theme giao diện.
+ * </summary>
+ */
+
+/* #region [Starfall] */
+:root{
+  --ed-base:dark; --ed-bg:#0B0B16; --ed-fg:#F2F0FF; --ed-line:#151528; --ed-sel:#3B3470; --ed-gutter:#4E4C7A; --ed-gutter-on:#FFD36B; --ed-cursor:#FFD36B;
+  --ed-comment:#6F6A99; --ed-keyword:#FFD36B; --ed-string:#FF9FC8; --ed-number:#8FE3FF; --ed-func:#B6AAFF; --ed-global:#FF8A65; --ed-op:#D0CCF0;
+}
+/* #endregion */
