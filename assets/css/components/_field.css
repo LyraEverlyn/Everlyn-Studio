@@ -20,6 +20,8 @@
 .np-path .btn{flex:none}
 .np-def{display:flex;align-items:center;gap:8px;margin-top:8px;color:var(--muted);font-size:12px;cursor:pointer}
 .np-def[hidden]{display:none}
+.np-path.warn{border-color:var(--gold);background:var(--gold-s)}
+.field-hint b{color:var(--text);font-weight:600}
 .field-hint{margin:6px 0 0;color:var(--faint);font-size:12px}
 .field-err{margin:6px 0 0;color:var(--rose);font-size:12px}
 /* #endregion */

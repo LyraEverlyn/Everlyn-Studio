@@ -159,6 +159,20 @@
   //#endregion
 
   //#region [Create]
+  /**
+   * <summary>Thông báo khi trình duyệt không có File System Access API (không ghi được ra máy): dự án nằm trong trình duyệt.
+   * Brave tắt API này mặc định: chỉ cách bật cờ brave://flags/#file-system-access-api.</summary>
+   */
+  function noFsNotice(){
+    var brave = !!navigator.brave;
+    return '<label class="field-lab">Will be saved in</label>' +
+      '<div class="np-path warn"><i class="fa-solid fa-triangle-exclamation"></i><code>This browser only</code></div>' +
+      '<p class="field-hint">' + (brave
+        ? 'Brave turns off saving to your computer by default. To save projects in Documents › ' + HOME_DIR + ', open <b>brave://flags/#file-system-access-api</b>, set it to <b>Enabled</b>, then restart Brave.'
+        : 'This browser cannot save to your computer. Use Chrome or Edge to save projects in Documents › ' + HOME_DIR + '.') +
+      ' Until then the project is kept inside the browser; back it up with File › Export project.</p>';
+  }
+
   /** <summary>Hộp thoại tạo dự án Mini World mới. Có File System Access API thì lưu thành thư mục trên máy.</summary> */
   function newProject(){
     var html =
@@ -169,7 +183,7 @@
         '<div class="np-path"><i class="fa-solid fa-folder-open"></i><code id="npPath"></code><button type="button" class="btn btn-sm" id="npLocBtn"><i class="fa-regular fa-folder"></i> Change…</button></div>' +
         '<p class="field-hint" id="npHint"></p>' +
         '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef"> Use this folder for new projects from now on</label>'
-             : '<p>This browser cannot write to your computer, so the project is kept in the browser. Export it anytime from File › Export project.</p>') +
+             : noFsNotice()) +
       '<label class="field-lab">Template</label>' +
       '<div class="choice">' + Object.keys(TEMPLATES).map(function(k, i){
         return '<label><input type="radio" name="npTpl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + esc(TEMPLATES[k].label) + '</b><small>' + esc(TEMPLATES[k].hint) + '</small></span></label>';
