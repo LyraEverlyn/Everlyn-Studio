@@ -4,6 +4,8 @@
  * - "browser": tệp nằm trong bản ghi dự án ở IndexedDB (dự án tạo mới, tệp/thư mục nhập khi trình duyệt không có File System Access API).
  * - "disk": đọc/ghi thẳng vào thư mục hoặc tệp trên máy qua FileSystemHandle (Chrome, Edge).
  * Đường dẫn luôn dạng 'scripts/main.lua' (dấu /, không có / ở đầu).
+ * ws.meta: dữ liệu riêng của Mini World (nhóm/script đang tắt). Dự án trên máy: lưu ở khóa "mw" của .everlyn/project.json;
+ * dự án trong trình duyệt: rec.mw. Thư mục .everlyn không hiện trong cây tệp.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -78,14 +80,67 @@
       (rec.dirs || []).forEach(function(d){ ws.dirs[d] = 1; });
     }
 
+    // Thư mục cha của mọi tệp (bản ghi cũ hoặc tệp nhập có thể thiếu trong dirs)
+    Object.keys(ws.files).forEach(function(p){ for (var d = parentOf(p); d; d = parentOf(d)) ws.dirs[d] = 1; });
+
     /** <summary>Ghi bản ghi "browser" xuống IndexedDB.</summary> */
     function persist(){
       rec.files = Object.assign({}, ws.files);
       rec.dirs = Object.keys(ws.dirs);
+      rec.mw = metaJSON();
       return S.store.put(rec);
     }
     ws.persist = persist;
     ws.single = ws.mode === 'disk' && root.kind === 'file';
+
+    //#region [Meta] Trạng thái bật/tắt của nhóm và script (checkbox trong Explorer)
+    ws.meta = { disabled: {} };
+    function metaJSON(){ return { disabled: Object.keys(ws.meta.disabled).sort() }; }
+    function loadMeta(m){ ((m && m.disabled) || []).forEach(function(p){ if (typeof p === 'string') ws.meta.disabled[p] = 1; }); }
+
+    if (ws.mode === 'disk' && !ws.single) {
+      try {
+        var mf = await (await (await root.getDirectoryHandle('.everlyn')).getFileHandle('project.json')).getFile();
+        loadMeta((JSON.parse(await mf.text()) || {}).mw);
+      } catch(e) {} // chưa có tệp mô tả: mọi thứ đang bật
+    } else loadMeta(rec.mw);
+
+    /** <summary>Ghi ws.meta: vào .everlyn/project.json (giữ các khóa khác) hoặc bản ghi trong trình duyệt.</summary> */
+    ws.saveMeta = async function(){
+      if (ws.single) return;
+      if (ws.mode === 'browser') return persist();
+      var dir = await root.getDirectoryHandle('.everlyn', { create: true }), m = null;
+      try { m = JSON.parse(await (await (await dir.getFileHandle('project.json')).getFile()).text()); } catch(e) {}
+      if (!m || typeof m !== 'object') m = { format: 'everlyn-studio-manifest', version: 1, name: rec.name, created: new Date().toISOString() };
+      m.mw = metaJSON();
+      var w = await (await dir.getFileHandle('project.json', { create: true })).createWritable();
+      await w.write(JSON.stringify(m, null, 2)); await w.close();
+    };
+    ws.metaJSON = metaJSON;
+
+    /** <summary>true khi tệp/thư mục và mọi thư mục cha đều đang bật.</summary> */
+    ws.enabled = function(path){
+      for (var p = path; p; p = parentOf(p)) if (ws.meta.disabled[p]) return false;
+      return true;
+    };
+    /** <summary>true khi chính mục này bị tắt (không tính thư mục cha).</summary> */
+    ws.selfOff = function(path){ return !!ws.meta.disabled[path]; };
+    /** <summary>Bật/tắt một nhóm hoặc script rồi lưu.</summary> */
+    ws.setEnabled = function(path, on){
+      if (on) delete ws.meta.disabled[path]; else ws.meta.disabled[path] = 1;
+      return ws.saveMeta();
+    };
+    /** <summary>Đổi đường dẫn trong meta khi đổi tên/di chuyển/xóa (to = null: xóa). Trả true nếu có thay đổi.</summary> */
+    function remapMeta(from, to){
+      var d = ws.meta.disabled, changed = false;
+      Object.keys(d).forEach(function(p){
+        if (p !== from && p.indexOf(from + '/') !== 0) return;
+        delete d[p]; changed = true;
+        if (to != null) d[to + p.slice(from.length)] = 1;
+      });
+      return changed;
+    }
+    //#endregion
 
     /** <summary>Ghi nội dung một tệp.</summary> */
     ws.write = async function(path, text){
@@ -109,7 +164,9 @@
       if (ws.mode === 'disk') await (await dirHandle(root, parentOf(path))).removeEntry(baseOf(path), { recursive: true });
       Object.keys(ws.files).forEach(function(p){ if (p === path || p.indexOf(path + '/') === 0) delete ws.files[p]; });
       if (isDir) Object.keys(ws.dirs).forEach(function(d){ if (d === path || d.indexOf(path + '/') === 0) delete ws.dirs[d]; });
+      var metaChanged = remapMeta(path, null);
       if (ws.mode === 'browser') return persist();
+      if (metaChanged) await ws.saveMeta().catch(function(){});
     };
 
     /**
@@ -129,7 +186,9 @@
         if (d === from || d.indexOf(from + '/') === 0) { delete ws.dirs[d]; ws.dirs[to + d.slice(from.length)] = 1; }
       });
       for (var d = parentOf(to); d; d = parentOf(d)) ws.dirs[d] = 1;
+      var metaChanged = remapMeta(from, to);
       if (ws.mode === 'browser') await persist();
+      else if (metaChanged) await ws.saveMeta().catch(function(){});
       return moved;
     };
 

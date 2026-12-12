@@ -149,7 +149,7 @@
         <span id="sbTitle">Explorer</span>
         <div class="sb-acts">
           <button class="icon-btn" data-cmd="new-file" title="New script"><i class="fa-regular fa-file"></i></button>
-          <button class="icon-btn" data-cmd="new-folder" title="New folder"><i class="fa-regular fa-folder"></i></button>
+          <button class="icon-btn" data-cmd="new-folder" title="New group (or new UI when UI Editor is selected)"><i class="fa-regular fa-folder"></i></button>
           <button class="icon-btn" data-cmd="collapse-all" title="Collapse folders"><i class="fa-regular fa-square-minus"></i></button>
         </div>
       </div>
@@ -179,7 +179,7 @@
   </div>
 
   <footer class="statusbar" id="statusbar">
-    <span class="sb-left" id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span>
+    <span class="sb-left"><span id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span><span class="st-scope" id="stScope" hidden></span></span>
     <span class="sb-right">
       <button class="st-btn" id="stZoom" title="Zoomed. Click to go back to the default size (Ctrl+0)" hidden></button>
       <span id="stPos"></span>
@@ -204,6 +204,7 @@
 <script src="assets/js/_store.js" defer></script>
 <script src="assets/js/_ui.js" defer></script>
 <script src="assets/js/_workspace.js" defer></script>
+<script src="assets/js/_scopes.js" defer></script>
 <script src="assets/js/_recent.js" defer></script>
 <script src="assets/js/_actions.js" defer></script>
 <script src="assets/js/_settings.js" defer></script>

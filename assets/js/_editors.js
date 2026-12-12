@@ -61,7 +61,7 @@
     monacoP = new Promise(function(res, rej){
       if (!window.require || !require.config) { rej(new Error('Monaco loader is not available (offline?)')); return; }
       require.config({ paths: { vs: MONACO } });
-      require(['vs/editor/editor.main'], function(){ defineTheme(); res(); }, function(e){ monacoP = null; rej(e); });
+      require(['vs/editor/editor.main'], function(){ defineTheme(); if (S.scopes) S.scopes.install(); res(); }, function(e){ monacoP = null; rej(e); });
     });
     return monacoP;
   }
@@ -73,6 +73,9 @@
     o.theme = 'studio'; o.automaticLayout = true; o.tabSize = 4; o.insertSpaces = true; o.model = null;
     o.renderWhitespace = 'selection'; o.smoothScrolling = true; o.cursorBlinking = 'smooth'; o.bracketPairColorization = { enabled: true };
     o.mouseWheelZoom = false; // zoom do S.settings xử lý (theo nấc, lưu lại, áp cho mọi nhóm)
+    // Gợi ý theo chữ chỉ lấy từ tệp đang sửa: mặc định Monaco lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác (UI khác, Công cụ sáng tạo).
+    // Tên từ các tệp cùng phạm vi do S.scopes gợi ý.
+    o.wordBasedSuggestions = 'currentDocument';
     var ed = g.editor = monaco.editor.create(g.host, o);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); });
@@ -342,7 +345,7 @@
 
   /**
    * <summary>Mở tệp trong một nhóm.</summary>
-   * <param name="o">{ group, line, preview: mở dạng xem trước, index: vị trí chèn tab, focus (mặc định true), pin }</param>
+   * <param name="o">{ group, line, col, preview: mở dạng xem trước, index: vị trí chèn tab, focus (mặc định true), pin }</param>
    */
   async function openFile(path, o){
     o = o || {};
@@ -363,17 +366,17 @@
       g.tabs.splice(Math.min(at, g.tabs.length), 0, { p: path, pin: !!o.pin });
       g.preview = o.preview ? path : g.preview === path ? null : g.preview;
     } else if (!o.preview && g.preview === path) g.preview = null;
-    show(g, path, o.line, o.focus !== false);
+    show(g, path, o.line, o.focus !== false, o.col);
   }
 
   /** <summary>Đưa tệp (đã có tab) lên editor của nhóm.</summary> */
-  function show(g, path, line, focus){
+  function show(g, path, line, focus, col){
     var ed = ensureEditor(g), e = modelOf(path);
     if (g.active && g.active !== path && ed.getModel()) g.views[g.active] = ed.saveViewState();
     g.active = path;
     g.mru = [path].concat(g.mru.filter(function(x){ return x !== path; }));
     if (ed.getModel() !== e.model) { ed.setModel(e.model); if (g.views[path]) ed.restoreViewState(g.views[path]); }
-    if (line) { ed.revealLineInCenter(line); ed.setPosition({ lineNumber: line, column: 1 }); }
+    if (line) { ed.revealLineInCenter(line); ed.setPosition({ lineNumber: line, column: col || 1 }); }
     renderTabs(g); refreshEmpty();
     if (focus) { focusGroup(g); ed.focus(); }
     if (g === cur) { hooks.active(path); hooks.pos(ed.getPosition()); }
@@ -813,6 +816,8 @@
     hooks: hooks, dragFile: null, load: loadMonaco, attach: attach, leave: leave, open: openFile,
     isDirty: isDirty, anyDirty: function(){ return openPaths().some(isDirty); }, openPaths: openPaths,
     textOf: function(p){ return models[p] ? models[p].model.getValue() : null; },
+    /** <summary>Model Monaco của tệp (tạo nếu chưa có), dùng cho definition/references sang tệp khác.</summary> */
+    modelFor: function(p){ return modelOf(p).model; },
     save: saveFile, saveAll: saveAll, renamed: renamed, closePath: closePath, reopen: reopen, trigger: trigger,
     active: function(){ return cur && cur.active; },
     closeActive: function(){ if (cur && cur.active) closeTab(cur, cur.active); },

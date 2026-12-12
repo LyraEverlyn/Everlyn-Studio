@@ -15,3 +15,10 @@
 .st-btn:hover{background:var(--lav-s)}
 .st-btn[hidden]{display:none}
 /* #endregion */
+
+/* #region [Scope] Phạm vi code của tệp đang mở (Công cụ sáng tạo / một UI) */
+.sb-left{display:flex;align-items:center;gap:16px;min-width:0}
+.st-scope{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-scope[hidden]{display:none}
+.st-scope.off{color:var(--gold)}
+/* #endregion */
