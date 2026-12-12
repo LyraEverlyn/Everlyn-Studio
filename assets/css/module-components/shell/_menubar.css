@@ -1,0 +1,15 @@
+/**
+ * <summary>
+ * [Menubar] Thanh menu trên cùng của khung editor (logo, File/Edit/View/Help, tên dự án).
+ * </summary>
+ */
+
+/* #region [Menubar] */
+.menubar{position:relative;display:flex;align-items:center;height:34px;padding:0 6px;border-bottom:1px solid var(--line-soft);background:var(--panel);user-select:none}
+.mb-logo{width:32px;height:26px;border:none;border-radius:5px;background:none;color:var(--lav);cursor:pointer}
+.mb-logo:hover{background:var(--row)}
+.mb-items{display:flex;gap:2px;margin-left:4px}
+.mb-item{padding:3px 9px;border:none;border-radius:5px;background:none;cursor:pointer}
+.mb-item:hover,.mb-item.on{background:var(--row)}
+.mb-title{position:absolute;left:50%;transform:translateX(-50%);max-width:40%;overflow:hidden;color:var(--muted);white-space:nowrap;text-overflow:ellipsis;pointer-events:none}
+/* #endregion */

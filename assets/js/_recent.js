@@ -1,0 +1,215 @@
+/**
+ * <summary>
+ * [Recent] Danh sách dự án gần đây trên màn hình Get started:
+ * mỗi mục là một thẻ (tên, nhãn loại/nơi lưu/số script, ngày giờ, nút Open), xếp lưới 2 cột,
+ * chia nhóm theo thời gian (Pinned, Today, Yesterday, This week, This month, Older), thu gọn nhóm,
+ * lọc theo loại (All, Projects, Folders, Scripts), tìm kiếm (Alt+S), điều hướng bằng phím, ghim, xóa và menu chuột phải.
+ * © Lyra Everlyn. Code theo giấy phép MIT.
+ * </summary>
+ */
+(function(S){
+  'use strict';
+  var box = document.getElementById('recentList'), search = document.getElementById('recentSearch');
+  var filtersEl = document.getElementById('recentFilters'), countEl = document.getElementById('recentCount');
+  var list = [], shut = S.prefs.get('shutGroups', {}), filter = S.prefs.get('recentFilter', 'all');
+  var FILTERS = [['all', 'All'], ['project', 'Projects'], ['folder', 'Folders'], ['file', 'Scripts']];
+  var KIND_LAB = { project: 'Project', folder: 'Folder', file: 'Lua file' };
+  var DAY = 864e5;
+  var KIND_IC = { project: 'fa-solid fa-cube', folder: 'fa-regular fa-folder', file: 'fa-solid fa-moon' };
+
+  //#region [Group]
+  /**
+   * <summary>Tên nhóm thời gian của một mốc mở.</summary>
+   * <param name="t">Thời điểm (ms).</param>
+   */
+  function groupOf(t){
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var d = today.getTime() - t;
+    if (d <= 0) return 'Today';
+    if (d <= DAY) return 'Yesterday';
+    if (d <= 6 * DAY) return 'This week';
+    if (d <= 29 * DAY) return 'This month';
+    return 'Older';
+  }
+  var ORDER = ['Pinned', 'Today', 'Yesterday', 'This week', 'This month', 'Older'];
+
+  /** <summary>Ngày "12/11/2026" và giờ "3:46 PM" (hai dòng trên thẻ).</summary> */
+  function fmtDate(t){ return new Date(t).toLocaleDateString('en-US'); }
+  function fmtTime(t){ return new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); }
+
+  /** <summary>Các nhãn (chip) của một mục: nơi lưu, số script, ghi chú.</summary> */
+  function chips(p, q){
+    var out = [], n = p.files ? Object.keys(p.files).filter(function(f){ return /\.lua$/i.test(f); }).length : -1;
+    out.push('<span class="chip-s ' + p.kind + '">' + KIND_LAB[p.kind] + '</span>');
+    out.push(p.handle ? '<span class="chip-s disk"><i class="fa-solid fa-hard-drive"></i> This computer</span>' : '<span class="chip-s browser"><i class="fa-solid fa-globe"></i> Browser</span>');
+    if (n >= 0 && p.kind !== 'file') out.push('<span class="chip-s">' + n + ' script' + (n === 1 ? '' : 's') + '</span>');
+    if (p.note) out.push('<span class="chip-s note">' + hl(p.note, q) + '</span>');
+    return out.join('');
+  }
+
+  /** <summary>Vẽ các nút lọc theo loại kèm số lượng.</summary> */
+  function renderFilters(){
+    filtersEl.innerHTML = FILTERS.map(function(f){
+      var n = f[0] === 'all' ? list.length : list.filter(function(p){ return p.kind === f[0]; }).length;
+      return '<button class="fchip' + (filter === f[0] ? ' on' : '') + '" role="radio" aria-checked="' + (filter === f[0]) + '" data-f="' + f[0] + '">' + f[1] + ' <b>' + n + '</b></button>';
+    }).join('');
+  }
+  //#endregion
+
+  //#region [Render]
+  /** <summary>Tô đậm phần khớp từ khóa (đã escape).</summary> */
+  function hl(text, q){
+    var s = S.ui.esc(text);
+    if (!q) return s;
+    var i = text.toLowerCase().indexOf(q);
+    if (i < 0) return s;
+    return S.ui.esc(text.slice(0, i)) + '<mark>' + S.ui.esc(text.slice(i, i + q.length)) + '</mark>' + S.ui.esc(text.slice(i + q.length));
+  }
+
+  /** <summary>Vẽ lại danh sách theo từ khóa đang nhập.</summary> */
+  function render(){
+    var q = search.value.trim().toLowerCase();
+    renderFilters();
+    var shown = list.filter(function(p){
+      return (filter === 'all' || p.kind === filter) && (!q || (p.name + ' ' + p.location + ' ' + (p.note || '')).toLowerCase().indexOf(q) >= 0);
+    });
+    countEl.textContent = shown.length + (shown.length === 1 ? ' item' : ' items');
+
+    if (!list.length) {
+      box.innerHTML = '<div class="rc-empty"><i class="fa-solid fa-moon"></i><b>No recent projects yet</b><span>Create a new project or open a folder of Mini World scripts to get started.</span></div>';
+      return;
+    }
+    if (!shown.length) {
+      box.innerHTML = q ? '<div class="rc-empty"><b>No results for “' + S.ui.esc(search.value.trim()) + '”</b><span>Try another name or path.</span></div>'
+                        : '<div class="rc-empty"><b>Nothing here yet</b><span>No recent items of this kind.</span></div>';
+      return;
+    }
+
+    var groups = {};
+    shown.forEach(function(p){ var g = p.pinned ? 'Pinned' : groupOf(p.openedAt); (groups[g] = groups[g] || []).push(p); });
+
+    box.innerHTML = ORDER.filter(function(g){ return groups[g]; }).map(function(g){
+      var isShut = !q && shut[g];
+      return '<button class="rc-group' + (isShut ? ' shut' : '') + '" data-g="' + g + '" aria-expanded="' + !isShut + '"><i class="fa-solid fa-chevron-down"></i>' + g + ' <em>' + groups[g].length + '</em></button>' +
+        '<div class="rc-list" role="group">' + groups[g].map(function(p){
+          return '<div class="rc-item" role="treeitem" tabindex="-1" data-id="' + S.ui.esc(p.id) + '" title="' + S.ui.esc(p.location) + '">' +
+            '<i class="rc-ic ' + p.kind + ' ' + KIND_IC[p.kind] + '"></i>' +
+            '<span class="rc-main"><span class="rc-name">' + hl(p.name, q) + '</span><span class="rc-path">' + hl(p.location, q) + '</span><span class="rc-chips">' + chips(p, q) + '</span></span>' +
+            '<span class="rc-date">' + fmtDate(p.openedAt) + '<small>' + fmtTime(p.openedAt) + '</small></span>' +
+            '<span class="rc-open" aria-hidden="true">Open <i class="fa-solid fa-chevron-right"></i></span>' +
+            '<span class="rc-tools">' +
+              '<button class="icon-btn rc-pin' + (p.pinned ? ' on' : '') + '" data-do="pin" title="' + (p.pinned ? 'Unpin' : 'Pin to top') + '"><i class="fa-solid fa-thumbtack"></i></button>' +
+              '<button class="icon-btn" data-do="remove" title="Remove from list"><i class="fa-solid fa-xmark"></i></button>' +
+            '</span>' +
+          '</div>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+
+  /** <summary>Tải lại danh sách từ kho rồi vẽ.</summary> */
+  function refresh(){
+    return S.store.all().then(function(l){ list = l; render(); });
+  }
+  //#endregion
+
+  //#region [Actions]
+  function byId(id){ return list.filter(function(p){ return p.id === id; })[0]; }
+
+  function togglePin(p){ p.pinned = !p.pinned; S.store.put(p).then(refresh); }
+
+  function remove(p){
+    S.store.del(p.id).then(function(){
+      refresh();
+      S.ui.toast(p.kind === 'project' && !p.handle ? 'Removed “' + p.name + '”. Its scripts were stored in this browser and are now deleted.' : 'Removed “' + p.name + '” from the list.');
+    });
+  }
+
+  /** <summary>Xóa khỏi danh sách. Dự án lưu trong trình duyệt sẽ mất nội dung, nên hỏi trước.</summary> */
+  function askRemove(p){
+    if (p.kind === 'project' && p.files) {
+      S.ui.confirm('Delete “' + p.name + '”?', 'This project lives only in this browser. Removing it deletes its scripts. Export it first (File › Export project) if you want a copy.', 'Delete').then(function(ok){ if (ok) remove(p); });
+    } else remove(p);
+  }
+
+  function rename(p){
+    S.ui.prompt('Rename', 'Name shown in the recent list', p.name).then(function(v){
+      if (!v) return;
+      p.name = v;
+      S.store.put(p).then(refresh);
+    });
+  }
+
+  function itemMenu(p, x, y){
+    S.ui.menu(x, y, [
+      { label: 'Open', icon: 'fa-regular fa-folder-open', run: function(){ S.actions.openRecent(p); } },
+      { label: p.pinned ? 'Unpin' : 'Pin to top', icon: 'fa-solid fa-thumbtack', run: function(){ togglePin(p); } },
+      { label: 'Rename', icon: 'fa-solid fa-i-cursor', run: function(){ rename(p); } },
+      { label: 'Copy path', icon: 'fa-regular fa-copy', run: function(){ navigator.clipboard && navigator.clipboard.writeText(p.location).then(function(){ S.ui.toast('Path copied.'); }); } },
+      '-',
+      { label: 'Remove from list', icon: 'fa-solid fa-xmark', danger: true, run: function(){ askRemove(p); } }
+    ]);
+  }
+  //#endregion
+
+  //#region [Events]
+  box.addEventListener('click', function(e){
+    var g = e.target.closest('.rc-group');
+    if (g) {
+      var on = !g.classList.contains('shut');
+      g.classList.toggle('shut', on); g.setAttribute('aria-expanded', !on);
+      shut[g.dataset.g] = on; S.prefs.set('shutGroups', shut);
+      return;
+    }
+    var it = e.target.closest('.rc-item');
+    if (!it) return;
+    var p = byId(it.dataset.id), tool = e.target.closest('[data-do]');
+    if (!p) return;
+    if (!tool) S.actions.openRecent(p);
+    else if (tool.dataset.do === 'pin') togglePin(p);
+    else askRemove(p);
+  });
+
+  box.addEventListener('contextmenu', function(e){
+    var it = e.target.closest('.rc-item');
+    if (!it) return;
+    e.preventDefault();
+    itemMenu(byId(it.dataset.id), e.clientX, e.clientY);
+  });
+
+  /** <summary>Các mục đang hiện (không nằm trong nhóm thu gọn).</summary> */
+  function visibleItems(){ return [].slice.call(box.querySelectorAll('.rc-group:not(.shut)+.rc-list .rc-item')); }
+
+  function move(dir){
+    var items = visibleItems(), i = items.indexOf(document.activeElement);
+    if (!items.length) return;
+    var n = i < 0 ? (dir > 0 ? 0 : items.length - 1) : i + dir;
+    if (n < 0) { search.focus(); return; }
+    items[Math.min(n, items.length - 1)].focus();
+  }
+
+  box.addEventListener('keydown', function(e){
+    var it = e.target.closest('.rc-item');
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); move(-1); }
+    else if (it && e.key === 'Enter') { e.preventDefault(); S.actions.openRecent(byId(it.dataset.id)); }
+    else if (it && e.key === 'Delete') askRemove(byId(it.dataset.id));
+    else if (it && (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10'))) { e.preventDefault(); var r = it.getBoundingClientRect(); itemMenu(byId(it.dataset.id), r.left + 40, r.bottom); }
+  });
+
+  filtersEl.addEventListener('click', function(e){
+    var b = e.target.closest('[data-f]');
+    if (!b) return;
+    filter = b.dataset.f; S.prefs.set('recentFilter', filter);
+    render();
+  });
+
+  search.addEventListener('input', render);
+  search.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowDown') { e.preventDefault(); move(1); }
+    else if (e.key === 'Enter') { var f = visibleItems()[0]; if (f) S.actions.openRecent(byId(f.dataset.id)); }
+    else if (e.key === 'Escape' && search.value) { e.stopPropagation(); search.value = ''; render(); }
+  });
+  //#endregion
+
+  S.recent = { refresh: refresh, focusSearch: function(){ search.focus(); search.select(); } };
+})(window.Studio = window.Studio || {});

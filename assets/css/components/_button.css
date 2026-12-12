@@ -1,0 +1,27 @@
+/**
+ * <summary>
+ * [Button] Nút chữ (.btn, .btn-primary), nút chỉ có icon (.icon-btn).
+ * </summary>
+ */
+
+/* #region [Button] */
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--row);border-color:var(--lav-d)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--lav);border-color:var(--lav);color:var(--on-accent);font-weight:600}
+.btn-primary:hover{background:var(--lav-t);border-color:var(--lav-t)}
+.btn:disabled{opacity:.5;cursor:default}
+/* #endregion */
+
+/* #region [Pill] Nút viên thuốc có icon tròn, bóng đáy (giống .btn của trang chính) */
+.btn-pill{display:inline-flex;align-items:center;gap:10px;min-height:44px;padding:0 20px 0 5px;border:none;border-radius:999px;font:700 15px 'Lora',Georgia,serif;white-space:nowrap;cursor:pointer;transition:transform .12s}
+.btn-pill:active{transform:translateY(2px)}
+.btn-pill .ic{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;font-size:15px}
+.btn-gold{background:var(--gold);color:var(--on-gold);box-shadow:0 3px 0 var(--gold-d)}
+.btn-gold .ic{background:var(--on-gold);color:var(--gold)}
+/* #endregion */
+
+/* #region [Icon] */
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:none;border-radius:5px;background:none;color:var(--muted);cursor:pointer}
+.icon-btn:hover{background:var(--row);color:var(--text)}
+/* #endregion */

@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Header] Đầu màn hình Get started: logo mặt trăng, tên Everlyn Studio, nhãn và nền sao nhấp nháy.
+ * </summary>
+ */
+
+/* #region [Header] */
+.st-head{position:relative;z-index:1;padding:22px 28px 0}
+.st-brand{display:flex;align-items:center;gap:14px}
+.st-logo{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:22px;box-shadow:0 3px 0 var(--gold-d)}
+.st-title{margin:0;font:italic 600 34px/1 'Cormorant Garamond',Georgia,serif;color:var(--lav-t)}
+.st-tag{display:inline-block;margin-top:4px;padding:1px 10px;border-radius:999px;background:var(--lav-s);color:var(--lav);font:700 11px 'Lora',Georgia,serif;letter-spacing:.3px}
+.st-sub{margin:18px 0 12px;font:italic 600 24px/1.1 'Cormorant Garamond',Georgia,serif}
+/* #endregion */
+
+/* #region [Stars] Sao nhấp nháy phía sau (index.js rải) */
+.st-stars{position:absolute;inset:0 0 auto;height:220px;pointer-events:none;overflow:hidden}
+.st-stars i{position:absolute;width:2px;height:2px;border-radius:50%;background:var(--star);animation:twinkle 3.2s ease-in-out infinite}
+@keyframes twinkle{0%,100%{opacity:.15}50%{opacity:.9}}
+@media (prefers-reduced-motion:reduce){.st-stars i{animation:none;opacity:.5}}
+/* #endregion */
