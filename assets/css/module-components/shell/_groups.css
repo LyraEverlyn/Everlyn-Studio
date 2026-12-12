@@ -53,6 +53,8 @@
 .ef-nav .ef-btn{padding:0 5px}
 .ef-sep{width:1px;height:14px;margin:0 4px;background:var(--line)}
 .ef-clean i{color:var(--gold)}
+.ef-event i{color:var(--gold)}
+.ef-event[hidden]{display:none}
 .ef-gap{flex:1}
 .ef-pos{padding:0 8px}
 .ef-pos~.ef-btn{border-left:1px solid var(--line-soft);border-radius:0}

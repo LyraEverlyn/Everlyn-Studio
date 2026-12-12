@@ -9,7 +9,7 @@
  * - Provider "mw-events" (S.intellisense.addProvider): toàn cục ScriptSupportEvent, CurEventParam, mọi module và enum; gợi ý tên sự kiện trong
  *   chuỗi của registerEvent(...); gợi ý trường của tham số hàm xử lý (e.eventobjid...).
  * - Hover tên sự kiện và trường của tham số hàm xử lý.
- * - Ctrl+O: hộp "Register event" chọn sự kiện, chèn khung ScriptSupportEvent:registerEvent(...) đúng tham số.
+ * - Phím tắt (mặc định Ctrl+Alt+E, đổi trong Editor settings) hoặc nút tia sét trên thanh dưới editor: hộp "Register event" chọn sự kiện, chèn khung ScriptSupportEvent:registerEvent(...) đúng tham số.
  * © Lyra Everlyn. Code theo giấy phép MIT; dữ liệu API bảo lưu mọi quyền.
  * </summary>
  */
@@ -334,7 +334,7 @@
   }
   //#endregion
 
-  //#region [Form] Ctrl+O: hộp chọn sự kiện và chèn khung đăng ký
+  //#region [Form] hộp chọn sự kiện và chèn khung đăng ký
   /** <summary>Tên hàm gợi ý: Player.AreaIn → onPlayerAreaIn.</summary> */
   function handlerName(ev){ return 'on' + ev.split(/[._]/).map(function(x){ return x.charAt(0).toUpperCase() + x.slice(1); }).join(''); }
 
@@ -367,7 +367,7 @@
   /** <summary>Mở hộp "Register event". Cần một editor đang mở.</summary> */
   function form(){
     var editor = S.editors.editor && S.editors.editor();
-    if (!editor || !editor.getModel()) { S.ui.toast('Open a script first, then press Ctrl+O to add an event.', 'err'); return; }
+    if (!editor || !editor.getModel()) { S.ui.toast('Open a script first, then press ' + S.settings.get('eventKey') + ' to add an event.', 'err'); return; }
     // Chưa có bản đúng ngôn ngữ tài liệu: chờ nạp (lỗi thì dùng bản đang có, nếu có)
     if (data && !byLang[docLang()] && !form._wait) {
       form._wait = true;

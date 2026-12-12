@@ -36,12 +36,28 @@
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
   // opSymbols: vẽ == ~= <= >= .. ... :: thành ký hiệu (chỉ hiển thị); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, fixOps: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps' };
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, fixOps: true, eventKey: 'Ctrl+Alt+E' };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
   var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
   var AUTO_SAVE = [{ id: 'off', name: 'Off' }, { id: 'delay', name: 'After 1 second' }, { id: 'focus', name: 'When leaving the editor' }];
+  // eventKey: phím tắt mở hộp "Register event" (người dùng tự đổi được). Không dùng Ctrl+O: trùng "Mở tệp" của trình duyệt.
+  // Tổ hợp trình duyệt giữ (trang web không chặn được) hoặc editor đã dùng thì không cho đặt.
+  var KEY_TAKEN = ['Ctrl+N', 'Ctrl+T', 'Ctrl+W', 'Ctrl+Shift+N', 'Ctrl+Shift+T', 'Ctrl+Shift+W', 'Ctrl+Tab', 'Ctrl+Shift+Tab', 'Alt+F4', 'Ctrl+S', 'Ctrl+Alt+S',
+    'Ctrl+C', 'Ctrl+V', 'Ctrl+X', 'Ctrl+Z', 'Ctrl+Y', 'Ctrl+A', 'Ctrl+F', 'Ctrl+H', 'Ctrl+B', 'Ctrl+Shift+E', 'Ctrl+Shift+F', 'Ctrl+Shift+M', 'Ctrl+Shift+H',
+    'Ctrl+Space', 'Ctrl+Shift+Space', 'Ctrl+/', 'Ctrl+.', 'Ctrl+,', 'Alt+N', 'Alt+W', 'Alt+Z', 'Alt+Shift+T', 'Ctrl+\\', 'F1', 'F2', 'F5', 'F8', 'F11', 'F12', 'Ctrl+R', 'Ctrl+L', 'Ctrl+P', 'Ctrl+D', 'Ctrl+K', 'Ctrl+G'];
+  /** <summary>Tên tổ hợp phím của sự kiện bàn phím, dạng "Ctrl+Alt+E" (theo vị trí phím, không phụ thuộc bộ gõ). null nếu chỉ là phím bổ trợ.</summary> */
+  function comboOf(e){
+    var c = e.code || '', k;
+    if (/^Key[A-Z]$/.test(c)) k = c.slice(3);
+    else if (/^Digit\d$/.test(c)) k = c.slice(5);
+    else if (/^F\d{1,2}$/.test(c)) k = c;
+    else if (c === 'Space') k = 'Space';
+    else if (/^(Shift|Control|Alt|Meta)/.test(c) || !e.key || e.key.length !== 1) return null;
+    else k = e.key.toUpperCase();
+    return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
+  }
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
   var subs = [];
 
@@ -184,6 +200,11 @@
           toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) +
           toggle('callParens', 'Add parentheses to functions', 'Picking a function adds ( ) with its parameters to fill in', get('callParens')) +
           toggle('suggestDocs', 'Show docs beside suggestions', 'Off keeps the list compact. Ctrl+Space while the list is open shows or hides the docs', get('suggestDocs')) +
+        '</div>' +
+        '<h4 class="fs-h"><i class="fa-regular fa-keyboard"></i> Shortcuts</h4><div class="fs-toggles">' +
+          '<div class="fs-toggle fs-choice"><span><b>Register a Mini World event</b><small>Opens the box that inserts ScriptSupportEvent:registerEvent. Click the key, then press the new one (Esc cancels)</small>' +
+            '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="eventKey"><kbd>' + esc(get('eventKey')) + '</kbd></button>' +
+            (get('eventKey') !== DEF.eventKey ? '<button class="fs-step" data-kbreset="eventKey">Reset to ' + DEF.eventKey + '</button>' : '') + '</span></span></div>' +
         '</div>';
     }
     function toggle(k, label, note, on){
@@ -210,6 +231,9 @@
           var tb = e.target.closest('[data-fstab]');
           if (tb) { showTab(tb.dataset.fstab); return; }
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
+          var kr = e.target.closest('[data-kbrec]'), kz = e.target.closest('[data-kbreset]');
+          if (kz) { set(kz.dataset.kbreset, DEF[kz.dataset.kbreset]); draw(); return; }
+          if (kr) { recordKey(kr, kr.dataset.kbrec); return; }
           var as = e.target.closest('[data-autosave]');
           if (as) { set('autoSave', as.dataset.autosave); draw(); return; }
           var ps = e.target.closest('[data-popsize]');
@@ -223,6 +247,22 @@
             set('font', c.dataset.font); draw();
           }
         });
+        /** <summary>Chờ người dùng bấm tổ hợp phím mới cho một phím tắt.</summary> */
+        function recordKey(btn, k){
+          btn.innerHTML = '<kbd>Press keys…</kbd>'; btn.classList.add('rec');
+          function onKey(ev){
+            if (/^(Shift|Control|Alt|Meta)/.test(ev.code || '')) return;
+            ev.preventDefault(); ev.stopPropagation();
+            if (ev.key === 'Escape') return done();
+            var c = comboOf(ev);
+            if (!c) return;
+            if (!/^F\d/.test(c.replace(/^(Ctrl\+|Alt\+|Shift\+)+/, '')) && !/^(Ctrl|Alt)\+/.test(c)) { S.ui.toast('Use Ctrl or Alt with a key, or an F key.', 'err'); return; }
+            if (KEY_TAKEN.indexOf(c) >= 0) { S.ui.toast(c + ' is already used by the browser or the editor. Try another.', 'err'); return; }
+            set(k, c); done();
+          }
+          function done(){ document.removeEventListener('keydown', onKey, true); draw(); }
+          document.addEventListener('keydown', onKey, true);
+        }
         d.addEventListener('change', function(e){
           var o = e.target.dataset.opt;
           if (o) set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked);
@@ -256,7 +296,10 @@
   applyPopup();
 
   S.settings = {
-    SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
+    SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, comboOf: comboOf,
+    /** <summary>Sự kiện bàn phím có đúng phím tắt đã đặt (vd. 'eventKey') không.</summary> */
+    isKey: function(e, k){ return comboOf(e) === get(k); },
+    get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
     /** <summary>Đăng ký hàm chạy khi một cài đặt đổi: fn(key, value).</summary> */
     on: function(fn){ subs.push(fn); }
   };

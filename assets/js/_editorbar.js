@@ -21,6 +21,7 @@
       '<span class="ef-nav"><button class="ef-btn" data-f="prev" title="Previous issue (Shift+F8)"><i class="fa-solid fa-chevron-up"></i></button>' +
         '<button class="ef-btn" data-f="next" title="Next issue (F8)"><i class="fa-solid fa-chevron-down"></i></button></span>' +
       '<span class="ef-sep"></span>' +
+      '<button class="ef-btn ef-event" data-f="event"><i class="fa-solid fa-bolt"></i> Event</button>' +
       '<button class="ef-btn ef-clean" data-f="clean" title="Code cleanup: format, fix indentation, remove trailing spaces"><i class="fa-solid fa-broom"></i></button>' +
       '<span class="ef-gap"></span>' +
       '<span class="ef-pos"></span>' +
@@ -54,6 +55,10 @@
       : '<i class="fa-solid fa-circle-check"></i> No issues found';
     is.title = mk.length ? 'Go to the next issue (F8)' : 'No errors or warnings in this file';
     q('.ef-nav').hidden = !mk.length;
+
+    var evb = q('.ef-event');
+    evb.hidden = !/\.lua$/i.test(path || '') || !S.mwEvents;
+    evb.title = 'Register a Mini World event (' + S.settings.get('eventKey') + ')';
 
     var pos = ed.getPosition() || { lineNumber: 1, column: 1 };
     q('.ef-pos').textContent = 'Ln: ' + pos.lineNumber + ', Ch: ' + pos.column;
@@ -120,6 +125,8 @@
   }
 
   var ACT = {
+    /** <summary>Mở hộp "Register event" cho editor của nhóm này.</summary> */
+    event: function(g){ if (g.editor) g.editor.focus(); S.mwEvents.form(); },
     zoom: function(g, btn){
       var base = S.settings.get('fontSize'), cur = S.settings.fontSize(), sizes = S.settings.SIZES, b = 0;
       sizes.forEach(function(s, i){ if (Math.abs(s - base) < Math.abs(sizes[b] - base)) b = i; });
