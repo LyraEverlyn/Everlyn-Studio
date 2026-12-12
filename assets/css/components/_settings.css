@@ -29,6 +29,8 @@
 /* #region [Size steps] */
 .fs-steps{display:flex;flex-wrap:wrap;gap:6px}
 .fs-step{min-width:40px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);box-shadow:var(--card-shadow);color:var(--muted);font:600 13px 'Lora',Georgia,serif;cursor:pointer}
+.fs-kbd kbd{font:inherit}
+.fs-kbd.rec{outline:2px solid var(--gold);outline-offset:1px}
 .fs-step:hover{border-color:var(--lav-d);color:var(--text)}
 .fs-step.on{border-color:var(--lav);background:var(--lav);color:var(--on-accent)}
 /* #endregion */
