@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Theme] Lyra Dawn – giao diện sáng, lấy màu từ chế độ sáng của trang chính (nền oải hương nhạt, chữ xanh đêm).
- * Nạp sau studio-night.css, chỉ ghi đè biến màu.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (màu vùng code nằm ở themes/code/).
  * </summary>
  */
 
@@ -19,7 +19,5 @@
   --card:#FFFFFF; --card-h:#F7F5FF; --card-shadow:0 4px 0 #DCD6F3; --rose-s:#FFE3E8;
   --overlay:rgba(36,34,79,.35); --drop:0 12px 32px rgba(60,50,140,.18); --scroll:rgba(124,108,224,.25); --scroll-h:rgba(124,108,224,.45);
   --status:#7C6CE0; --on-status:#FFFFFF;
-  --ed-base:light; --ed-bg:#FFFFFF; --ed-fg:#24224F; --ed-line:#F4F2FD; --ed-sel:#DCD6F3; --ed-gutter:#A9A5CC; --ed-gutter-on:#4A3CB3; --ed-cursor:#7C6CE0;
-  --ed-comment:#6F8F76; --ed-keyword:#6A3FD8; --ed-string:#B4651B; --ed-number:#1E8A5A; --ed-func:#2F5BC8; --ed-global:#C2417F; --ed-op:#5F5B8C;
 }
 /* #endregion */

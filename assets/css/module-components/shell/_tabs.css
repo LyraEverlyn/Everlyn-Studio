@@ -9,7 +9,7 @@
 .tabs::-webkit-scrollbar{display:none}
 .tab{display:flex;align-items:center;gap:7px;min-width:110px;max-width:220px;padding:0 6px 0 12px;border:none;border-right:1px solid var(--line-soft);border-top:2px solid transparent;background:var(--panel);color:var(--muted);white-space:nowrap;cursor:pointer}
 .tab:hover{color:var(--text)}
-.tab.on{background:var(--ed-bg);color:var(--text);border-top-color:var(--lav)}
+.tab.on{background:var(--ed-bg);color:var(--ed-fg);border-top-color:var(--lav)}
 .tab .nm{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .tab .x{visibility:hidden}
 .tab:hover .x,.tab.on .x{visibility:visible}
@@ -21,8 +21,8 @@
 /* #region [Editor] */
 .workspace{position:relative;display:flex;flex-direction:column;flex:1;min-width:0;background:var(--ed-bg)}
 .editor-host{flex:1;min-height:0}
-.ws-empty{position:absolute;inset:35px 0 0;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--faint);text-align:center}
-.ws-empty>i{font-size:64px;color:var(--line)}
+.ws-empty{position:absolute;inset:35px 0 0;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--ed-gutter);text-align:center}
+.ws-empty>i{font-size:64px;color:var(--ed-sel)}
 .ws-empty p{margin:4px 0 8px;font-size:14px}
 .ws-empty ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .ws-empty li{display:flex;justify-content:space-between;gap:28px}

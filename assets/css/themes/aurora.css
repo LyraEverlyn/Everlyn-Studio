@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Theme] Aurora – giao diện tối xanh ngọc như cực quang trên trời đêm, nhấn xanh lá và vàng.
- * Nạp sau studio-night.css, chỉ ghi đè biến màu.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (màu vùng code nằm ở themes/code/).
  * </summary>
  */
 
@@ -17,7 +17,5 @@
   --card:#182D35; --card-h:#1F3A44; --card-shadow:0 3px 0 #071014; --rose-s:rgba(255,143,143,.14);
   --scroll:rgba(110,231,200,.18); --scroll-h:rgba(110,231,200,.32);
   --status:#1E6B5C; --on-status:#EFFFFB;
-  --ed-base:dark; --ed-bg:#0F1C22; --ed-fg:#E4F4F2; --ed-line:#142830; --ed-sel:#26525A; --ed-gutter:#4F7270; --ed-gutter-on:#A8F3DF; --ed-cursor:#FFC94D;
-  --ed-comment:#5F8A80; --ed-keyword:#6EE7C8; --ed-string:#FFD08A; --ed-number:#C3A6FF; --ed-func:#7CC8FF; --ed-global:#FF9FC8; --ed-op:#B7D3D0;
 }
 /* #endregion */

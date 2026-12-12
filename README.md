@@ -11,9 +11,9 @@ Dự án và script được lưu trên máy người dùng: tạo dự án = t�
 ```
 index.html                          Màn hình Get started + khung editor (Monaco 0.52 từ cdnjs)
 assets/css/themes/studio-night.css  Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
-assets/css/themes/<ten>.css         Theme giao diện khác (lyra-dawn, aurora): ghi đè biến màu
-assets/css/themes/code/<ten>.css    Theme code (starfall, meadow, paper): chỉ ghi đè --ed-*
-assets/css/components/_theme-picker.css  Thẻ chọn theme trong hộp Appearance
+assets/css/themes/<ten>.css         Theme giao diện khác (lyra-dawn, aurora): chỉ ghi đè biến giao diện
+assets/css/themes/code/<ten>.css    Theme code (dawn, aurora, starfall, meadow, paper): chỉ ghi đè --ed-*
+assets/css/components/_theme-picker.css  Hộp Themes: tab Interface / Code
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, statusbar)
@@ -32,7 +32,7 @@ Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "versi
 
 ## Cấu trúc CSS
 
-Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `_theme.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `_theme.js`). Thêm theme giao diện: tạo `themes/<ten>.css` ghi đè biến màu (kể cả `--ed-*` mặc định), rồi khai báo trong mảng `UI` của `_theme.js`. Thêm theme code: tạo `themes/code/<ten>.css` chỉ ghi đè `--ed-*` (`--ed-base: dark|light`), khai báo trong mảng `CODE`.
+Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `_theme.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `_theme.js`). Theme giao diện và theme code tách riêng, chọn độc lập. Thêm theme giao diện: tạo `themes/<ten>.css` chỉ ghi đè biến giao diện (không đụng `--ed-*`), khai báo trong mảng `UI` của `_theme.js`. Thêm theme code: tạo `themes/code/<ten>.css` chỉ ghi đè `--ed-*` (`--ed-base: dark|light`), khai báo trong mảng `CODE`. Theme code mặc định "Night" là các `--ed-*` trong `studio-night.css`.
 
 ## Quy ước đặt tên
 

@@ -489,7 +489,8 @@
       { label: 'Search', icon: 'fa-solid fa-magnifying-glass', kbd: 'Ctrl+Shift+F', run: function(){ setView('search', true); } },
       { label: 'Toggle sidebar', icon: 'fa-solid fa-table-columns', kbd: 'Ctrl+B', run: toggleSidebar },
       '-',
-      { label: 'Appearance…', icon: 'fa-solid fa-palette', run: S.actions.appearance },
+      { label: 'Interface theme…', icon: 'fa-solid fa-display', run: function(){ S.actions.appearance('ui'); } },
+      { label: 'Code theme…', icon: 'fa-solid fa-code', run: function(){ S.actions.appearance('code'); } },
       '-',
       { label: 'Word wrap', icon: 'fa-solid fa-paragraph', kbd: 'Alt+Z', run: toggleWrap },
       { label: 'Minimap', icon: 'fa-regular fa-map', run: toggleMinimap }
@@ -528,7 +529,7 @@
   //#endregion
 
   //#region [Commands]
-  var CMDS = { appearance: function(){ S.actions.appearance(); }, 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
+  var CMDS = { appearance: function(){ S.actions.appearance('ui'); }, 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
   document.getElementById('shell').addEventListener('click', function(e){
     var c = e.target.closest('[data-cmd]'), v = e.target.closest('[data-view]'), a = e.target.closest('[data-act]');
     if (c && CMDS[c.dataset.cmd]) CMDS[c.dataset.cmd]();

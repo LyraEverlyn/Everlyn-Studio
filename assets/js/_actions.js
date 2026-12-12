@@ -2,7 +2,7 @@
  * <summary>
  * [Actions] Các hành động tạo/mở ở màn hình Get started (cũng dùng lại trong menu File của khung editor):
  * tạo dự án Mini World và script Lua (lưu trên máy người dùng qua File System Access API, trình duyệt không hỗ trợ thì lưu trong trình duyệt),
- * mở dự án/thư mục, mở tệp Lua, nhập/xuất .mwproj, mở lại một mục gần đây, chọn theme (Appearance).
+ * mở dự án/thư mục, mở tệp Lua, nhập/xuất .mwproj, mở lại một mục gần đây, chọn theme giao diện và theme code (hộp Themes).
  * Mọi hành động kết thúc bằng S.shell.open(bản ghi dự án).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -274,22 +274,45 @@
   }
   //#endregion
 
-  //#region [Appearance] Chọn theme giao diện và theme code
-  /** <summary>Hộp thoại Appearance: bấm một thẻ để áp ngay, lựa chọn được lưu.</summary> */
-  function appearance(){
-    function group(kind, list){
-      var cur = S.theme.current(kind);
-      return '<div class="th-grid" data-kind="' + kind + '">' + list.map(function(t){
-        var sw = t.sw.length ? t.sw.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join('') : '<i class="auto"><span>Aa</span></i>';
-        return '<button class="th-card' + (t.id === cur ? ' on' : '') + '" data-id="' + t.id + '" aria-pressed="' + (t.id === cur) + '"><span class="th-sw">' + sw + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.note) + '</small></button>';
-      }).join('') + '</div>';
-    }
+  //#region [Appearance] Theme giao diện và theme code: hai mục riêng, chọn độc lập
+  /**
+   * <summary>Hộp thoại Themes có 2 tab: Interface (nền, khung, thẻ) và Code (nền + màu cú pháp vùng code).</summary>
+   * <param name="tab">'ui' | 'code' – tab mở sẵn.</param>
+   */
+  function appearance(tab){
+    tab = tab === 'code' ? 'code' : 'ui';
+    var cur = { ui: S.theme.current('ui'), code: S.theme.current('code') };
+    var uiCards = S.theme.ui.map(function(t){
+      return '<button class="th-card' + (t.id === cur.ui ? ' on' : '') + '" data-id="' + t.id + '" aria-pressed="' + (t.id === cur.ui) + '"><span class="th-sw">' +
+        t.sw.map(function(c){ return '<i style="background:' + c + '"></i>'; }).join('') + '</span><b>' + esc(t.name) + '</b><small>' + esc(t.note) + '</small></button>';
+    }).join('');
+    var codeCards = S.theme.code.map(function(t){
+      var c = t.pv;
+      return '<button class="th-card' + (t.id === cur.code ? ' on' : '') + '" data-id="' + t.id + '" aria-pressed="' + (t.id === cur.code) + '">' +
+        '<span class="th-code" style="background:' + c[0] + ';color:' + c[1] + '">' +
+          '<span style="color:' + c[5] + '">-- greet</span>' +
+          '<span><em style="color:' + c[2] + '">local</em> hp = <em style="color:' + c[4] + '">100</em></span>' +
+          '<span>Chat:send(<em style="color:' + c[3] + '">"Hi"</em>)</span>' +
+        '</span><b>' + esc(t.name) + '</b><small>' + esc(t.note) + '</small></button>';
+    }).join('');
+
     S.ui.dialog({
-      title: 'Appearance', wide: true,
-      html: '<label class="field-lab">Interface theme</label>' + group('ui', S.theme.ui) +
-            '<label class="field-lab">Code theme</label>' + group('code', S.theme.code),
+      title: 'Themes', wide: true,
+      html: '<div class="th-tabs" role="tablist">' +
+              '<button role="tab" data-tab="ui"><i class="fa-solid fa-display"></i> Interface</button>' +
+              '<button role="tab" data-tab="code"><i class="fa-solid fa-code"></i> Code</button>' +
+            '</div>' +
+            '<div class="th-pane" data-pane="ui"><p>Background, panels, cards and buttons of the whole app.</p><div class="th-grid" data-kind="ui">' + uiCards + '</div></div>' +
+            '<div class="th-pane" data-pane="code"><p>Only the code area: its background and syntax colors. Works with any interface theme.</p><div class="th-grid" data-kind="code">' + codeCards + '</div></div>',
       onOpen: function(d){
+        function show(t){
+          d.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+          d.querySelectorAll('[data-pane]').forEach(function(p){ p.hidden = p.dataset.pane !== t; });
+        }
+        show(tab);
         d.addEventListener('click', function(e){
+          var tb = e.target.closest('[data-tab]');
+          if (tb) { show(tb.dataset.tab); return; }
           var c = e.target.closest('.th-card');
           if (!c) return;
           var g = c.parentNode;
@@ -320,7 +343,7 @@
     importProject: importProject, openFolder: openFolder, openFile: openFile, exportProject: exportProject, news: news, appearance: appearance,
     /** <summary>Chạy hành động theo tên (data-act trong HTML).</summary> */
     run: function(name){
-      var map = { 'new-project': newProject, 'new-script': newScript, 'import-project': importProject, 'open-folder': openFolder, 'open-file': openFile, appearance: appearance };
+      var map = { 'new-project': newProject, 'new-script': newScript, 'import-project': importProject, 'open-folder': openFolder, 'open-file': openFile, appearance: function(){ appearance('ui'); } };
       if (map[name]) map[name]();
     }
   };
