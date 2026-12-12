@@ -480,8 +480,8 @@
         function show(t){
           tab = t;
           d.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
-          var y = paneEl.scrollTop, same = paneEl.dataset.tab === t;
-          paneEl.dataset.tab = t;
+          var y = paneEl.scrollTop, same = paneEl.dataset.pane === t;
+          paneEl.dataset.pane = t; // không dùng data-tab: nút tab tìm bằng closest('[data-tab]')
           paneEl.innerHTML = pane(t);
           if (same) paneEl.scrollTop = y;
         }
