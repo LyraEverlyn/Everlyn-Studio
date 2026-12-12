@@ -40,4 +40,8 @@
 .fs-toggle input:checked+.fs-sw{background:var(--lav-d)}
 .fs-toggle input:checked+.fs-sw::after{transform:translateX(14px);background:var(--on-status)}
 .fs-toggle input:focus-visible+.fs-sw{outline:2px solid var(--lav);outline-offset:2px}
+/* Thẻ chọn một trong vài giá trị (vd ngôn ngữ tài liệu): cùng kiểu thẻ công tắc, rộng 2 cột */
+.fs-choice{grid-column:span 2;cursor:default}
+.fs-langs{margin-top:10px;padding-bottom:3px}
+@media (max-width:560px){.fs-choice{grid-column:auto}}
 /* #endregion */
