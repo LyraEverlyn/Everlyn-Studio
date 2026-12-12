@@ -22,19 +22,27 @@
   //#region [Rules]
   /** <summary>Các luật: id (dùng trong chú thích ---@diagnostic), mức mặc định, tên + mô tả (giao diện tiếng Anh).</summary> */
   var RULES = [
-    { id: 'syntax', def: 'error', name: 'Syntax errors', note: 'Missing end, unfinished strings, code after return or break' },
-    { id: 'undefined-global', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
-    { id: 'unused-local', def: 'warning', name: 'Unused local variables', note: 'Locals that are never read' },
-    { id: 'unused-function', def: 'warning', name: 'Unused local functions', note: 'Local functions that are never called' },
-    { id: 'unused-param', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place)' },
-    { id: 'shadowing', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
-    { id: 'unreachable', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
-    { id: 'arg-count', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
-    { id: 'undefined-field', def: 'warning', name: 'Unknown library fields', note: 'Like math.flor or s:lenght() on Lua libraries and strings' },
-    { id: 'not-callable', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
-    { id: 'duplicate-key', def: 'warning', name: 'Duplicate table keys', note: 'The same key twice in one { } (only the last value is kept)' }
+    { id: 'syntax', group: 'syntax', def: 'error', name: 'Syntax errors', note: 'Missing end, unfinished strings, code after return or break' },
+    { id: 'undefined-global', group: 'names', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
+    { id: 'unused-local', group: 'unused', def: 'hint', name: 'Unused local variables', note: 'Locals that are never read' },
+    { id: 'unused-function', group: 'unused', def: 'hint', name: 'Unused local functions', note: 'Local functions that are never called' },
+    { id: 'unused-param', group: 'unused', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place)' },
+    { id: 'shadowing', group: 'names', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
+    { id: 'unreachable', group: 'flow', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
+    { id: 'arg-count', group: 'calls', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
+    { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown library fields', note: 'Like math.flor or s:lenght() on Lua libraries and strings' },
+    { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
+    { id: 'duplicate-key', group: 'flow', def: 'warning', name: 'Duplicate table keys', note: 'The same key twice in one { } (only the last value is kept)' }
   ];
   var RULE = {}; RULES.forEach(function(r){ RULE[r.id] = r; });
+  // Nhóm luật trong Editor settings › Problems (thứ tự hiển thị)
+  var GROUPS = [
+    { id: 'syntax', name: 'Errors', icon: 'fa-solid fa-circle-xmark' },
+    { id: 'unused', name: 'Unused code', icon: 'fa-regular fa-eye-slash' },
+    { id: 'names', name: 'Names and scope', icon: 'fa-solid fa-at' },
+    { id: 'calls', name: 'Function calls', icon: 'fa-solid fa-code' },
+    { id: 'flow', name: 'Code flow and tables', icon: 'fa-solid fa-diagram-project' }
+  ];
   var SEVS = ['off', 'hint', 'info', 'warning', 'error'];
   var SEV_NAME = { off: 'Off', hint: 'Hint', info: 'Info', warning: 'Warning', error: 'Error' };
 
@@ -445,15 +453,19 @@
   /** <summary>HTML mục Problems của hộp Editor settings (_settings.js gọi khi vẽ).</summary> */
   function settingsHtml(){
     var esc = S.ui.esc;
-    return '<h4 class="fs-h" data-sec="problems"><i class="fa-solid fa-triangle-exclamation"></i> Problems</h4>' +
-      '<p class="fs-zoom">How each check is reported. Turn one off for a single line with a comment like <code>---@diagnostic disable-next-line: unused-local</code>.</p>' +
-      '<div class="dg-rules">' + RULES.map(function(r){
+    function row(r){
         var cur = sevOf(r.id);
         return '<div class="dg-rule"><span><b>' + esc(r.name) + '</b><small>' + esc(r.note) + ' · <code>' + r.id + '</code></small></span>' +
           '<span class="fs-steps dg-sevs">' + SEVS.map(function(s){
             return '<button class="fs-step dg-' + s + (s === cur ? ' on' : '') + '" data-dg-rule="' + r.id + '" data-dg-sev="' + s + '" title="' + SEV_NAME[s] + (s === r.def ? ' (default)' : '') + '">' + SEV_NAME[s] + '</button>';
           }).join('') + '</span></div>';
-      }).join('') + '</div>' +
+    }
+    return '<p class="fs-zoom">How each check is reported. Turn one off for a single line with a comment like <code>---@diagnostic disable-next-line: unused-local</code>.</p>' +
+      GROUPS.map(function(g){
+        return '<h4 class="fs-h dg-group"><i class="' + g.icon + '"></i> ' + g.name + '</h4><div class="dg-rules">' +
+          RULES.filter(function(r){ return r.group === g.id; }).map(row).join('') + '</div>';
+      }).join('') +
+      '<h4 class="fs-h dg-group"><i class="fa-solid fa-ban"></i> Ignored names</h4>' +
       '<div class="fs-toggle fs-choice dg-ignore"><span><b>Ignored globals</b><small>Global names made outside your scripts, separated by commas. Mini World API names (Game, Actor, Player, UI…) are always known.</small>' +
         '<span class="field"><input id="dgIgnore" spellcheck="false" placeholder="e.g. MyLib, Config" value="' + esc(S.prefs.get('diagIgnore', '') || '') + '"></span></span></div>';
   }
