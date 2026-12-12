@@ -73,9 +73,10 @@
     o.theme = 'studio'; o.automaticLayout = true; o.tabSize = 4; o.insertSpaces = true; o.model = null;
     o.renderWhitespace = 'selection'; o.smoothScrolling = true; o.cursorBlinking = 'smooth'; o.bracketPairColorization = { enabled: true };
     o.mouseWheelZoom = false; // zoom do S.settings xử lý (theo nấc, lưu lại, áp cho mọi nhóm)
-    // Gợi ý theo chữ chỉ lấy từ tệp đang sửa: mặc định Monaco lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác (UI khác, Công cụ sáng tạo).
-    // Tên từ các tệp cùng phạm vi do S.scopes gợi ý.
-    o.wordBasedSuggestions = 'currentDocument';
+    // Tắt gợi ý theo chữ của Monaco (lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác).
+    // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
+    o.wordBasedSuggestions = 'off';
+    o.suggest = { showWords: false, preview: true };
     var ed = g.editor = monaco.editor.create(g.host, o);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); });

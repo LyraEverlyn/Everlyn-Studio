@@ -6,7 +6,8 @@
  * - Tệp nằm ngoài hai thư mục trên (dự án cũ): chung một phạm vi "Other files".
  * Cấu trúc thư mục: creative/&lt;Nhóm&gt;/&lt;script&gt;.lua và ui/&lt;Tên UI&gt;/&lt;Nhóm&gt;/&lt;script&gt;.lua.
  * Script hoặc nhóm bị tắt (checkbox trong Explorer) không chạy trong game nên cũng không tính vào phạm vi.
- * Gắn vào Monaco: gợi ý (completion), go to definition, find references cho Lua, chỉ trong cùng phạm vi.
+ * Gắn vào Monaco: go to definition, find references cho Lua, chỉ trong cùng phạm vi (biến cục bộ lấy chính xác từ _intellisense.js).
+ * Gợi ý code, signature help, hover nằm ở _intellisense.js.
  * Muốn giao tiếp giữa các phạm vi thì dùng ScriptSupportEvent (xem mini-world-patterns.md mục 3).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -190,40 +191,17 @@
   function install(){
     if (installed) return;
     installed = true;
-    var K = monaco.languages.CompletionItemKind;
-
-    monaco.languages.registerCompletionItemProvider('lua', {
-      triggerCharacters: ['.', ':'],
-      provideCompletionItems: function(model, pos){
-        var path = pathOf(model);
-        if (!path) return { suggestions: [] };
-        var line = model.getLineContent(pos.lineNumber).slice(0, pos.column - 1);
-        var mm = /((?:[A-Za-z_]\w*\s*[.:]\s*)*)([A-Za-z_]\w*)?$/.exec(line), pre = (mm[1] || '').replace(/\s+/g, '').replace(/:/g, '.'), typed = mm[2] || '';
-        var range = new monaco.Range(pos.lineNumber, pos.column - typed.length, pos.lineNumber, pos.column);
-        var seen = {}, list = [], scope = scopeOf(path).label;
-        scopeGlobals(path).forEach(function(g){
-          var nm = g.name.replace(/:/g, '.');
-          if (pre ? nm.indexOf(pre) !== 0 : false) return;
-          var rest = nm.slice(pre.length), seg = rest.split('.')[0], leaf = rest.indexOf('.') < 0;
-          if (!seg || seen[seg]) return;
-          seen[seg] = 1;
-          list.push({
-            label: seg, insertText: seg, range: range,
-            kind: !leaf ? K.Module : g.kind === 'function' ? K.Function : g.kind === 'field' ? K.Field : K.Variable,
-            detail: (g.path === path ? 'this file' : g.path) + ' · ' + scope,
-            sortText: (g.path === path ? '0' : '1') + seg
-          });
-        });
-        return { suggestions: list };
-      }
-    });
+    // Gợi ý, signature help, hover: _intellisense.js (phân tích phạm vi từ vựng + kiểu)
+    if (S.intellisense) S.intellisense.install();
 
     monaco.languages.registerDefinitionProvider('lua', {
       provideDefinition: function(model, pos){
         var path = pathOf(model), d = path && dottedAt(model, pos);
         if (!d) return null;
+        // Biến cục bộ: theo đúng phạm vi từ vựng (parser của _lua-parse.js)
+        var loc = !d.dotted && S.intellisense && S.intellisense.localAt(path, model.getOffsetAt({ lineNumber: pos.lineNumber, column: d.range.startColumn }));
+        if (loc) return loc.decl == null ? null : location(path, loc.decl, d.word.length);
         var data = scan(path), base = d.full.split(/[.:]/)[0];
-        // Biến cục bộ: chỉ trong tệp hiện tại (lần khai báo gần nhất phía trên con trỏ)
         if (!d.dotted && data.locals[d.word]) {
           var off = model.getOffsetAt(pos), list = data.locals[d.word].filter(function(a){ return a <= off; });
           var at = list.length ? list[list.length - 1] : data.locals[d.word][0];
@@ -244,6 +222,8 @@
       provideReferences: function(model, pos){
         var path = pathOf(model), d = path && dottedAt(model, pos);
         if (!d) return [];
+        var loc = !d.dotted && S.intellisense && S.intellisense.localAt(path, model.getOffsetAt({ lineNumber: pos.lineNumber, column: d.range.startColumn }));
+        if (loc) return loc.refs.map(function(at){ return location(path, at, d.word.length); });
         var data = scan(path), base = d.full.split(/[.:]/)[0], files = [path];
         if (!data.locals[base]) files = files.concat(peers(path)); // biến cục bộ: chỉ tìm trong tệp này
         var parts = d.full.split(/[.:]/).map(function(x){ return x.replace(/[$^\\]/g, '\\$&'); });
@@ -274,8 +254,8 @@
   //#endregion
 
   S.scopes = {
-    LABEL: LABEL, scopeOf: scopeOf, peers: peers, scan: scan, install: install,
+    LABEL: LABEL, scopeOf: scopeOf, peers: peers, scan: scan, install: install, textOf: textOf, pathOfModel: pathOf,
     /** <summary>Gắn workspace đang mở (null khi đóng dự án).</summary> */
-    attach: function(w){ ws = w; cache = {}; }
+    attach: function(w){ ws = w; cache = {}; if (S.intellisense) S.intellisense.reset(); }
   };
 })(window.Studio = window.Studio || {});

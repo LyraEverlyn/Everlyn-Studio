@@ -30,7 +30,11 @@ assets/js/_recent.js                Thẻ dự án gần đây: nhóm theo ngày
 assets/js/_actions.js               Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
 assets/js/_settings.js              Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap
 assets/js/_editors.js               Nhóm editor chia màn hình, tab (xem trước, ghim, kéo thả), Monaco, lưu tệp, lưu bố cục theo dự án
-assets/js/_scopes.js                Phạm vi code Mini World (Công cụ sáng tạo / từng UI), quét định nghĩa Lua, gợi ý + definition + references trong cùng phạm vi
+assets/js/_scopes.js                Phạm vi code Mini World (Công cụ sáng tạo / từng UI), definition + references trong cùng phạm vi
+assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khóa, snippet, hàm toàn cục, thư viện chuẩn (mô tả tiếng Anh + tiếng Việt)
+assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
+assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
+assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
 assets/js/_shell.js                 Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
 assets/js/index.js                  Khởi động (nạp cuối)
 ```
@@ -74,9 +78,10 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Chia màn hình editor, tab đầy đủ, zoom Ctrl + lăn chuột, chọn font và cỡ chữ
 - [x] Explorer theo cấu trúc Mini World, bật/tắt nhóm và script, cô lập code giữa Công cụ sáng tạo và từng UI
 - [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
-- [ ] Gợi ý API Mini World (từ `mini-world-api.json`)
+- [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
+- [ ] Gợi ý API Mini World (từ `mini-world-api.json`) và ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
 - [ ] Cảnh báo hàm/biến không dùng
-- [ ] Theo dõi kiểu
+- [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 
 ## Bản quyền
 
