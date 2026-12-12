@@ -3,7 +3,8 @@
  * [Shell] Khung editor kiểu VS Code: thanh menu, thanh activity, Explorer (cây tệp, kéo thả, menu chuột phải),
  * tìm trong dự án, phím tắt. Nhóm editor, tab và Monaco nằm ở _editors.js (S.editors);
  * cài đặt font, cỡ chữ, zoom, minimap ở _settings.js (S.settings).
- * Gợi ý API Mini World, go to definition, references, cảnh báo biến không dùng và theo dõi kiểu sẽ thêm ở các bước sau.
+ * Explorer theo cấu trúc Mini World: Công cụ sáng tạo / Chỉnh sửa UI › UI / nhóm / script, có checkbox bật/tắt; phạm vi code ở _scopes.js.
+ * Gợi ý API Mini World, cảnh báo biến không dùng và theo dõi kiểu sẽ thêm ở các bước sau.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -19,6 +20,7 @@
 
   //#region [Editors] Nối S.editors với cây tệp và thanh trạng thái
   E.hooks.active = function(path){
+    scopeStatus(path);
     if (!path) return;
     selected = path; revealInTree(path); renderTree();
   };
@@ -38,7 +40,12 @@
   zoomStatus();
   //#endregion
 
-  //#region [Tree]
+  //#region [Tree] Explorer theo cấu trúc Mini World
+  // Hai mục gốc cố định: "Công cụ sáng tạo" (creative/<Nhóm>/<script>) và "Chỉnh sửa UI" (ui/<Tên UI>/<Nhóm>/<script>).
+  // Tệp nằm ngoài hai thư mục đó (dự án cũ) hiện trong mục "Other files" như cây thư mục thường.
+  // Nhóm và script có checkbox bật/tắt (lưu trong ws.meta). Code giữa các phạm vi không thấy nhau: xem _scopes.js.
+  var SC = S.scopes, LABEL = SC.LABEL, OTHER = '::other', DEFAULT_GROUP = 'Bộ kích hoạt';
+
   /** <summary>Dựng cây thư mục từ danh sách tệp + thư mục của workspace.</summary> */
   function buildTree(){
     var root = { dirs: {}, files: [] };
@@ -56,56 +63,135 @@
     return root;
   }
 
+  function isDir(p){ return p === 'creative' || p === 'ui' || p === OTHER || !!ws.dirs[p]; }
+
+  /**
+   * <summary>Loại của một mục trong cây.</summary>
+   * <returns>'sec' (mục gốc) | 'ui' (một giao diện) | 'grp' (nhóm) | 'scr' (script) | 'dir' | 'file' (mục "Other files")</returns>
+   */
+  function kindOf(p){
+    var dir = isDir(p), parts = p.split('/');
+    if (ws.single) return dir ? 'dir' : 'file';
+    if (p === 'creative' || p === 'ui' || p === OTHER) return 'sec';
+    if (parts[0] === 'creative') return dir ? 'grp' : 'scr';
+    if (parts[0] === 'ui') return parts.length === 2 && dir ? 'ui' : dir ? 'grp' : 'scr';
+    return dir ? 'dir' : 'file';
+  }
+
+  /** <summary>Tên dễ đọc của một thư mục, vd "Chỉnh sửa UI › Đăng nhập › Bộ kích hoạt".</summary> */
+  function niceDir(dir){
+    if (!dir) return LABEL.other;
+    var parts = dir.split('/');
+    if (parts[0] === 'creative' || parts[0] === 'ui') parts[0] = LABEL[parts[0]];
+    return parts.join(' › ');
+  }
+
+  /** <summary>HTML của một dòng trong cây.</summary> */
+  function rowHtml(p, depth, label){
+    var k = kindOf(p), dir = isDir(p), isOpen = !!open[p], name = label || W.baseOf(p);
+    var cls = 'tr-row k-' + k + (dir && !isOpen ? ' shut' : '') + (selected === p ? ' sel' : '') + (!dir && E.isDirty(p) ? ' dirty' : '');
+    var chk = '', ic = '', add = '';
+    if (k === 'grp' || k === 'scr' || (k === 'ui' && ws.selfOff(p))) { // UI không có checkbox (như trong game), trừ khi đã bị tắt từ trước
+      var self = !ws.selfOff(p);
+      if (!self) cls += ' off'; else if (!ws.enabled(p)) cls += ' off-in';
+      chk = '<span class="tr-chk' + (self ? ' on' : '') + '" role="checkbox" aria-checked="' + self + '" title="' + (self ? 'Enabled. Click to disable (disabled code does not run in the game)' : 'Disabled. Click to enable') + '"><i class="fa-solid fa-check"></i></span>';
+    } else if (k === 'dir') ic = '<i class="ic dir fa-regular fa-folder' + (isOpen ? '-open' : '') + '"></i>';
+    else if (k === 'file') { var fi = S.ui.fileIcon(p); ic = '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i>'; }
+    if (k === 'scr' && !/\.lua$/i.test(p)) { var f2 = S.ui.fileIcon(p); ic = '<i class="ic ' + f2.cls + ' ' + f2.ic + '"></i>'; }
+    if (p === 'creative') add = '<span class="tr-add" data-add="group" title="New group"><i class="fa-solid fa-plus"></i></span>';
+    else if (p === 'ui') add = '<span class="tr-add" data-add="ui" title="New UI"><i class="fa-solid fa-plus"></i></span>';
+    else if (k === 'ui') add = '<span class="tr-add" data-add="group" title="New group in ' + esc(name) + '"><i class="fa-solid fa-plus"></i></span>';
+    else if (k === 'grp') add = '<span class="tr-add" data-add="script" title="New script in ' + esc(name) + '"><i class="fa-solid fa-plus"></i></span>';
+    return '<button class="' + cls + '" role="treeitem"' + (dir ? ' aria-expanded="' + isOpen + '" data-dir' : '') + (k === 'sec' ? '' : ' draggable="true"') +
+      ' data-p="' + esc(p) + '" style="--d:' + depth + '">' + (dir ? '<i class="chev fa-solid fa-chevron-down"></i>' : '<i class="chev"></i>') +
+      chk + ic + '<span class="nm">' + esc(name) + '</span>' + add + '</button>';
+  }
+
   function renderTree(){
     if (!ws) {
       treeEl.innerHTML = '<div class="tr-empty">You have not yet opened a folder.<br>' +
         '<button class="btn btn-primary" data-act="open-folder">Open folder</button> <button class="btn" data-act="new-project">New project</button></div>';
       return;
     }
-    var html = '';
-    (function walk(node, depth){
+    var html = '', tree = buildTree();
+    function walk(node, depth){
       Object.keys(node.dirs).sort(cmp).forEach(function(name){
-        var d = node.dirs[name], isOpen = !!open[d.path];
-        html += '<button class="tr-row' + (isOpen ? '' : ' shut') + (selected === d.path ? ' sel' : '') + '" role="treeitem" aria-expanded="' + isOpen + '" draggable="true" data-p="' + esc(d.path) + '" data-dir style="--d:' + depth + '">' +
-          '<i class="chev fa-solid fa-chevron-down"></i><i class="ic dir fa-' + (isOpen ? 'regular fa-folder-open' : 'regular fa-folder') + '"></i><span class="nm">' + esc(name) + '</span></button>';
-        if (isOpen) walk(d, depth + 1);
+        var d = node.dirs[name];
+        html += rowHtml(d.path, depth);
+        if (open[d.path]) walk(d, depth + 1);
       });
-      node.files.sort(function(a, b){ return cmp(W.baseOf(a), W.baseOf(b)); }).forEach(function(p){
-        var fi = S.ui.fileIcon(p);
-        html += '<button class="tr-row' + (selected === p ? ' sel' : '') + (E.isDirty(p) ? ' dirty' : '') + '" role="treeitem" draggable="true" data-p="' + esc(p) + '" style="--d:' + depth + '">' +
-          '<i class="chev"></i><i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span></button>';
-      });
-    })(buildTree(), 0);
-    treeEl.innerHTML = html || '<div class="tr-empty">This project has no scripts yet.<br><button class="btn btn-primary" data-cmd="new-file">New script</button></div>';
+      node.files.sort(function(a, b){ return cmp(W.baseOf(a), W.baseOf(b)); }).forEach(function(p){ html += rowHtml(p, depth); });
+    }
+    if (ws.single) { walk(tree, 0); treeEl.innerHTML = html; return; }
+
+    [['creative', 'No groups yet. Add one with +.'], ['ui', 'No UI yet. Add one with +.']].forEach(function(s){
+      var node = tree.dirs[s[0]];
+      html += rowHtml(s[0], 0, LABEL[s[0]]);
+      if (!open[s[0]]) return;
+      if (node && (Object.keys(node.dirs).length || node.files.length)) walk(node, 1);
+      else html += '<div class="tr-hint" style="--d:1">' + s[1] + '</div>';
+    });
+    // Tệp ngoài creative/ và ui/ (dự án tạo trước khi có cấu trúc Mini World)
+    var rest = { dirs: {}, files: tree.files };
+    Object.keys(tree.dirs).forEach(function(n){ if (n !== 'creative' && n !== 'ui') rest.dirs[n] = tree.dirs[n]; });
+    if (rest.files.length || Object.keys(rest.dirs).length) {
+      html += rowHtml(OTHER, 0, LABEL.other);
+      if (open[OTHER]) walk(rest, 1);
+    }
+    treeEl.innerHTML = html;
   }
 
   function cmp(a, b){ return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
 
-  /** <summary>Mở rộng các thư mục cha để thấy tệp.</summary> */
-  function revealInTree(path){ for (var d = W.parentOf(path); d; d = W.parentOf(d)) open[d] = 1; }
+  /** <summary>Mở rộng các thư mục cha (và mục gốc) để thấy tệp.</summary> */
+  function revealInTree(path){
+    for (var d = W.parentOf(path); d; d = W.parentOf(d)) open[d] = 1;
+    var top = path.split('/')[0];
+    open[top === 'creative' || top === 'ui' ? top : OTHER] = 1;
+  }
 
-  /** <summary>Thư mục đích khi tạo mới: thư mục đang chọn, hoặc thư mục chứa tệp đang chọn.</summary> */
+  /** <summary>Mở sẵn mọi mục gốc, UI và nhóm khi mở dự án.</summary> */
+  function openDefaults(){
+    open = {}; open.creative = open.ui = open[OTHER] = 1;
+    Object.keys(ws.dirs).forEach(function(d){ var t = d.split('/')[0]; if (t === 'creative' || t === 'ui' || d.indexOf('/') < 0) open[d] = 1; });
+  }
+
+  /** <summary>Thư mục đích khi tạo mới ở mục "Other files": thư mục đang chọn, hoặc thư mục chứa tệp đang chọn.</summary> */
   function targetDir(){
-    if (!selected) return '';
+    if (!selected || selected === OTHER) return '';
     return ws.dirs[selected] ? selected : W.parentOf(selected);
   }
 
-  /** <summary>Kiểm tra tên tệp/thư mục hợp lệ và không trùng.</summary> */
-  function nameError(dir, name, self){
+  /** <summary>Thư mục sẽ chứa script mới, theo mục đang chọn. null = chưa xác định (dùng nhóm mặc định của Công cụ sáng tạo).</summary> */
+  function scriptDir(){
+    if (!selected) return null;
+    if (selected === OTHER) return '';
+    var dir = isDir(selected) ? selected : W.parentOf(selected), k = dir ? kindOf(dir) : 'dir';
+    if (k === 'grp' || k === 'dir') return dir;
+    if (dir === 'creative') return 'creative/' + DEFAULT_GROUP;
+    if (k === 'ui') return dir + '/' + DEFAULT_GROUP;
+    return null;
+  }
+
+  /** <summary>Kiểm tra tên tệp/thư mục hợp lệ và không trùng. flat = không cho dấu / (tên nhóm, UI, script trong nhóm).</summary> */
+  function nameError(dir, name, self, flat){
     if (!name) return 'Please enter a name.';
-    if (/[\\:*?"<>|]/.test(name) || /^\/|\/$|\/\//.test(name) || name.split('/').some(function(p){ return p === '.' || p === '..'; })) return 'This name is not valid.';
+    if (flat && name.indexOf('/') >= 0) return 'The name cannot contain /.';
+    if (/[\\:*?"<>|]/.test(name) || /^\/|\/$|\/\//.test(name) || name.split('/').some(function(p){ return p === '.' || p === '..' || /^\./.test(p); })) return 'This name is not valid.';
     var p = (dir ? dir + '/' : '') + name;
     if (p !== self && ws.exists(p)) return 'A file or folder “' + name + '” already exists here.';
     return '';
   }
 
-  async function newFile(){
+  async function newFile(dirArg){
     if (!ws) return S.actions.newScript();
     if (ws.single) { S.ui.toast('A single opened file has no folder. Open a folder to add scripts.'); return; }
-    var dir = targetDir();
-    var name = await S.ui.prompt('New script', 'File name' + (dir ? ' in ' + dir + '/' : ''), 'script.lua', function(v){
+    var dir = typeof dirArg === 'string' ? dirArg : scriptDir();
+    if (dir == null) dir = 'creative/' + DEFAULT_GROUP;
+    var flat = dir.split('/')[0] === 'creative' || dir.split('/')[0] === 'ui';
+    var name = await S.ui.prompt('New script', 'File name in ' + niceDir(dir), 'script.lua', function(v){
       if (v && !/\.[a-z0-9]+$/i.test(v)) v += '.lua';
-      return nameError(dir, v);
+      return nameError(dir, v, null, flat);
     });
     if (!name) return;
     if (!/\.[a-z0-9]+$/i.test(name)) name += '.lua';
@@ -117,25 +203,50 @@
     revealInTree(p); E.open(p);
   }
 
-  async function newFolder(){
-    if (!ws || ws.single) { S.ui.toast('Open a folder or a project to add folders.'); return; }
-    var dir = targetDir();
-    var name = await S.ui.prompt('New folder', 'Folder name' + (dir ? ' in ' + dir + '/' : ''), '', function(v){ return nameError(dir, v); });
-    if (!name) return;
-    var p = (dir ? dir + '/' : '') + name;
-    try { await ws.mkdir(p); } catch(e) { S.ui.toast('Could not create the folder: ' + e.message, 'err'); return; }
-    open[p] = 1; selected = p; renderTree();
+  /** <summary>Tạo thư mục; parent là creative, ui/&lt;UI&gt; (nhóm) hoặc thư mục ở "Other files".</summary> */
+  async function makeDir(parent, title, label, def){
+    var name = await S.ui.prompt(title, label, def && !ws.exists(parent + '/' + def) ? def : '', function(v){ return nameError(parent, v, null, true); });
+    if (!name) return null;
+    var p = (parent ? parent + '/' : '') + name;
+    try { await ws.mkdir(p); } catch(e) { S.ui.toast('Could not create “' + name + '”: ' + e.message, 'err'); return null; }
+    revealInTree(p + '/x'); open[p] = 1; selected = p; renderTree();
+    return p;
+  }
+
+  /** <summary>Thêm nhóm (như "Bộ kích hoạt") vào Công cụ sáng tạo hoặc vào một UI.</summary> */
+  function newGroup(parent){ return makeDir(parent, 'New group', 'Group name in ' + niceDir(parent), DEFAULT_GROUP); }
+
+  /** <summary>Thêm một UI (giao diện) vào Chỉnh sửa UI, kèm nhóm mặc định. Code của mỗi UI chạy riêng.</summary> */
+  async function newUI(){
+    var p = await makeDir('ui', 'New UI', 'UI name (code of each UI runs on its own and cannot see other UIs)', '');
+    if (!p) return;
+    try { await ws.mkdir(p + '/' + DEFAULT_GROUP); } catch(e) {}
+    open[p + '/' + DEFAULT_GROUP] = 1; renderTree();
+  }
+
+  /** <summary>Nút thư mục trên đầu Explorer: tạo nhóm / UI / thư mục tùy mục đang chọn.</summary> */
+  function newFolder(){
+    if (!ws || ws.single) { S.ui.toast('Open a folder or a project to add groups.'); return; }
+    var p = selected || '', top = p.split('/')[0];
+    if (p === OTHER || (p && top !== 'creative' && top !== 'ui')) {
+      var dir = targetDir();
+      return makeDir(dir, 'New folder', 'Folder name in ' + niceDir(dir), '');
+    }
+    if (p === 'ui') return newUI();
+    if (top === 'ui') return newGroup(p.split('/').slice(0, 2).join('/'));
+    return newGroup('creative');
   }
 
   async function renameEntry(path){
     if (ws.single) { S.ui.toast('Rename the file on your computer, then open it again.'); return; }
-    var dir = W.parentOf(path);
-    var name = await S.ui.prompt('Rename', 'New name', W.baseOf(path), function(v){ return nameError(dir, v, path); });
+    if (kindOf(path) === 'sec') return;
+    var dir = W.parentOf(path), k = kindOf(path);
+    var name = await S.ui.prompt('Rename', 'New name', W.baseOf(path), function(v){ return nameError(dir, v, path, k !== 'dir' && k !== 'file'); });
     if (!name || name === W.baseOf(path)) return;
     moveEntry(path, (dir ? dir + '/' : '') + name);
   }
 
-  /** <summary>Đổi tên/di chuyển, giữ nguyên tab và nội dung chưa lưu.</summary> */
+  /** <summary>Đổi tên/di chuyển, giữ nguyên tab và nội dung chưa lưu. Báo khi script đổi sang phạm vi khác.</summary> */
   async function moveEntry(from, to){
     if (to === from || to.indexOf(from + '/') === 0) return;
     if (ws.exists(to)) { S.ui.toast('“' + W.baseOf(to) + '” already exists there.', 'err'); return; }
@@ -144,13 +255,17 @@
     E.renamed(moved);
     if (open[from]) { delete open[from]; open[to] = 1; }
     selected = to; revealInTree(to);
-    renderTree();
+    renderTree(); scopeStatus(E.active());
+    var a = SC.scopeOf(from), b = SC.scopeOf(to);
+    if (a.id !== b.id && Object.keys(moved).some(function(p){ return /\.lua$/i.test(p); }))
+      S.ui.toast('Moved to ' + b.label + '. This code now runs there and no longer sees ' + a.label + '.');
   }
 
   async function deleteEntry(path){
-    var isDir = !!ws.dirs[path];
     if (ws.single) { S.ui.toast('Delete the file on your computer instead.'); return; }
-    var ok = await S.ui.confirm('Delete “' + W.baseOf(path) + '”?', isDir ? 'The folder and everything in it will be deleted.' : 'This file will be deleted.' + (ws.mode === 'disk' ? ' This cannot be undone.' : ''), 'Delete');
+    if (kindOf(path) === 'sec') return;
+    var dir = isDir(path);
+    var ok = await S.ui.confirm('Delete “' + W.baseOf(path) + '”?', dir ? 'The folder and everything in it will be deleted.' : 'This file will be deleted.' + (ws.mode === 'disk' ? ' This cannot be undone.' : ''), 'Delete');
     if (!ok) return;
     try { await ws.remove(path); } catch(e) { S.ui.toast('Could not delete: ' + e.message, 'err'); return; }
     E.openPaths().filter(function(p){ return p === path || p.indexOf(path + '/') === 0; }).forEach(function(p){ E.closePath(p, true); }); // không hỏi lưu tệp đã xóa
@@ -158,34 +273,60 @@
     renderTree();
   }
 
+  /** <summary>Bật/tắt nhóm hoặc script (checkbox). Code bị tắt không chạy trong game và không được gợi ý ở tệp khác.</summary> */
+  async function toggleEntry(path){
+    try { await ws.setEnabled(path, ws.selfOff(path)); } catch(e) { S.ui.toast('Could not save the setting: ' + e.message, 'err'); }
+    renderTree(); scopeStatus(E.active());
+  }
+
   function copy(text){ if (navigator.clipboard) navigator.clipboard.writeText(text).then(function(){ S.ui.toast('Path copied.'); }); }
+
+  /** <summary>Chạy nút + trên một dòng.</summary> */
+  function addFrom(p, what){
+    selected = p;
+    if (what === 'ui') return newUI();
+    if (what === 'group') return newGroup(p);
+    if (what === 'script') return newFile(p);
+  }
 
   treeEl.addEventListener('click', function(e){
     var r = e.target.closest('.tr-row');
     if (!r) return;
-    var p = r.dataset.p;
+    var p = r.dataset.p, chk = e.target.closest('.tr-chk'), add = e.target.closest('.tr-add');
     selected = p;
+    if (chk) { toggleEntry(p); return; }
+    if (add) { addFrom(p, add.dataset.add); return; }
     if ('dir' in r.dataset) { open[p] ? delete open[p] : (open[p] = 1); renderTree(); }
     else E.open(p, { preview: e.detail < 2 });
   });
   // Nhấp đôi: mở hẳn (không phải tab xem trước)
-  treeEl.addEventListener('dblclick', function(e){ var r = e.target.closest('.tr-row'); if (r && !('dir' in r.dataset)) E.open(r.dataset.p); });
+  treeEl.addEventListener('dblclick', function(e){ var r = e.target.closest('.tr-row'); if (r && !('dir' in r.dataset) && !e.target.closest('.tr-chk')) E.open(r.dataset.p); });
 
   treeEl.addEventListener('contextmenu', function(e){
     if (!ws) return;
     e.preventDefault();
-    var r = e.target.closest('.tr-row'), p = r ? r.dataset.p : null;
+    var r = e.target.closest('.tr-row'), p = r ? r.dataset.p : null, k = p ? kindOf(p) : null, items = [];
     selected = p; renderTree();
-    var items = [
-      { label: 'New script…', icon: 'fa-regular fa-file', kbd: 'Alt+N', run: newFile },
-      { label: 'New folder…', icon: 'fa-regular fa-folder', run: newFolder }
-    ];
-    if (p) items.push('-',
-      { label: 'Open to the side', icon: 'fa-solid fa-table-columns', run: function(){ openSide(p); } },
-      { label: 'Rename…', icon: 'fa-solid fa-i-cursor', kbd: 'F2', run: function(){ renameEntry(p); } },
-      { label: 'Delete', icon: 'fa-regular fa-trash-can', kbd: 'Del', danger: true, run: function(){ deleteEntry(p); } },
-      '-',
-      { label: 'Copy path', icon: 'fa-regular fa-clipboard', run: function(){ copy(p); } });
+    var top = p ? p.split('/')[0] : '';
+    if (ws.single) items.push({ label: 'Open a folder to add scripts', icon: 'fa-regular fa-folder-open', run: function(){ S.actions.openFolder(); } });
+    else if (p === 'ui') items.push({ label: 'New UI…', icon: 'fa-regular fa-window-maximize', run: newUI });
+    else if (p === 'creative') items.push({ label: 'New group…', icon: 'fa-regular fa-folder', run: function(){ newGroup('creative'); } }, { label: 'New script…', icon: 'fa-regular fa-file', kbd: 'Alt+N', run: newFile });
+    else if (k === 'ui') items.push({ label: 'New group…', icon: 'fa-regular fa-folder', run: function(){ newGroup(p); } }, { label: 'New script…', icon: 'fa-regular fa-file', kbd: 'Alt+N', run: newFile });
+    else if (top === 'creative' || top === 'ui') items.push({ label: 'New script…', icon: 'fa-regular fa-file', kbd: 'Alt+N', run: newFile });
+    else items.push({ label: 'New script…', icon: 'fa-regular fa-file', kbd: 'Alt+N', run: newFile }, { label: 'New folder…', icon: 'fa-regular fa-folder', run: newFolder });
+    if (k === 'grp' || k === 'scr') items.push('-', { label: ws.selfOff(p) ? 'Enable' : 'Disable', icon: ws.selfOff(p) ? 'fa-regular fa-square-check' : 'fa-regular fa-square', run: function(){ toggleEntry(p); } });
+    // Dự án cũ: đưa mục ở "Other files" vào Công cụ sáng tạo
+    if ((k === 'dir' || k === 'file') && p.indexOf('/') < 0) items.push({ label: 'Move into ' + LABEL.creative, icon: 'fa-solid fa-wand-magic-sparkles', run: function(){
+      moveEntry(p, k === 'dir' ? 'creative/' + p : 'creative/' + DEFAULT_GROUP + '/' + p);
+    } });
+    if (p && k !== 'sec') {
+      if (!isDir(p)) items.push('-', { label: 'Open to the side', icon: 'fa-solid fa-table-columns', run: function(){ openSide(p); } });
+      items.push('-',
+        { label: 'Rename…', icon: 'fa-solid fa-i-cursor', kbd: 'F2', run: function(){ renameEntry(p); } },
+        { label: 'Delete', icon: 'fa-regular fa-trash-can', kbd: 'Del', danger: true, run: function(){ deleteEntry(p); } },
+        '-',
+        { label: 'Copy path', icon: 'fa-regular fa-clipboard', run: function(){ copy(p); } });
+    }
     S.ui.menu(e.clientX, e.clientY, items);
   });
 
@@ -197,12 +338,34 @@
     else if (e.key === 'ArrowUp' && rows[i - 1]) { e.preventDefault(); rows[i - 1].focus(); selected = rows[i - 1].dataset.p; }
     else if (e.key === 'F2') { e.preventDefault(); renameEntry(p); }
     else if (e.key === 'Delete') { e.preventDefault(); deleteEntry(p); }
+    else if (e.key === ' ' && (kindOf(p) === 'grp' || kindOf(p) === 'scr')) { e.preventDefault(); toggleEntry(p); return; }
     else return;
     treeEl.querySelectorAll('.tr-row.sel').forEach(function(x){ x.classList.remove('sel'); });
     document.activeElement.classList.add('sel');
   });
 
-  // Kéo thả tệp/thư mục vào thư mục khác (thả vào chỗ trống = thư mục gốc)
+  /**
+   * <summary>Có được thả from vào thư mục dir không. Giữ đúng cấu trúc Mini World:
+   * UI chỉ nằm trong Chỉnh sửa UI; trong ui/ chỉ có UI; script nằm trong nhóm (hoặc ở "Other files").</summary>
+   */
+  function canDrop(from, dir){
+    var fk = kindOf(from), dk = dir ? kindOf(dir) : 'root';
+    if (fk === 'sec') return false;
+    if (fk === 'ui') return dir === 'ui';
+    if (dir === 'ui') return false;
+    if (fk === 'scr' || fk === 'file') return dk === 'grp' || dk === 'dir' || dk === 'root';
+    return dk !== 'scr' && dk !== 'file';
+  }
+
+  /** <summary>Thư mục đích khi thả lên một dòng (thả lên tệp = thư mục chứa nó).</summary> */
+  function dropDir(r){
+    if (!r) return '';
+    var p = r.dataset.p;
+    if (p === OTHER) return '';
+    return 'dir' in r.dataset ? p : W.parentOf(p);
+  }
+
+  // Kéo thả tệp/thư mục vào thư mục khác (thả vào chỗ trống = "Other files")
   var dragPath = null;
   treeEl.addEventListener('dragstart', function(e){
     var r = e.target.closest('.tr-row');
@@ -214,21 +377,33 @@
   });
   treeEl.addEventListener('dragover', function(e){
     if (!dragPath) return;
-    e.preventDefault();
     treeEl.querySelectorAll('.drop').forEach(function(x){ x.classList.remove('drop'); });
-    var r = e.target.closest('.tr-row[data-dir]');
-    if (r) r.classList.add('drop');
+    var r = e.target.closest('.tr-row'), dir = dropDir(r);
+    if (!canDrop(dragPath, dir)) { e.dataTransfer.dropEffect = 'none'; return; }
+    e.preventDefault();
+    var row = r && treeEl.querySelector('.tr-row[data-p="' + CSS.escape(dir || OTHER) + '"]');
+    if (row) row.classList.add('drop');
   });
   treeEl.addEventListener('dragleave', function(e){ if (!treeEl.contains(e.relatedTarget)) treeEl.querySelectorAll('.drop').forEach(function(x){ x.classList.remove('drop'); }); });
   treeEl.addEventListener('drop', function(e){
     if (!dragPath) return;
     e.preventDefault();
-    var r = e.target.closest('.tr-row'), dir = r ? ('dir' in r.dataset ? r.dataset.p : W.parentOf(r.dataset.p)) : '';
-    var from = dragPath; dragPath = null;
+    var dir = dropDir(e.target.closest('.tr-row')), from = dragPath; dragPath = null;
     treeEl.querySelectorAll('.drop').forEach(function(x){ x.classList.remove('drop'); });
-    if (W.parentOf(from) !== dir) moveEntry(from, (dir ? dir + '/' : '') + W.baseOf(from));
+    if (canDrop(from, dir) && W.parentOf(from) !== dir) moveEntry(from, (dir ? dir + '/' : '') + W.baseOf(from));
   });
   treeEl.addEventListener('dragend', function(){ dragPath = null; E.dragFile = null; });
+
+  /** <summary>Thanh trạng thái: phạm vi code của tệp đang mở (và cảnh báo khi tệp đang tắt).</summary> */
+  function scopeStatus(path){
+    var el = $('stScope');
+    if (!ws || ws.single || !path || !(path in ws.files)) { el.hidden = true; return; }
+    var sc = SC.scopeOf(path), on = ws.enabled(path);
+    el.hidden = false;
+    el.classList.toggle('off', !on);
+    el.innerHTML = '<i class="fa-solid ' + (sc.kind === 'ui' ? 'fa-window-maximize' : sc.kind === 'creative' ? 'fa-wand-magic-sparkles' : 'fa-folder') + '"></i> ' + esc(sc.label) + (on ? '' : ' · disabled');
+    el.title = on ? 'Code here only sees code in ' + sc.label + '.' : 'This script is disabled and does not run in the game.';
+  }
   //#endregion
 
   //#region [Search] Tìm trong dự án
@@ -375,7 +550,7 @@
   //#endregion
 
   //#region [Commands]
-  var CMDS = { appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
+  var CMDS = { appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': function(){ newFile(); }, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
   document.getElementById('shell').addEventListener('click', function(e){
     var c = e.target.closest('[data-cmd]'), v = e.target.closest('[data-view]'), a = e.target.closest('[data-act]');
     if (c && CMDS[c.dataset.cmd]) CMDS[c.dataset.cmd]();
@@ -462,8 +637,10 @@
     $('stPos').textContent = '';
     history.replaceState(null, '', rec ? '#p=' + encodeURIComponent(rec.id) : location.pathname);
 
-    // Thư mục cấp đầu mở sẵn cho dễ nhìn
-    if (ws) Object.keys(ws.dirs).forEach(function(d){ if (d.indexOf('/') < 0) open[d] = 1; });
+    // Mục gốc, UI và nhóm mở sẵn cho dễ nhìn
+    S.scopes.attach(ws);
+    if (ws) openDefaults();
+    scopeStatus(null);
     setView('explorer', true);
     renderTree();
     E.attach(ws, rec && rec.id); // mở lại nhóm + tab lần trước của dự án

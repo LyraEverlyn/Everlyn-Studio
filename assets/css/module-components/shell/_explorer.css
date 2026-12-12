@@ -31,6 +31,25 @@
 .tr-empty .btn{margin-top:10px}
 /* #endregion */
 
+/* #region [Mini World] Mục gốc, UI, nhóm, script và checkbox bật/tắt */
+.tr-row.k-sec{height:28px;margin-top:4px;font-weight:700;letter-spacing:.2px}
+.tr-row.k-sec .chev{color:var(--text)}
+.tr-row.k-ui .nm{color:var(--sky)}
+.tr-row.k-ui .chev{color:var(--sky)}
+.tr-row.k-grp .nm{color:var(--gold)}
+.tr-row.k-grp .chev{color:var(--gold-ic)}
+.tr-row.k-scr .nm{color:var(--ic-lua)}
+.tr-row.off .nm,.tr-row.off-in .nm{opacity:.5}
+.tr-row.off .nm{text-decoration:line-through;text-decoration-color:var(--faint)}
+.tr-chk{display:inline-grid;place-items:center;flex:none;width:15px;height:15px;border:1.5px solid var(--faint);border-radius:4px;color:transparent;font-size:9px;transition:background .12s,border-color .12s}
+.tr-chk.on{background:var(--lav-d);border-color:var(--lav-d);color:var(--on-accent)}
+.tr-chk:hover{border-color:var(--lav)}
+.tr-add{display:none;place-items:center;flex:none;width:20px;height:20px;margin-left:auto;border-radius:6px;color:var(--muted);font-size:11px}
+.tr-row:hover .tr-add,.tr-row.sel .tr-add{display:inline-grid}
+.tr-add:hover{background:var(--lav-s);color:var(--text)}
+.tr-hint{padding:3px 10px 3px calc(var(--d,0)*14px + 26px);color:var(--faint);font-size:12px;font-style:italic}
+/* #endregion */
+
 /* #region [Search] */
 .sb-search{display:flex;flex-direction:column;flex:1;min-height:0;padding:0 10px}
 .find-results{flex:1;overflow:auto;margin-top:8px}

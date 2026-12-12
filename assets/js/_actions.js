@@ -14,12 +14,15 @@
   var PROJECT_FORMAT = 'everlyn-studio-project';
 
   //#region [Templates] Mẫu dự án mới
+  // Cấu trúc giống Mini World: creative/<Nhóm>/<script> (Công cụ sáng tạo) và ui/<Tên UI>/<Nhóm>/<script> (Chỉnh sửa UI).
+  // Code ở Công cụ sáng tạo và ở mỗi UI chạy riêng, không thấy biến của nhau (xem _scopes.js).
   var TEMPLATES = {
     starter: {
       label: 'Mini World starter',
-      hint: 'A main script that greets players when they join, plus a config table.',
+      hint: 'Công cụ sáng tạo: a main script that greets players and a config table. Chỉnh sửa UI: a “Đăng nhập” UI with one script.',
+      dirs: ['creative', 'ui'],
       files: {
-        'scripts/main.lua':
+        'creative/Bộ kích hoạt/main.lua':
           '-- main.lua: chạy khi bản đồ bắt đầu\n' +
           '-- Tra API trong Mini World Data/mini-world-api.json (modules, events, enums)\n\n' +
           '--- Gửi lời chào khi một người chơi vào phòng.\n' +
@@ -28,17 +31,23 @@
           '    Chat:sendSystemMsg(Config.welcome, e.eventobjid)\n' +
           'end\n\n' +
           'ScriptSupportEvent:registerEvent("Game.AnyPlayer.EnterGame", onEnterGame)\n',
-        'scripts/config.lua':
-          '-- config.lua: hằng số dùng chung cho mọi script\n' +
+        'creative/Bộ kích hoạt/config.lua':
+          '-- config.lua: hằng số dùng chung cho mọi script của Công cụ sáng tạo\n' +
           'Config = {\n' +
           '    welcome = "Welcome to the map!",\n' +
-          '}\n'
+          '}\n',
+        'ui/Đăng nhập/Bộ kích hoạt/login.lua':
+          '-- login.lua: script của UI "Đăng nhập".\n' +
+          '-- Code của UI chạy riêng: không thấy Config của Công cụ sáng tạo, cũng không thấy code của UI khác.\n' +
+          '-- Muốn gửi yêu cầu sang Công cụ sáng tạo thì dùng sự kiện tùy chỉnh:\n' +
+          '-- ScriptSupportEvent:triggerCustomEvent("TênSựKiện", { ... })\n'
       }
     },
     empty: {
       label: 'Empty project',
-      hint: 'A single empty main.lua.',
-      files: { 'main.lua': '' }
+      hint: 'Công cụ sáng tạo with one empty main.lua, and an empty Chỉnh sửa UI.',
+      dirs: ['creative', 'ui'],
+      files: { 'creative/Bộ kích hoạt/main.lua': '' }
     }
   };
   //#endregion
@@ -99,7 +108,7 @@
    * <summary>Hỏi thư mục cha, tạo thư mục dự án tên name trong đó, ghi các tệp và tệp mô tả .everlyn/project.json.</summary>
    * <returns>Handle thư mục dự án, hoặc null nếu người dùng hủy / thư mục đã có nội dung.</returns>
    */
-  async function writeProjectToDisk(name, files, dirs){
+  async function writeProjectToDisk(name, files, dirs, mw){
     var parent;
     S.ui.toast('Choose where to save “' + name + '”. A folder with that name will be created inside.');
     try { parent = await showDirectoryPicker({ id: 'studio-parent', mode: 'readwrite' }); } catch(e) { return null; }
@@ -115,9 +124,11 @@
       var w = await fh.createWritable(); await w.write(files[p]); await w.close();
     }
     var mf = await (await dir.getDirectoryHandle(MANIFEST_DIR, { create: true })).getFileHandle(MANIFEST, { create: true });
-    var mw = await mf.createWritable();
-    await mw.write(JSON.stringify({ format: 'everlyn-studio-manifest', version: 1, name: name, created: new Date().toISOString() }, null, 2));
-    await mw.close();
+    var mwr = await mf.createWritable();
+    var man = { format: 'everlyn-studio-manifest', version: 1, name: name, created: new Date().toISOString() };
+    if (mw) man.mw = mw; // nhóm/script đang tắt
+    await mwr.write(JSON.stringify(man, null, 2));
+    await mwr.close();
     return { dir: dir, location: 'This computer › ' + (parent.name ? parent.name + ' › ' : '') + name };
   }
 
@@ -155,7 +166,8 @@
     }).then(async function(v){
       if (!v) return;
       var files = TEMPLATES[v.tpl].files, dirs = {};
-      Object.keys(files).forEach(function(p){ var d = S.Workspace.parentOf(p); if (d) dirs[d] = 1; });
+      (TEMPLATES[v.tpl].dirs || []).forEach(function(d){ dirs[d] = 1; });
+      Object.keys(files).forEach(function(p){ for (var d = S.Workspace.parentOf(p); d; d = S.Workspace.parentOf(d)) dirs[d] = 1; });
       var first = Object.keys(files)[0];
       if (hasFS) {
         var r;
@@ -215,13 +227,13 @@
     var dirs = Array.isArray(data.dirs) ? data.dirs : [];
     if (hasFS) {
       var r;
-      try { r = await writeProjectToDisk(name, data.files, dirs); } catch(e) { S.ui.toast('Could not import: ' + e.message, 'err'); return; }
+      try { r = await writeProjectToDisk(name, data.files, dirs, data.mw); } catch(e) { S.ui.toast('Could not import: ' + e.message, 'err'); return; }
       if (!r) return;
       return launch({ id: S.store.uid(), kind: 'project', name: name, location: r.location, note: 'Imported from ' + fl[0].name, handle: r.dir });
     }
     return launch({
       id: S.store.uid(), kind: 'project', name: name, location: 'Browser › Projects › ' + name, note: 'Imported from ' + fl[0].name,
-      files: data.files, dirs: dirs
+      files: data.files, dirs: dirs, mw: data.mw
     });
   }
 
@@ -265,7 +277,7 @@
 
   /** <summary>Xuất dự án đang mở thành tệp .mwproj để sao lưu hoặc chuyển máy.</summary> */
   function exportProject(ws){
-    var data = { format: PROJECT_FORMAT, version: 1, name: ws.rec.name, files: ws.files, dirs: Object.keys(ws.dirs) };
+    var data = { format: PROJECT_FORMAT, version: 1, name: ws.rec.name, files: ws.files, dirs: Object.keys(ws.dirs), mw: ws.metaJSON() };
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = ws.rec.name.replace(/[\\/:*?"<>|]+/g, '_') + '.mwproj';

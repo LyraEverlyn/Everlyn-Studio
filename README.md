@@ -30,11 +30,22 @@ assets/js/_recent.js                Thẻ dự án gần đây: nhóm theo ngày
 assets/js/_actions.js               Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
 assets/js/_settings.js              Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap
 assets/js/_editors.js               Nhóm editor chia màn hình, tab (xem trước, ghim, kéo thả), Monaco, lưu tệp, lưu bố cục theo dự án
-assets/js/_shell.js                 Explorer, tìm trong dự án, menu, phím tắt
+assets/js/_scopes.js                Phạm vi code Mini World (Công cụ sáng tạo / từng UI), quét định nghĩa Lua, gợi ý + definition + references trong cùng phạm vi
+assets/js/_shell.js                 Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
 assets/js/index.js                  Khởi động (nạp cuối)
 ```
 
-Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "version": 1, "name", "files": { "path": "nội dung" }, "dirs": [] }`.
+Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "version": 1, "name", "files": { "path": "nội dung" }, "dirs": [], "mw": { "disabled": [] } }`.
+
+## Cấu trúc dự án Mini World
+
+```
+creative/<Nhóm>/<script>.lua         Công cụ sáng tạo, vd creative/Bộ kích hoạt/main.lua
+ui/<Tên UI>/<Nhóm>/<script>.lua      Chỉnh sửa UI, vd ui/Đăng nhập/Bộ kích hoạt/checkday.lua
+.everlyn/project.json                Tệp mô tả; khóa "mw.disabled" = nhóm/script đang tắt (checkbox trong Explorer)
+```
+
+Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Công cụ sáng tạo là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Muốn gửi dữ liệu giữa các phạm vi thì dùng `ScriptSupportEvent:triggerCustomEvent` (xem `mini-world-patterns.md` mục 3). Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Công cụ sáng tạo" để chuyển.
 
 ## Cấu trúc CSS
 
@@ -61,8 +72,9 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Màn hình Get started, khung editor cơ bản (explorer, tab, Monaco, lưu)
 - [x] Lưu dự án trên máy, theme theo Combo hoặc chọn lẻ (giao diện, nền code, màu chữ code)
 - [x] Chia màn hình editor, tab đầy đủ, zoom Ctrl + lăn chuột, chọn font và cỡ chữ
+- [x] Explorer theo cấu trúc Mini World, bật/tắt nhóm và script, cô lập code giữa Công cụ sáng tạo và từng UI
+- [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
 - [ ] Gợi ý API Mini World (từ `mini-world-api.json`)
-- [ ] Go to definition, find references
 - [ ] Cảnh báo hàm/biến không dùng
 - [ ] Theo dõi kiểu
 
