@@ -29,6 +29,101 @@
   // Ln/Ch và zoom nằm ở thanh dưới của từng nhóm editor (_editorbar.js)
   E.hooks.reveal = function(p){ setView('explorer', true); revealInTree(p); selected = p; renderTree(); };
   $('stFont').onclick = S.settings.open;
+  E.hooks.saveState = function(){ saveStatus(); };
+  //#endregion
+
+  //#region [Disk] Trạng thái lưu trên thanh dưới, quyền truy cập, đồng bộ với thay đổi trên ổ đĩa
+  // Code chỉ nằm trên máy: thanh dưới luôn cho biết đã lưu chưa, đang lưu, lưu lỗi (bấm để xem cách khắc phục),
+  // mất quyền (bấm để cho phép lại), tự lưu đang bật hay tắt. Khi quay lại tab/cửa sổ, Studio đọc lại thư mục
+  // để thấy tệp được sửa / thêm / xóa bởi chương trình khác.
+  var stSave = $('stSave'), access = 'granted', syncing = null, lastSync = 0;
+  var AUTO_LAB = { off: 'Auto save: off', delay: 'Auto save: after 1 s', focus: 'Auto save: on focus change' };
+
+  /** <summary>Vẽ lại ô trạng thái lưu.</summary> */
+  function saveStatus(){
+    if (!ws) { stSave.hidden = true; return; }
+    var st = E.saveState(), auto = S.settings.get('autoSave'), ic, txt, cls = '', tip;
+    if (access !== 'granted') { ic = 'fa-solid fa-lock'; txt = 'No access – click to allow'; cls = 'warn'; tip = 'The browser no longer lets Everlyn Studio edit this folder. Click to allow it again.'; }
+    else if (st.failed.length) { ic = 'fa-solid fa-circle-exclamation'; txt = (st.failed.length > 1 ? st.failed.length + ' files' : W.baseOf(st.failed[0])) + ': not saved – how to fix'; cls = 'err'; tip = 'Click to see why and how to fix it.'; }
+    else if (st.saving) { ic = 'fa-solid fa-circle-notch fa-spin'; txt = 'Saving…'; tip = 'Writing to your computer'; }
+    else if (st.dirty) { ic = 'fa-solid fa-circle'; txt = st.dirty + ' unsaved'; cls = 'dirty'; tip = 'Ctrl+S saves the current file, Ctrl+Alt+S saves all. ' + AUTO_LAB[auto] + '.'; }
+    else { ic = 'fa-solid fa-check'; txt = 'Saved'; tip = 'Every change is saved on your computer. ' + AUTO_LAB[auto] + '.'; }
+    if (st.gone.length && access === 'granted') tip += ' ' + st.gone.length + ' open file(s) were deleted on disk.';
+    stSave.hidden = false;
+    stSave.className = 'st-btn st-save ' + cls;
+    stSave.innerHTML = '<i class="' + ic + '"></i> ' + esc(txt) + (auto !== 'off' && !cls ? ' <span class="st-auto">AUTO</span>' : '');
+    stSave.title = tip + ' (click for options)';
+  }
+
+  stSave.onclick = async function(){
+    if (!ws) return;
+    if (access !== 'granted') { await askAccess(); return; }
+    var st = E.saveState();
+    if (st.failed.length) { E.fixFirst(); return; }
+    var r = stSave.getBoundingClientRect(), auto = S.settings.get('autoSave');
+    S.ui.menu(r.left, r.top - 8, [
+      { label: 'Save all', icon: 'fa-regular fa-floppy-disk', kbd: 'Ctrl+Alt+S', run: E.saveAll },
+      { label: 'Reload from disk', icon: 'fa-solid fa-rotate', run: function(){ syncDisk(true); } },
+      '-',
+      { label: 'Auto save: off', icon: auto === 'off' ? 'fa-solid fa-check' : '', run: function(){ S.settings.set('autoSave', 'off'); } },
+      { label: 'Auto save after 1 second', icon: auto === 'delay' ? 'fa-solid fa-check' : '', run: function(){ S.settings.set('autoSave', 'delay'); } },
+      { label: 'Auto save when leaving the editor', icon: auto === 'focus' ? 'fa-solid fa-check' : '', run: function(){ S.settings.set('autoSave', 'focus'); } }
+    ]);
+  };
+  S.settings.on(function(k){ if (k === 'autoSave') saveStatus(); });
+
+  /** <summary>Xin lại quyền sửa thư mục (cần cú bấm của người dùng), rồi đọc lại thay đổi.</summary> */
+  async function askAccess(){
+    var st = await ws.permission(true);
+    access = st;
+    saveStatus();
+    if (st === 'granted') { S.ui.toast('Access allowed. You can save again.', 'ok'); syncDisk(true); }
+    else S.disk.fixDialog(Object.assign(new Error('Permission was not granted.'), { name: 'NotAllowedError' }), { op: 'save', name: ws.rec.name, project: !ws.single, actions: ['allow'] })
+      .then(function(a){ if (a === 'allow') askAccess(); });
+  }
+
+  /**
+   * <summary>Đọc lại thư mục dự án và áp thay đổi từ bên ngoài (Mini World, editor khác, đồng bộ đám mây...).</summary>
+   * <param name="loud">true: báo cả khi không có gì thay đổi (lệnh "Reload from disk").</param>
+   */
+  function syncDisk(loud){
+    if (!ws || syncing) return syncing;
+    var w = ws;
+    syncing = (async function(){
+      access = await w.permission(false).catch(function(){ return 'prompt'; });
+      if (access !== 'granted') { saveStatus(); return; }
+      var r;
+      try { r = await w.rescan(); }
+      catch(e) {
+        if (ws !== w) return;
+        if (e.name === 'NotFoundError') { // thư mục dự án bị di chuyển / xóa / ổ đĩa rút ra
+          S.disk.fixDialog(e, { op: 'read', name: w.rec.name, project: !w.single, actions: ['retry'] }).then(function(a){ if (a === 'retry') syncDisk(true); });
+        } else if (loud) S.disk.fixDialog(e, { op: 'read', name: w.rec.name, project: !w.single, actions: [] });
+        return;
+      }
+      lastSync = Date.now();
+      if (ws !== w) return;
+      var any = r.changed.length || r.added.length || r.removed.length || r.dirsChanged;
+      if (!any) { if (loud) S.ui.toast('Everything matches the files on disk.'); saveStatus(); return; }
+      var d = E.diskChanged(r);
+      S.scopes.attach(ws); // phân tích lại code (gợi ý, tham chiếu, Problems)
+      renderTree(); scopeStatus(E.active());
+      var msg = [];
+      if (d.reloaded.length) msg.push(d.reloaded.length + ' open file' + (d.reloaded.length > 1 ? 's were' : ' was') + ' updated from disk');
+      if (d.kept.length) msg.push(d.kept.map(W.baseOf).join(', ') + ' changed on disk while you have unsaved edits: saving will let you compare');
+      if (d.gone.length) msg.push(d.gone.map(W.baseOf).join(', ') + ' was deleted on disk: Ctrl+S creates it again');
+      if (r.added.length && !msg.length) msg.push(r.added.length + ' new file' + (r.added.length > 1 ? 's' : '') + ' found');
+      if (msg.length) S.ui.toast(msg.join('. ') + '.', d.kept.length || d.gone.length ? 'err' : '');
+      saveStatus();
+    })().finally(function(){ syncing = null; });
+    return syncing;
+  }
+
+  // Quay lại cửa sổ/tab: kiểm tra quyền + thay đổi trên đĩa (tối đa mỗi 1,5 giây); khi đang mở thì quét nhẹ mỗi 10 giây
+  function syncSoon(){ if (ws && !document.hidden && Date.now() - lastSync > 1500) syncDisk(false); }
+  addEventListener('focus', syncSoon);
+  document.addEventListener('visibilitychange', syncSoon);
+  setInterval(function(){ if (ws && !document.hidden && document.hasFocus() && Object.keys(ws.files).length <= 400) syncDisk(false); }, 10000);
   //#endregion
 
   //#region [Tree] Explorer theo cấu trúc Mini World
@@ -257,7 +352,7 @@
     if (ws.single) { S.ui.toast('Delete the file on your computer instead.'); return; }
     if (kindOf(path) === 'sec') return;
     var dir = isDir(path);
-    var ok = await S.ui.confirm('Delete “' + W.baseOf(path) + '”?', dir ? 'The folder and everything in it will be deleted.' : 'This file will be deleted.' + (ws.mode === 'disk' ? ' This cannot be undone.' : ''), 'Delete');
+    var ok = await S.ui.confirm('Delete “' + W.baseOf(path) + '”?', dir ? 'The folder and everything in it will be deleted from your computer. This cannot be undone.' : 'This file will be deleted from your computer. This cannot be undone.', 'Delete');
     if (!ok) return;
     try { await ws.remove(path); } catch(e) { S.ui.toast('Could not delete: ' + e.message, 'err'); return; }
     E.openPaths().filter(function(p){ return p === path || p.indexOf(path + '/') === 0; }).forEach(function(p){ E.closePath(p, true); }); // không hỏi lưu tệp đã xóa
@@ -631,15 +726,24 @@
    */
   async function openShell(rec){
     if (!await leave()) return;
-    ws = rec ? await W(rec) : null;
+    try { ws = rec ? await W(rec) : null; }
+    catch(e) { // không đọc được (mất quyền, thư mục bị di chuyển...): về Get started, _actions.js hiện cách khắc phục
+      ws = null; S.scopes.attach(null);
+      history.replaceState(null, '', location.pathname);
+      setScreen('start');
+      throw e;
+    }
     var first = rec && rec.openFirst;
-    if (rec && first) { delete rec.openFirst; if (ws.mode === 'browser') ws.persist(); else S.store.put(rec); }
+    if (rec && first) { delete rec.openFirst; S.store.put(rec); }
+    access = 'granted'; lastSync = Date.now();
 
     setScreen('shell');
     $('shellTitle').textContent = rec ? rec.name + ' – Everlyn Studio' : 'Everlyn Studio';
     document.title = rec ? rec.name + ' – Everlyn Studio' : 'Everlyn Studio';
     $('sbProject').textContent = rec ? rec.name : 'No folder opened';
-    $('stProject').querySelector('span').textContent = rec ? rec.name + (ws.mode === 'browser' ? ' (browser)' : '') : 'No project';
+    $('stProject').querySelector('span').textContent = rec ? rec.name : 'No project';
+    $('stProject').title = rec ? rec.location : '';
+    saveStatus();
     history.replaceState(null, '', rec ? '#p=' + encodeURIComponent(rec.id) : location.pathname);
 
     // Mục gốc, UI và nhóm mở sẵn cho dễ nhìn

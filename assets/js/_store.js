@@ -1,16 +1,15 @@
 /**
  * <summary>
  * [Store] Lưu dữ liệu của Everlyn Studio trong trình duyệt.
- * - IndexedDB "everlyn-studio", kho "projects": danh sách gần đây + nội dung dự án tạo trong trình duyệt
- *   + handle thư mục/tệp (File System Access API) để mở lại sau.
+ * - IndexedDB "everlyn-studio", kho "projects": danh sách gần đây + handle thư mục/tệp (File System Access API) để mở lại sau.
+ *   KHÔNG lưu code: code chỉ nằm trong tệp trên máy người dùng (_workspace.js, _disk.js).
  * - localStorage: tùy chọn nhỏ (nhóm đang thu gọn, độ rộng sidebar...).
  * Nếu trình duyệt chặn IndexedDB (chế độ ẩn danh...), dùng bộ nhớ tạm, mất khi tải lại trang.
  *
  * Bản ghi dự án:
  *   { id, name, kind: 'project'|'folder'|'file', location, note?, openedAt, pinned?,
- *     files?: { 'scripts/main.lua': '...' },   // kind 'project', hoặc thư mục nhập không có handle
- *     dirs?: ['scripts'],                       // thư mục rỗng của kind 'project'
- *     handle?: FileSystemHandle }               // kind 'folder' | 'file' khi trình duyệt hỗ trợ
+ *     handle: FileSystemHandle,                 // thư mục (project/folder) hoặc tệp (file) trên máy
+ *     files?, dirs?, mw? }                      // CHỈ ở bản ghi cũ (bản trước lưu code trong trình duyệt): chờ chuyển ra ổ đĩa (_actions.js › Migrate)
  * Bản ghi đặc biệt id '__home__' (kind 'home'): handle thư mục chứa dự án mới (Documents › Everlyn Studio), không hiện trong danh sách.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
