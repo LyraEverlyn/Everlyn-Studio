@@ -40,12 +40,14 @@
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, folding: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
     cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
-    highlightRefs: true, selectionHighlight: true, eventButton: true, cleanButton: true, autoRescan: true };
+    highlightRefs: true, selectionHighlight: true, eventButton: true, cleanButton: true, autoRescan: true,
+    // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (_color-codes.js)
+    colorCodes: true, colorPicker: true };
   var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
-    eventButton: 'edEventButton', cleanButton: 'edCleanButton', autoRescan: 'autoRescan' };
+    eventButton: 'edEventButton', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
   var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
@@ -90,11 +92,13 @@
       { k: 'bracketPairs', name: 'Colored bracket pairs', note: 'Each pair of ( ) [ ] { } gets its own color' },
       { k: 'showUnused', name: 'Fade unused code', note: 'Unused variables, parameters and functions look faded' },
       { k: 'ligatures', name: 'Font ligatures', note: 'Join symbols like => and != when the font supports it' },
-      { k: 'opSymbols', name: 'Operator symbols', note: 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. The file keeps the real text' }
+      { k: 'opSymbols', name: 'Operator symbols', note: 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. The file keeps the real text' },
+      { k: 'colorCodes', name: 'Mini World color codes', note: 'A color swatch before #R #G #B #W #K #Y and #cFF8800 inside strings. Click it to pick a color, hover to see what #L #n #b mean' }
     ] },
     { g: 'Typing', icon: 'fa-solid fa-keyboard', items: [
       { k: 'autoClose', name: 'Close brackets and quotes', note: 'Typing ( [ { " or \' adds the closing one' },
       { k: 'fixOps', name: 'Fix reversed operators', note: 'Typing => becomes >= and =< becomes <=. Ctrl+Z undoes the fix' },
+      { k: 'colorPicker', name: 'Color picker on #c', note: 'Typing #c inside a string opens a color picker below the cursor. You can keep typing the hex digits' },
       { k: 'dragText', name: 'Drag selected text', note: 'Move selected code by dragging it with the mouse' }
     ] },
     { g: 'Code suggestions', icon: 'fa-solid fa-wand-magic-sparkles', items: [
