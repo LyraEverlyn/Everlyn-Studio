@@ -63,7 +63,7 @@ Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creati
 
 `_G` được hiểu như trong Lua: `_G.x`, `_G["x"]` và `function _G.x()` chính là toàn cục `x` (gợi ý sau `_G.`, tham chiếu, đổi tên, không báo "chưa khai báo"). Mỗi phạm vi có `_G` riêng nên `_G` của Creative Tools không thấy toàn cục của UI và ngược lại. Viết `local _G = ...` thì `_G` là biến thường.
 
-API Mini World lấy từ API Pack (mọi mảnh của ngôn ngữ tài liệu, gồm cả `internal`): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
+API Mini World lấy từ API Pack (mọi mảnh của ngôn ngữ tài liệu, gồm cả `internal`): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). `Player` và `Creature` dùng được mọi hàm của `Actor` (như ví dụ chính thức `Player:getPosition(playerId)`). `GameRule` có các thuộc tính đọc/ghi thẳng (`GameRule.Weather = 2`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
 
 ## Lỗi, cảnh báo và tham chiếu
 

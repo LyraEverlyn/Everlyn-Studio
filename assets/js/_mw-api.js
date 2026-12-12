@@ -90,8 +90,9 @@
     function add(name, type, doc, kind){ if (seen[name]) return; seen[name] = 1; out.push({ name: name, type: type, doc: doc, kind: kind, source: SRC }); }
 
     // Module: Tên:hàm(...)
+    var mods = {};
     Object.keys(all.modules || {}).forEach(function(m){
-      var mod = all.modules[m], t = T.table(m);
+      var mod = all.modules[m], t = mods[m] = T.table(m);
       t.doc = mod.desc || ''; t.lib = true; t.mw = 'module';
       Object.keys(mod.functions || {}).forEach(function(fn){
         var f = mod.functions[fn], fl = field(fn, funcType(m, fn, f), funcDoc(f));
@@ -99,6 +100,15 @@
         t.fields[fn] = fl;
       });
       add(m, t, t.doc, 'lib');
+    });
+    // Player và Creature dùng được mọi hàm của Actor (ví dụ chính thức: Player:getPosition(playerId), Player:setPosition(...)).
+    // Hàm riêng của module đứng trước, hàm cùng tên của Actor bị che.
+    ['Player', 'Creature'].forEach(function(m){ if (mods[m] && mods.Actor) mods[m].mixins.push(mods.Actor); });
+    // GameRule đọc/ghi thẳng dạng thuộc tính: GameRule.Weather = 2 (tên thuộc tính nằm trong mô tả của GAMEMAKER_RULE)
+    var rule = all.enums && all.enums.GAMEMAKER_RULE;
+    if (mods.GameRule && rule) Object.keys(rule.values || {}).forEach(function(k){
+      var v = rule.values[k], m2 = /GameRule\.([A-Za-z_]\w*)/.exec(v.desc || '');
+      if (m2 && !mods.GameRule.fields[m2[1]]) mods.GameRule.fields[m2[1]] = { name: m2[1], type: T.NUM, doc: (v.desc || '') + ' (' + k + ' = ' + v.value + ')', kind: 'value' };
     });
 
     // Hằng số: NHÓM.TÊN; _scalar là hằng toàn cục
