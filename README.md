@@ -49,7 +49,7 @@ ui/<Tên UI>/<Nhóm>/<script>.lua      UI Editor, vd ui/Login/Triggers/checkday.
 .everlyn/project.json                Tệp mô tả; khóa "mw.disabled" = nhóm/script đang tắt (checkbox trong Explorer)
 ```
 
-Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creative Tools (Công cụ sáng tạo) là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Muốn gửi dữ liệu giữa các phạm vi thì dùng `ScriptSupportEvent:triggerCustomEvent` (xem `mini-world-patterns.md` mục 3). Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Creative Tools" để chuyển.
+Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creative Tools (Công cụ sáng tạo) là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Creative Tools" để chuyển.
 
 ## Cấu trúc CSS
 
@@ -58,6 +58,10 @@ Thứ tự nạp trong HTML: theme → components → module-components → bố
 ## Quy ước đặt tên
 
 File CSS/JS cùng tên với file HTML mà nó thuộc về (`index.html` → `index.css`, `index.js`). File con hoặc thành phần dùng kèm có dấu `_` ở đầu (`_shell.js`).
+
+## Phiên bản tệp (chống cache)
+
+Mọi `<link>`/`<script>` trỏ tới `assets/` trong `index.html` có đuôi `?v=<phiên bản>` giống nhau. Mỗi lần đẩy thay đổi CSS/JS lên `main`, đổi giá trị này (vd `20261212-2` → `20261212-3`) để trình duyệt tải lại hết, tránh lỗi HTML mới chạy với JS cũ trong cache.
 
 ## Quy ước comment
 

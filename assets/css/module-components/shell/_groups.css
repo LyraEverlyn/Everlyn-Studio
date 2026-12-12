@@ -73,3 +73,8 @@
 .editor-area.maxed .eg-split:not(:has(.eg.max)){display:none}
 .editor-area.maxed .eg.max,.editor-area.maxed .eg-split{flex:1 1 0px!important}
 /* #endregion */
+
+/* #region [Suggest] Khung gợi ý code của Monaco: chữ ký xuống dòng theo từ, không cắt giữa chữ (lặp .monaco-editor để thắng CSS Monaco nạp sau) */
+.monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .header > .type.auto-wrap{word-break:normal;overflow-wrap:anywhere}
+.monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .docs.markdown-docs .monaco-tokenized-source{white-space:pre-wrap;overflow-wrap:anywhere}
+/* #endregion */
