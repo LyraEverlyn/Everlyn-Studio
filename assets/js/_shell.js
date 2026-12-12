@@ -1,208 +1,41 @@
 /**
  * <summary>
  * [Shell] Khung editor kiểu VS Code: thanh menu, thanh activity, Explorer (cây tệp, kéo thả, menu chuột phải),
- * tìm trong dự án, tab tệp và Monaco Editor (nạp lười từ CDN ở lần mở đầu tiên).
- * Bản này mới có một nhóm editor; chia màn hình, gợi ý API Mini World, go to definition, references,
- * cảnh báo biến không dùng và theo dõi kiểu sẽ thêm ở các bước sau.
+ * tìm trong dự án, phím tắt. Nhóm editor, tab và Monaco nằm ở _editors.js (S.editors);
+ * cài đặt font, cỡ chữ, zoom, minimap ở _settings.js (S.settings).
+ * Gợi ý API Mini World, go to definition, references, cảnh báo biến không dùng và theo dõi kiểu sẽ thêm ở các bước sau.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc, W = S.Workspace;
-  var MONACO = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs';
+  var esc = S.ui.esc, W = S.Workspace, E = S.editors;
   var $ = function(id){ return document.getElementById(id); };
-  var treeEl = $('tree'), tabsEl = $('tabs'), host = $('editorHost'), wsEl = document.querySelector('.workspace');
-  var sidebar = $('sidebar');
+  var treeEl = $('tree'), sidebar = $('sidebar');
 
   // Trạng thái của dự án đang mở
-  var ws = null, editor = null, monacoP = null;
-  var models = {};        // path → { model, saved: alternativeVersionId lúc lưu, view: trạng thái cuộn/con trỏ }
-  var tabs = [], active = null, selected = null, open = {}; // open: thư mục đang mở rộng trong cây
+  var ws = null, selected = null, open = {}; // open: thư mục đang mở rộng trong cây
   var view = 'explorer';
 
-  //#region [Monaco]
-  /** <summary>Đọc một biến màu trong theme (CSS) để Monaco dùng cùng bảng màu.</summary> */
-  function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
+  //#region [Editors] Nối S.editors với cây tệp và thanh trạng thái
+  E.hooks.active = function(path){
+    if (!path) return;
+    selected = path; revealInTree(path); renderTree();
+  };
+  E.hooks.dirty = function(path, d){ treeEl.querySelectorAll('.tr-row').forEach(function(r){ if (r.dataset.p === path) r.classList.toggle('dirty', d); }); };
+  E.hooks.pos = function(p){ $('stPos').textContent = p ? 'Ln ' + p.lineNumber + ', Col ' + p.column : ''; };
+  E.hooks.reveal = function(p){ setView('explorer', true); revealInTree(p); selected = p; renderTree(); };
+  E.hooks.zoom = zoomStatus;
 
-  /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
-  function defineTheme(){
-    var h = function(n){ return cssVar(n).replace('#', ''); };
-    monaco.editor.defineTheme('studio', {
-      base: cssVar('--ed-base') === 'light' ? 'vs' : 'vs-dark', inherit: true,
-      rules: [
-        { token: 'comment', foreground: h('--ed-comment'), fontStyle: 'italic' },
-        { token: 'keyword', foreground: h('--ed-keyword') },
-        { token: 'string', foreground: h('--ed-string') },
-        { token: 'number', foreground: h('--ed-number') },
-        { token: 'delimiter', foreground: h('--ed-op') },
-        { token: 'identifier', foreground: h('--ed-fg') }
-      ],
-      colors: {
-        'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
-        'editor.lineHighlightBackground': cssVar('--ed-line'), 'editor.selectionBackground': cssVar('--ed-sel'),
-        'editorLineNumber.foreground': cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
-        'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
-        'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d')
-      }
-    });
-    monaco.editor.setTheme('studio');
+  /** <summary>Ô zoom trên thanh trạng thái: hiện cỡ chữ khi đang zoom, bấm để về mặc định.</summary> */
+  function zoomStatus(){
+    var z = S.settings.get('zoom'), b = $('stZoom');
+    b.hidden = !z;
+    b.innerHTML = '<i class="fa-solid fa-magnifying-glass-' + (z > 0 ? 'plus' : 'minus') + '"></i> ' + S.settings.fontSize() + 'px';
   }
-  // Đổi theme trong hộp Appearance: dựng lại màu Monaco khi CSS mới đã nạp
-  document.addEventListener('studio-theme', function(){ if (window.monaco && editor) defineTheme(); });
-
-  /** <summary>Nạp Monaco một lần, định nghĩa theme theo biến --ed-* và tạo editor.</summary> */
-  function loadMonaco(){
-    if (monacoP) return monacoP;
-    monacoP = new Promise(function(res, rej){
-      if (!window.require || !require.config) { rej(new Error('Monaco loader is not available (offline?)')); return; }
-      require.config({ paths: { vs: MONACO } });
-      require(['vs/editor/editor.main'], function(){
-        defineTheme();
-        editor = monaco.editor.create(host, {
-          theme: 'studio', automaticLayout: true, fontSize: 14, tabSize: 4, insertSpaces: true,
-          fontFamily: "'Cascadia Code', Consolas, 'Courier New', monospace", fontLigatures: true,
-          minimap: { enabled: S.prefs.get('minimap', true) }, wordWrap: S.prefs.get('wrap', 'off'),
-          renderWhitespace: 'selection', smoothScrolling: true, cursorBlinking: 'smooth', bracketPairColorization: { enabled: true },
-          model: null
-        });
-        editor.onDidChangeCursorPosition(function(e){ $('stPos').textContent = 'Ln ' + e.position.lineNumber + ', Col ' + e.position.column; });
-        res(editor);
-      }, function(e){ monacoP = null; rej(e); });
-    });
-    return monacoP;
-  }
-
-  /** <summary>Lấy (hoặc tạo) model Monaco cho một tệp.</summary> */
-  function modelOf(path){
-    if (models[path]) return models[path];
-    var lang = /\.lua$/i.test(path) ? 'lua' : /\.(json|mwproj)$/i.test(path) ? 'json' : /\.md$/i.test(path) ? 'markdown' : 'plaintext';
-    var m = monaco.editor.createModel(ws.files[path] || '', lang, monaco.Uri.from({ scheme: 'file', path: '/' + path }));
-    var entry = models[path] = { model: m, saved: m.getAlternativeVersionId(), view: null };
-    m.onDidChangeContent(function(){ markDirty(path); });
-    return entry;
-  }
-
-  function isDirty(path){ var e = models[path]; return !!e && e.model.getAlternativeVersionId() !== e.saved; }
-  function anyDirty(){ return tabs.some(isDirty); }
-
-  /** <summary>Cập nhật dấu "chưa lưu" trên tab và cây mà không vẽ lại toàn bộ.</summary> */
-  function markDirty(path){
-    var d = isDirty(path);
-    tabsEl.querySelectorAll('.tab').forEach(function(t){ if (t.dataset.p === path) t.classList.toggle('dirty', d); });
-    treeEl.querySelectorAll('.tr-row').forEach(function(r){ if (r.dataset.p === path) r.classList.toggle('dirty', d); });
-  }
-  //#endregion
-
-  //#region [Tabs]
-  /** <summary>Mở tệp trong tab (tạo tab nếu chưa có) và đưa lên editor.</summary> */
-  async function openFile(path, line){
-    if (!(path in ws.files)) return;
-    try { await loadMonaco(); } catch(e) { S.ui.toast('Could not load the code editor. Check the internet connection and reload.', 'err'); return; }
-    if (tabs.indexOf(path) < 0) tabs.push(path);
-    if (active && models[active]) models[active].view = editor.saveViewState();
-    active = path; selected = path;
-    var e = modelOf(path);
-    editor.setModel(e.model);
-    if (e.view) editor.restoreViewState(e.view);
-    if (line) { editor.revealLineInCenter(line); editor.setPosition({ lineNumber: line, column: 1 }); }
-    revealInTree(path);
-    renderTabs(); renderTree();
-    editor.focus();
-  }
-
-  /** <summary>Đóng tab. Hỏi lưu nếu tệp chưa lưu.</summary> */
-  async function closeTab(path){
-    if (isDirty(path)) {
-      var v = await S.ui.dialog({ title: 'Save changes to ' + W.baseOf(path) + '?', html: '<p>Your changes will be lost if you don\'t save them.</p>', ok: 'Save', extra: { x: 'discard', label: 'Don\'t save' } });
-      if (!v) return false;
-      if (v !== 'discard' && !await save(path)) return false;
-    }
-    var i = tabs.indexOf(path);
-    if (i < 0) return true;
-    tabs.splice(i, 1);
-    if (models[path]) { models[path].model.dispose(); delete models[path]; }
-    if (active === path) {
-      active = null;
-      var next = tabs[Math.min(i, tabs.length - 1)];
-      if (next) return openFile(next).then(function(){ return true; });
-      if (editor) editor.setModel(null);
-      $('stPos').textContent = '';
-    }
-    renderTabs(); renderTree();
-    return true;
-  }
-
-  function renderTabs(){
-    wsEl.classList.toggle('has-tab', !!active);
-    tabsEl.innerHTML = tabs.map(function(p){
-      var fi = S.ui.fileIcon(p);
-      return '<div class="tab' + (p === active ? ' on' : '') + (isDirty(p) ? ' dirty' : '') + '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + '">' +
-        '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span>' +
-        '<button class="icon-btn x" data-close title="Close (Ctrl+W)"><i class="fa-solid fa-xmark"></i></button></div>';
-    }).join('');
-    var on = tabsEl.querySelector('.tab.on');
-    if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  }
-
-  tabsEl.addEventListener('click', function(e){
-    var t = e.target.closest('.tab');
-    if (!t) return;
-    if (e.target.closest('[data-close]')) closeTab(t.dataset.p); else openFile(t.dataset.p);
-  });
-  tabsEl.addEventListener('auxclick', function(e){ var t = e.target.closest('.tab'); if (t && e.button === 1) closeTab(t.dataset.p); });
-  tabsEl.addEventListener('contextmenu', function(e){
-    var t = e.target.closest('.tab');
-    if (!t) return;
-    e.preventDefault();
-    var p = t.dataset.p;
-    S.ui.menu(e.clientX, e.clientY, [
-      { label: 'Close', kbd: 'Ctrl+W', icon: 'fa-solid fa-xmark', run: function(){ closeTab(p); } },
-      { label: 'Close others', icon: '', run: function(){ closeMany(tabs.filter(function(x){ return x !== p; })); } },
-      { label: 'Close all', icon: '', run: function(){ closeMany(tabs.slice()); } },
-      '-',
-      { label: 'Reveal in Explorer', icon: 'fa-regular fa-copy', run: function(){ setView('explorer', true); revealInTree(p); selected = p; renderTree(); } },
-      { label: 'Copy path', icon: 'fa-regular fa-clipboard', run: function(){ copy(p); } }
-    ]);
-  });
-  // Kéo tab để đổi thứ tự
-  var dragTab = null;
-  tabsEl.addEventListener('dragstart', function(e){ var t = e.target.closest('.tab'); if (t) { dragTab = t.dataset.p; e.dataTransfer.effectAllowed = 'move'; } });
-  tabsEl.addEventListener('dragover', function(e){ if (dragTab) e.preventDefault(); });
-  tabsEl.addEventListener('drop', function(e){
-    var t = e.target.closest('.tab');
-    if (!dragTab || !t || t.dataset.p === dragTab) { dragTab = null; return; }
-    e.preventDefault();
-    tabs.splice(tabs.indexOf(dragTab), 1);
-    tabs.splice(tabs.indexOf(t.dataset.p) + (e.offsetX > t.offsetWidth / 2 ? 1 : 0), 0, dragTab);
-    dragTab = null; renderTabs();
-  });
-
-  async function closeMany(list){ for (var p of list) if (!await closeTab(p)) return false; return true; }
-  //#endregion
-
-  //#region [Save]
-  /** <summary>Lưu một tệp. Trả true khi thành công.</summary> */
-  async function save(path){
-    path = path || active;
-    if (!path || !models[path]) return false;
-    var e = models[path], ver = e.model.getAlternativeVersionId();
-    try {
-      await ws.write(path, e.model.getValue());
-      e.saved = ver; markDirty(path);
-      return true;
-    } catch(err) {
-      console.error(err);
-      S.ui.toast('Could not save ' + W.baseOf(path) + ': ' + (err.message || err), 'err');
-      return false;
-    }
-  }
-
-  async function saveAll(){
-    var n = 0;
-    for (var p of tabs) if (isDirty(p) && await save(p)) n++;
-    if (n) S.ui.toast('Saved ' + n + ' file' + (n > 1 ? 's' : '') + '.', 'ok');
-  }
+  $('stZoom').onclick = function(){ S.settings.zoom(0); };
+  $('stFont').onclick = S.settings.open;
+  zoomStatus();
   //#endregion
 
   //#region [Tree]
@@ -239,7 +72,7 @@
       });
       node.files.sort(function(a, b){ return cmp(W.baseOf(a), W.baseOf(b)); }).forEach(function(p){
         var fi = S.ui.fileIcon(p);
-        html += '<button class="tr-row' + (selected === p ? ' sel' : '') + (isDirty(p) ? ' dirty' : '') + '" role="treeitem" draggable="true" data-p="' + esc(p) + '" style="--d:' + depth + '">' +
+        html += '<button class="tr-row' + (selected === p ? ' sel' : '') + (E.isDirty(p) ? ' dirty' : '') + '" role="treeitem" draggable="true" data-p="' + esc(p) + '" style="--d:' + depth + '">' +
           '<i class="chev"></i><i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span></button>';
       });
     })(buildTree(), 0);
@@ -281,7 +114,7 @@
       if (W.parentOf(p)) await ws.mkdir(W.parentOf(p));
       await ws.write(p, '');
     } catch(e) { S.ui.toast('Could not create ' + name + ': ' + e.message, 'err'); return; }
-    revealInTree(p); openFile(p);
+    revealInTree(p); E.open(p);
   }
 
   async function newFolder(){
@@ -308,23 +141,10 @@
     if (ws.exists(to)) { S.ui.toast('“' + W.baseOf(to) + '” already exists there.', 'err'); return; }
     var moved;
     try { moved = await ws.rename(from, to); } catch(e) { S.ui.toast('Could not move ' + W.baseOf(from) + ': ' + e.message, 'err'); return; }
-    Object.keys(moved).forEach(function(o){
-      var n = moved[o], i = tabs.indexOf(o);
-      if (!models[o]) return;
-      // Model của Monaco gắn với URI cũ: tạo model mới cho đường dẫn mới, chép nội dung chưa lưu
-      var old = models[o], text = old.model.getValue(), dirty = isDirty(o), wasActive = active === o;
-      if (wasActive) old.view = editor.saveViewState();
-      delete models[o];
-      var e = modelOf(n);
-      if (dirty) e.model.setValue(text);
-      e.view = old.view;
-      if (wasActive) { active = n; editor.setModel(e.model); if (e.view) editor.restoreViewState(e.view); }
-      old.model.dispose();
-      if (i >= 0) tabs[i] = n;
-    });
+    E.renamed(moved);
     if (open[from]) { delete open[from]; open[to] = 1; }
     selected = to; revealInTree(to);
-    renderTabs(); renderTree();
+    renderTree();
   }
 
   async function deleteEntry(path){
@@ -333,10 +153,7 @@
     var ok = await S.ui.confirm('Delete “' + W.baseOf(path) + '”?', isDir ? 'The folder and everything in it will be deleted.' : 'This file will be deleted.' + (ws.mode === 'disk' ? ' This cannot be undone.' : ''), 'Delete');
     if (!ok) return;
     try { await ws.remove(path); } catch(e) { S.ui.toast('Could not delete: ' + e.message, 'err'); return; }
-    tabs.filter(function(p){ return p === path || p.indexOf(path + '/') === 0; }).forEach(function(p){
-      if (models[p]) models[p].saved = models[p].model.getAlternativeVersionId(); // không hỏi lưu tệp đã xóa
-      closeTab(p);
-    });
+    E.openPaths().filter(function(p){ return p === path || p.indexOf(path + '/') === 0; }).forEach(function(p){ E.closePath(p, true); }); // không hỏi lưu tệp đã xóa
     if (selected === path) selected = null;
     renderTree();
   }
@@ -349,8 +166,10 @@
     var p = r.dataset.p;
     selected = p;
     if ('dir' in r.dataset) { open[p] ? delete open[p] : (open[p] = 1); renderTree(); }
-    else openFile(p);
+    else E.open(p, { preview: e.detail < 2 });
   });
+  // Nhấp đôi: mở hẳn (không phải tab xem trước)
+  treeEl.addEventListener('dblclick', function(e){ var r = e.target.closest('.tr-row'); if (r && !('dir' in r.dataset)) E.open(r.dataset.p); });
 
   treeEl.addEventListener('contextmenu', function(e){
     if (!ws) return;
@@ -362,6 +181,7 @@
       { label: 'New folder…', icon: 'fa-regular fa-folder', run: newFolder }
     ];
     if (p) items.push('-',
+      { label: 'Open to the side', icon: 'fa-solid fa-table-columns', run: function(){ openSide(p); } },
       { label: 'Rename…', icon: 'fa-solid fa-i-cursor', kbd: 'F2', run: function(){ renameEntry(p); } },
       { label: 'Delete', icon: 'fa-regular fa-trash-can', kbd: 'Del', danger: true, run: function(){ deleteEntry(p); } },
       '-',
@@ -384,7 +204,14 @@
 
   // Kéo thả tệp/thư mục vào thư mục khác (thả vào chỗ trống = thư mục gốc)
   var dragPath = null;
-  treeEl.addEventListener('dragstart', function(e){ var r = e.target.closest('.tr-row'); if (r && !ws.single) { dragPath = r.dataset.p; e.dataTransfer.effectAllowed = 'move'; } });
+  treeEl.addEventListener('dragstart', function(e){
+    var r = e.target.closest('.tr-row');
+    if (!r) return;
+    if (!('dir' in r.dataset)) E.dragFile = r.dataset.p; // thả vào vùng editor để mở (mép = chia màn hình)
+    if (!ws.single) dragPath = r.dataset.p;
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('application/x-everlyn-file', r.dataset.p);
+  });
   treeEl.addEventListener('dragover', function(e){
     if (!dragPath) return;
     e.preventDefault();
@@ -401,7 +228,7 @@
     treeEl.querySelectorAll('.drop').forEach(function(x){ x.classList.remove('drop'); });
     if (W.parentOf(from) !== dir) moveEntry(from, (dir ? dir + '/' : '') + W.baseOf(from));
   });
-  treeEl.addEventListener('dragend', function(){ dragPath = null; });
+  treeEl.addEventListener('dragend', function(){ dragPath = null; E.dragFile = null; });
   //#endregion
 
   //#region [Search] Tìm trong dự án
@@ -412,7 +239,8 @@
     if (!ws || q.length < 2) { findResults.innerHTML = ''; return; }
     var low = q.toLowerCase(), html = '', total = 0;
     Object.keys(ws.files).sort(cmp).forEach(function(p){
-      var text = models[p] ? models[p].model.getValue() : ws.files[p], hits = '';
+      var text = E.textOf(p), hits = '';
+      if (text == null) text = ws.files[p];
       text.split('\n').forEach(function(line, i){
         if (total >= 500 || line.toLowerCase().indexOf(low) < 0) return;
         total++;
@@ -423,7 +251,7 @@
     findResults.innerHTML = html || '<p class="tr-empty">No results.</p>';
   }
   findInput.addEventListener('input', function(){ clearTimeout(findTimer); findTimer = setTimeout(runFind, 150); });
-  findResults.addEventListener('click', function(e){ var h = e.target.closest('.fr-hit'); if (h) openFile(h.dataset.p, +h.dataset.l); });
+  findResults.addEventListener('click', function(e){ var h = e.target.closest('.fr-hit'); if (h) E.open(h.dataset.p, { line: +h.dataset.l }); });
   //#endregion
 
   //#region [Views] Explorer / Search, sidebar
@@ -456,7 +284,9 @@
   //#endregion
 
   //#region [Menubar]
-  function editorAction(id){ return function(){ if (editor && active) { editor.focus(); editor.trigger('menu', id, null); } }; }
+  function editorAction(id){ return function(){ E.trigger(id); }; }
+  /** <summary>Mở tệp ở nhóm bên phải (tạo nhóm mới nếu chưa có).</summary> */
+  function openSide(p){ E.open(p).then(function(){ E.split('right'); }); }
   var MENUS = {
     file: function(){ return [
       { label: 'New project…', icon: 'fa-solid fa-cube', run: function(){ leave().then(function(ok){ if (ok) S.actions.newProject(); }); } },
@@ -466,11 +296,12 @@
       { label: 'Open Lua file…', icon: 'fa-solid fa-moon', run: function(){ leave().then(function(ok){ if (ok) S.actions.openFile(); }); } },
       { label: 'Import .mwproj…', icon: 'fa-solid fa-file-import', run: function(){ leave().then(function(ok){ if (ok) S.actions.importProject(); }); } },
       '-',
-      { label: 'Save', icon: 'fa-regular fa-floppy-disk', kbd: 'Ctrl+S', run: function(){ save(); } },
-      { label: 'Save all', icon: '', kbd: 'Ctrl+Alt+S', run: saveAll },
+      { label: 'Save', icon: 'fa-regular fa-floppy-disk', kbd: 'Ctrl+S', run: function(){ E.save(); } },
+      { label: 'Save all', icon: '', kbd: 'Ctrl+Alt+S', run: E.saveAll },
       { label: 'Export project (.mwproj)', icon: 'fa-solid fa-file-export', run: function(){ if (ws) S.actions.exportProject(ws); } },
       '-',
-      { label: 'Close editor', icon: 'fa-solid fa-xmark', kbd: 'Ctrl+W', run: function(){ if (active) closeTab(active); } },
+      { label: 'Close editor', icon: 'fa-solid fa-xmark', kbd: 'Ctrl+W / Alt+W', run: E.closeActive },
+      { label: 'Reopen closed editor', icon: 'fa-solid fa-rotate-left', kbd: 'Alt+Shift+T', run: E.reopen },
       { label: 'Close project', icon: 'fa-solid fa-house', kbd: 'Ctrl+Shift+H', run: home }
     ]; },
     edit: function(){ return [
@@ -494,8 +325,21 @@
       { label: 'Code background…', icon: 'fa-solid fa-fill-drip', run: function(){ S.actions.appearance('bg'); } },
       { label: 'Code colors…', icon: 'fa-solid fa-code', run: function(){ S.actions.appearance('code'); } },
       '-',
-      { label: 'Word wrap', icon: 'fa-solid fa-paragraph', kbd: 'Alt+Z', run: toggleWrap },
-      { label: 'Minimap', icon: 'fa-regular fa-map', run: toggleMinimap }
+      { label: 'Split editor right', icon: 'fa-solid fa-table-columns', kbd: 'Ctrl+\\', run: function(){ E.split('right'); } },
+      { label: 'Split editor down', icon: 'fa-solid fa-table-columns fa-rotate-90', run: function(){ E.split('down'); } },
+      { label: 'Move editor to next group', icon: 'fa-solid fa-angles-right', kbd: 'Ctrl+Alt+→', run: function(){ E.moveActive(1); } },
+      { label: 'Move editor to previous group', icon: 'fa-solid fa-angles-left', kbd: 'Ctrl+Alt+←', run: function(){ E.moveActive(-1); } },
+      { label: 'Close group', icon: 'fa-regular fa-square-minus', run: E.closeGroup },
+      { label: 'Maximize group', icon: 'fa-solid fa-up-right-and-down-left-from-center', run: E.toggleMax },
+      { label: 'Even group sizes', icon: 'fa-solid fa-grip-lines-vertical', run: E.even },
+      { label: 'Flip layout', icon: 'fa-solid fa-arrows-rotate', kbd: 'Alt+Shift+0', run: E.flip },
+      '-',
+      { label: 'Zoom in', icon: 'fa-solid fa-magnifying-glass-plus', kbd: 'Ctrl+=', run: function(){ S.settings.zoom(1); } },
+      { label: 'Zoom out', icon: 'fa-solid fa-magnifying-glass-minus', kbd: 'Ctrl+-', run: function(){ S.settings.zoom(-1); } },
+      { label: 'Reset zoom', icon: '', kbd: 'Ctrl+0', run: function(){ S.settings.zoom(0); } },
+      { label: 'Word wrap', icon: S.settings.get('wrap') === 'on' ? 'fa-solid fa-check' : 'fa-solid fa-paragraph', kbd: 'Alt+Z', run: toggleWrap },
+      { label: 'Minimap', icon: S.settings.get('minimap') ? 'fa-solid fa-check' : 'fa-regular fa-map', run: toggleMinimap },
+      { label: 'Editor settings…', icon: 'fa-solid fa-gear', kbd: 'Ctrl+,', run: S.settings.open }
     ]; },
     help: function(){ return [
       { label: 'December 2026 Feature Update', icon: 'fa-regular fa-star', run: S.actions.news },
@@ -504,11 +348,11 @@
     ]; }
   };
 
-  function toggleWrap(){ var v = S.prefs.get('wrap', 'off') === 'off' ? 'on' : 'off'; S.prefs.set('wrap', v); if (editor) editor.updateOptions({ wordWrap: v }); }
-  function toggleMinimap(){ var v = !S.prefs.get('minimap', true); S.prefs.set('minimap', v); if (editor) editor.updateOptions({ minimap: { enabled: v } }); }
+  function toggleWrap(){ S.settings.set('wrap', S.settings.get('wrap') === 'on' ? 'off' : 'on'); }
+  function toggleMinimap(){ S.settings.set('minimap', !S.settings.get('minimap')); }
 
   function shortcuts(){
-    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
+    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
     S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + r[0] + '</b> <kbd>' + r[1] + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
@@ -531,7 +375,7 @@
   //#endregion
 
   //#region [Commands]
-  var CMDS = { appearance: function(){ S.actions.appearance('combo'); }, 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
+  var CMDS = { appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
   document.getElementById('shell').addEventListener('click', function(e){
     var c = e.target.closest('[data-cmd]'), v = e.target.closest('[data-view]'), a = e.target.closest('[data-act]');
     if (c && CMDS[c.dataset.cmd]) CMDS[c.dataset.cmd]();
@@ -543,9 +387,21 @@
   document.addEventListener('keydown', function(e){
     if (!document.body.classList.contains('on-shell') || !$('dlgWrap').hidden) return;
     var k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, run = null;
-    if (ctrl && !e.shiftKey && !e.altKey && k === 's') run = function(){ save(); };
-    else if (ctrl && e.altKey && k === 's') run = saveAll;
-    else if (ctrl && !e.shiftKey && k === 'w') run = function(){ if (active) closeTab(active); };
+    if (ctrl && !e.shiftKey && !e.altKey && k === 's') run = function(){ E.save(); };
+    else if (ctrl && e.altKey && k === 's') run = E.saveAll;
+    else if ((ctrl && !e.shiftKey && k === 'w') || (e.altKey && !ctrl && !e.shiftKey && k === 'w')) run = E.closeActive;
+    else if (e.altKey && e.shiftKey && !ctrl && k === 't') run = E.reopen;
+    else if (ctrl && !e.altKey && (k === '\\' || e.code === 'Backslash')) run = function(){ E.split('right'); };
+    else if (ctrl && !e.altKey && !e.shiftKey && /^Digit[1-9]$/.test(e.code)) run = function(){ E.focusNth(+e.code.slice(5)); };
+    else if (ctrl && e.altKey && k === 'arrowright') run = function(){ E.moveActive(1); };
+    else if (ctrl && e.altKey && k === 'arrowleft') run = function(){ E.moveActive(-1); };
+    else if (e.altKey && !ctrl && k === 'pagedown') run = function(){ E.cycleTab(1); };
+    else if (e.altKey && !ctrl && k === 'pageup') run = function(){ E.cycleTab(-1); };
+    else if (e.altKey && e.shiftKey && !ctrl && e.code === 'Digit0') run = E.flip;
+    else if (ctrl && !e.altKey && (k === '=' || k === '+' || e.code === 'NumpadAdd')) run = function(){ S.settings.zoom(1); };
+    else if (ctrl && !e.altKey && (k === '-' || e.code === 'NumpadSubtract')) run = function(){ S.settings.zoom(-1); };
+    else if (ctrl && !e.altKey && !e.shiftKey && (e.code === 'Digit0' || e.code === 'Numpad0')) run = function(){ S.settings.zoom(0); };
+    else if (ctrl && !e.altKey && k === ',') run = S.settings.open;
     else if (ctrl && !e.shiftKey && k === 'b') run = toggleSidebar;
     else if (ctrl && e.shiftKey && k === 'e') run = function(){ setView('explorer', true); };
     else if (ctrl && e.shiftKey && k === 'f') run = function(){ setView('search', true); };
@@ -559,25 +415,15 @@
 
   // Monaco hủy các tác vụ nền khi model bị dispose và báo lỗi "Canceled": không phải lỗi thật
   addEventListener('unhandledrejection', function(e){ if (e.reason && e.reason.name === 'Canceled') e.preventDefault(); });
-  addEventListener('beforeunload', function(e){ if (ws && anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
+  addEventListener('beforeunload', function(e){ if (ws && E.anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
   //#endregion
 
   //#region [Open/Close]
   /** <summary>Hỏi lưu các tệp chưa lưu trước khi rời dự án. Trả true nếu được phép rời.</summary> */
   async function leave(){
-    var dirty = tabs.filter(isDirty);
-    if (dirty.length) {
-      var v = await S.ui.dialog({
-        title: 'Save changes before closing?',
-        html: '<p>' + dirty.length + ' file' + (dirty.length > 1 ? 's have' : ' has') + ' unsaved changes:</p><ul>' + dirty.map(function(p){ return '<li><b>' + esc(p) + '</b></li>'; }).join('') + '</ul>',
-        ok: 'Save all', extra: { x: 'discard', label: 'Don\'t save' }
-      });
-      if (!v) return false;
-      if (v !== 'discard') for (var p of dirty) if (!await save(p)) return false;
-    }
-    tabs.forEach(function(p){ if (models[p]) models[p].model.dispose(); });
-    models = {}; tabs = []; active = null; selected = null; open = {};
-    if (editor) editor.setModel(null);
+    if (!await E.leave()) return false;
+    selected = null; open = {};
+    E.attach(null, null);
     return true;
   }
 
@@ -619,9 +465,10 @@
     // Thư mục cấp đầu mở sẵn cho dễ nhìn
     if (ws) Object.keys(ws.dirs).forEach(function(d){ if (d.indexOf('/') < 0) open[d] = 1; });
     setView('explorer', true);
-    renderTabs(); renderTree();
-    if (first && ws && first in ws.files) openFile(first);
-    else loadMonaco().catch(function(){}); // nạp sẵn để lần mở tệp đầu tiên nhanh hơn
+    renderTree();
+    E.attach(ws, rec && rec.id); // mở lại nhóm + tab lần trước của dự án
+    if (first && ws && first in ws.files) E.open(first);
+    else E.load().catch(function(){}); // nạp sẵn để lần mở tệp đầu tiên nhanh hơn
   }
 
   S.shell = { open: openShell, home: home };
