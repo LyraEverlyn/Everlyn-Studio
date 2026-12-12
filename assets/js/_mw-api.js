@@ -49,6 +49,7 @@
     });
     fn.retLabel = '';
     fn.rets = []; // chưa biết trả gì
+    fn.retCount = null;
     return { type: fn, doc: doc };
   }
 
@@ -66,7 +67,8 @@
     if (Array.isArray(f.returns)) {
       fn.rets = f.returns.map(function(r){ return T.parseType(r.type); });
       fn.retLabel = f.returns.map(function(r){ return r.name + (r.type ? ': ' + r.type : ''); }).join(', ') + (f.returnsIncomplete ? ', ...' : '');
-    }
+      fn.retCount = f.returnsIncomplete ? null : f.returns.length; // số giá trị trả về (null = chưa biết hết)
+    } else fn.retCount = null;
     return fn;
   }
   //#endregion

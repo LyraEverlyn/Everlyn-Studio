@@ -118,8 +118,9 @@
     var root = newScope(null, 0, 'file'), scope = root, fn = null, loops = [];
     // calls: mọi lời gọi (kiểm tra số tham số); fieldRefs: mọi chỗ dùng trường a.b / a:b() / { b = ... } (tham chiếu, đổi tên);
     // unreachable: đoạn code sau return/break/error(...) không bao giờ chạy; dupKeys: khóa trùng trong { }
+    // multi: phép gán / khai báo có vế phải (a, b, c = ...): names [{ name, at }] (name null khi đích là a[expr]) + list biểu thức vế phải (cảnh báo khai báo dư biến nhận giá trị trả về)
     var out = { src: src, tokens: toks, comments: L.comments, root: root, syms: [], globals: {}, writes: [], globalRefs: [], refAt: {}, errors: errors, funcs: [],
-      calls: [], fieldRefs: [], unreachable: [], dupKeys: [], tables: [] };
+      calls: [], fieldRefs: [], unreachable: [], dupKeys: [], tables: [], multi: [] };
 
     function newScope(parent, s, kind){ var sc = { s: s, e: src.length, parent: parent, kids: [], syms: [], kind: kind }; if (parent) parent.kids.push(sc); return sc; }
     function open(kind, s){ scope = newScope(scope, s, kind); return scope; }
@@ -462,6 +463,7 @@
       var list = null;
       if (is('=')) { nx(); list = exprList(); }
       var from = toks[p - 1].e;
+      if (list) out.multi.push({ names: names.map(function(t){ return { name: t.v, at: t.s }; }), list: list, local: true });
       names.forEach(function(nt, i){
         var s = declare(nt, 'local', from, { doc: doc, ann: doc && doc.type });
         s.init = pick(list, i);
@@ -477,6 +479,7 @@
         while (is(',')) { nx(); targets.push(suffixed()); }
         want('=');
         var list = exprList();
+        out.multi.push({ names: targets.map(function(tg){ return { name: tg.op === 'name' ? tg.name : tg.key, at: tg.at }; }), list: list });
         targets.forEach(function(tg, i){
           var v = pick(list, i);
           if (v && v.op === 'func' && !v.name) v.name = tg.op === 'name' ? tg.name : tg.key;

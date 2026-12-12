@@ -112,6 +112,7 @@
     o.fixedOverflowWidgets = true; // khung gợi ý/hover không bị cắt bởi mép nhóm editor
     var ed = g.editor = monaco.editor.create(g.host, o);
     roomySuggest(ed);
+    if (S.opSymbols) S.opSymbols.attach(ed); // vẽ toán tử thành ký hiệu + tự sửa => / =<
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });
