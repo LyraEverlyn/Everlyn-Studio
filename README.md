@@ -5,7 +5,7 @@ Bố cục lấy cảm hứng từ màn hình "Get started" của Visual Studio,
 Một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
 
 Chạy thử: mở bằng một web server tĩnh bất kỳ (vd `python -m http.server`), hoặc bật GitHub Pages cho nhánh `main`.
-Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Cần Chrome hoặc Edge (File System Access API); trình duyệt khác sẽ lưu tạm trong trình duyệt.
+Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`: lần đầu người dùng xác nhận thư mục một lần (hộp chọn mở sẵn ở Documents, vì trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`), lần sau tạo thẳng không hỏi; đổi được bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục khác cũng mở ở Documents. Cần Chrome hoặc Edge (File System Access API); trình duyệt khác sẽ lưu tạm trong trình duyệt.
 "Remove from list" chỉ gỡ khỏi danh sách gần đây, không xóa tệp trên máy.
 
 ```

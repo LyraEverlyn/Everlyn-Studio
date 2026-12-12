@@ -11,6 +11,7 @@
  *     files?: { 'scripts/main.lua': '...' },   // kind 'project', hoặc thư mục nhập không có handle
  *     dirs?: ['scripts'],                       // thư mục rỗng của kind 'project'
  *     handle?: FileSystemHandle }               // kind 'folder' | 'file' khi trình duyệt hỗ trợ
+ * Bản ghi đặc biệt id '__home__' (kind 'home'): handle thư mục chứa dự án mới (Documents › Everlyn Studio), không hiện trong danh sách.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -67,6 +68,7 @@
     all: function(){
       return run('readonly', function(s){ return s.getAll(); }).then(function(list){
         list = mem ? Object.keys(mem).map(function(k){ return mem[k]; }) : (list || []);
+        list = list.filter(function(p){ return p.kind !== 'home'; }); // bản ghi thư mục dự án mặc định, không phải dự án
         return list.sort(function(a, b){ return b.openedAt - a.openedAt; });
       });
     },
