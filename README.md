@@ -1,6 +1,6 @@
 # Everlyn Studio
 
-IDE web chỉ dành cho Lua của Mini World. HTML/CSS/JS tĩnh, không có bước build (`.nojekyll`).
+IDE web chỉ dành cho Lua của Mini World. HTML/CSS/JS tĩnh, không có bước build.
 Bố cục lấy cảm hứng từ màn hình "Get started" của Visual Studio, giao diện theo phong cách Lyra Night.
 Một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
 
