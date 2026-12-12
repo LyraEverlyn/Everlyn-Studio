@@ -1,0 +1,59 @@
+/**
+ * <summary>
+ * Script khởi động cho studio/index.html (nạp sau cùng):
+ * nối các nút của màn hình Get started, phím tắt Alt+S, mở lại dự án theo địa chỉ "#p=&lt;id&gt;" khi tải lại trang.
+ * © Lyra Everlyn. Code theo giấy phép MIT.
+ * </summary>
+ */
+(function(S){
+  'use strict';
+
+  //#region [Stars]
+  /** <summary>Rải 40 ngôi sao nhấp nháy sau phần đầu màn hình Get started.</summary> */
+  var sky = document.getElementById('stars');
+  for (var i = 0; i < 40; i++) {
+    var d = document.createElement('i');
+    d.style.left = Math.random() * 100 + '%';
+    d.style.top = Math.random() * 100 + '%';
+    d.style.animationDelay = (Math.random() * 3.2) + 's';
+    sky.appendChild(d);
+  }
+  //#endregion
+
+  //#region [Start] Nút của màn hình Get started
+  document.querySelector('.st-actions').addEventListener('click', function(e){
+    var b = e.target.closest('[data-act]');
+    if (b) S.actions.run(b.dataset.act);
+  });
+  document.getElementById('continueBtn').onclick = function(){ S.shell.open(null); };
+  document.getElementById('newsBtn').onclick = S.actions.news;
+
+  /** <summary>Alt+S: đến ô tìm dự án gần đây (chỉ trên màn hình Get started).</summary> */
+  document.addEventListener('keydown', function(e){
+    if (!document.body.classList.contains('on-start') || !document.getElementById('dlgWrap').hidden) return;
+    if (e.altKey && !e.ctrlKey && e.key.toLowerCase() === 's') { e.preventDefault(); S.recent.focusSearch(); }
+  });
+  //#endregion
+
+  //#region [Boot]
+  /**
+   * <summary>
+   * Tải lại trang khi đang mở dự án ("#p=id"): mở lại luôn nếu không cần xin quyền,
+   * còn dự án trên máy cần quyền thì ở lại Get started (trình duyệt chỉ cho xin quyền khi người dùng bấm).
+   * </summary>
+   */
+  async function boot(){
+    await S.recent.refresh();
+    if (await S.store.volatile()) S.ui.toast('This browser blocks storage here, so projects will not be kept after you close the tab.', 'err');
+
+    var m = /^#p=(.+)$/.exec(location.hash), rec = m && await S.store.get(decodeURIComponent(m[1]));
+    if (rec) {
+      var ready = !rec.handle || !rec.handle.queryPermission || await rec.handle.queryPermission({ mode: 'readwrite' }) === 'granted';
+      if (ready) return S.actions.openRecent(rec);
+      history.replaceState(null, '', location.pathname);
+    }
+    S.recent.focusSearch();
+  }
+  boot();
+  //#endregion
+})(window.Studio = window.Studio || {});

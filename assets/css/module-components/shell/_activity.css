@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Activity] Thanh dọc chọn view (Explorer, Search) bên trái khung editor.
+ * </summary>
+ */
+
+/* #region [Activity] */
+.activity{display:flex;flex-direction:column;width:48px;flex:none;border-right:1px solid var(--line-soft);background:var(--panel)}
+.ac-item{position:relative;width:48px;height:46px;border:none;background:none;color:var(--faint);font-size:21px;cursor:pointer}
+.ac-item:hover,.ac-item.on{color:var(--text)}
+.ac-item.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--lav)}
+.ac-bottom{margin-top:auto}
+/* #endregion */

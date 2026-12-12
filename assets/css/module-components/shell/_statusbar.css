@@ -1,0 +1,10 @@
+/**
+ * <summary>
+ * [Statusbar] Thanh trạng thái dưới cùng (dự án, vị trí con trỏ, ngôn ngữ).
+ * </summary>
+ */
+
+/* #region [Statusbar] */
+.statusbar{display:flex;justify-content:space-between;align-items:center;height:24px;padding:0 10px;background:var(--status);color:var(--on-status);font-size:12px}
+.sb-right{display:flex;gap:16px}
+/* #endregion */

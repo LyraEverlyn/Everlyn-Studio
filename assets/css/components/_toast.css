@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Toast] Thông báo ngắn ở góc dưới phải.
+ * </summary>
+ */
+
+/* #region [Toast] */
+.toasts{position:fixed;right:16px;bottom:36px;z-index:70;display:grid;gap:8px;pointer-events:none}
+.toast{max-width:360px;padding:9px 14px;border:1px solid var(--line);border-left:3px solid var(--lav);border-radius:7px;background:var(--panel);box-shadow:var(--drop);transition:opacity .3s,transform .3s}
+.toast.ok{border-left-color:var(--meadow)}
+.toast.err{border-left-color:var(--rose)}
+.toast.out{opacity:0;transform:translateY(6px)}
+/* #endregion */

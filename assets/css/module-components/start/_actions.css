@@ -1,0 +1,26 @@
+/**
+ * <summary>
+ * [Actions] Cột hành động bên phải màn hình Get started: mỗi hành động là một thẻ có icon tròn,
+ * cuối cột là nút vàng "Continue without code" và chip tin cập nhật.
+ * </summary>
+ */
+
+/* #region [Actions] */
+.st-actions{display:flex;flex-direction:column;gap:10px}
+.st-col-title{margin:6px 0 2px;font:italic 600 19px 'Cormorant Garamond',Georgia,serif;color:var(--muted)}
+.act{display:flex;align-items:center;gap:12px;width:100%;padding:10px 14px 10px 10px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--card-shadow);text-align:left;cursor:pointer;transition:background .12s,border-color .12s,transform .12s}
+.act:hover{background:var(--card-h);border-color:var(--lav-d)}
+.act:active{transform:translateY(1px)}
+.act-ic{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;background:var(--lav-s);color:var(--lav);font-size:16px}
+.act:first-of-type .act-ic{background:var(--gold);color:var(--on-gold)}
+.act-txt b{display:block;font:600 14px 'Lora',Georgia,serif}
+.act-txt small{display:block;color:var(--faint);font-size:12px;line-height:1.35}
+.act:hover .act-txt b{color:var(--lav-t)}
+/* #endregion */
+
+/* #region [More] Continue without code + tin cập nhật */
+.st-more{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:10px;padding-top:14px;border-top:1px dashed var(--line)}
+.st-news{display:inline-flex;align-items:center;gap:8px;padding:0 4px;border:none;background:none;color:var(--muted);font:600 13px 'Lora',Georgia,serif;cursor:pointer}
+.st-news i{color:var(--gold)}
+.st-news:hover{color:var(--gold);text-decoration:underline}
+/* #endregion */

@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Dialog] Hộp thoại giữa màn hình (tạo dự án, đổi tên, xác nhận, tin cập nhật).
+ * </summary>
+ */
+
+/* #region [Dialog] */
+.dlg-wrap{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:var(--overlay);animation:fade .12s}
+.dlg{width:min(460px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:20px 22px 18px;border:1px solid var(--line);border-radius:10px;background:var(--panel);box-shadow:var(--drop)}
+.dlg h3{margin:0 0 4px;font-size:17px;font-weight:600}
+.dlg p{margin:6px 0;color:var(--muted)}
+.dlg ul{margin:8px 0;padding-left:18px;color:var(--muted)}
+.dlg li{margin:4px 0}
+.dlg li b{color:var(--text);font-weight:600}
+.dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+/* #endregion */
+
+/* #region [Extra] Nút phụ (vd "Don't save") nằm bên trái */
+.dlg-acts [data-x]:not([data-x=ok]):not([data-x=cancel]){margin-right:auto}
+/* #endregion */

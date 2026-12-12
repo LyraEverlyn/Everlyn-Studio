@@ -1,0 +1,16 @@
+/**
+ * <summary>
+ * [Menu] Menu nổi: menu chuột phải và menu thả xuống của thanh menu.
+ * </summary>
+ */
+
+/* #region [Menu] */
+.menu{position:fixed;z-index:60;min-width:200px;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:var(--drop)}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:5px 10px;border:none;border-radius:5px;background:none;text-align:left;cursor:pointer}
+.menu button:hover,.menu button:focus-visible{background:var(--lav-s);outline:none}
+.menu button i{width:14px;color:var(--muted);text-align:center}
+.menu button span{flex:1}
+.menu button kbd{border:none;background:none;padding:0;color:var(--faint)}
+.menu button.danger:hover{color:var(--rose)}
+.menu hr{margin:4px 6px;border:none;border-top:1px solid var(--line)}
+/* #endregion */

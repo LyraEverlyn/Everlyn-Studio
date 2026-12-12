@@ -1,0 +1,23 @@
+/**
+ * <summary>
+ * [Base] Kiểu nền dùng chung: reset, body, font, focus, thanh cuộn, kbd.
+ * </summary>
+ */
+
+/* #region [Base] */
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;overflow:hidden}
+body{background:var(--page);color:var(--text);font:13px/1.45 'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lav);outline-offset:1px}
+[hidden]{display:none!important}
+kbd{font:11px/1 'Cascadia Code',Consolas,monospace;padding:3px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;color:var(--muted);background:var(--panel)}
+/* #endregion */
+
+/* #region [Scrollbar] */
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--scroll);border:2px solid transparent;background-clip:padding-box;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--scroll-h);background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-track{background:transparent}
+/* #endregion */

@@ -1,0 +1,28 @@
+/**
+ * <summary>
+ * [Field] Ô nhập (.field), có thể kèm icon bên phải (.field.search), và nhóm lựa chọn (.choice).
+ * </summary>
+ */
+
+/* #region [Field] */
+.field{position:relative;display:flex;align-items:center}
+.field input,.field select{width:100%;height:32px;padding:0 10px;border:1px solid var(--line);border-bottom:2px solid var(--line);border-radius:5px;background:var(--input);color:var(--text);font:inherit;outline:none}
+.field input:focus,.field select:focus{border-bottom-color:var(--lav)}
+.field input::placeholder{color:var(--faint)}
+.field.search input{padding-right:34px}
+.field.search i{position:absolute;right:11px;color:var(--muted);pointer-events:none}
+.field input[type=search]::-webkit-search-cancel-button{display:none}
+.field-lab{display:block;margin:12px 0 6px;color:var(--muted);font-size:12px}
+.field-hint{margin:6px 0 0;color:var(--faint);font-size:12px}
+.field-err{margin:6px 0 0;color:var(--rose);font-size:12px}
+/* #endregion */
+
+/* #region [Choice] Chọn mẫu dự án */
+.choice{display:grid;gap:8px}
+.choice label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer}
+.choice label:hover{border-color:var(--lav-d)}
+.choice input{margin:3px 0 0;accent-color:var(--lav)}
+.choice b{display:block;font-weight:600}
+.choice small{color:var(--muted)}
+.choice label:has(input:checked){border-color:var(--lav);background:var(--lav-s)}
+/* #endregion */

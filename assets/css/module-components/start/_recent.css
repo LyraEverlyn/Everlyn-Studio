@@ -1,0 +1,67 @@
+/**
+ * <summary>
+ * [Recent] Thanh tìm kiếm + lọc theo loại, và danh sách dự án gần đây dạng thẻ (lưới 2 cột) chia nhóm
+ * (Pinned, Today, Yesterday, This week, This month, Older).
+ * </summary>
+ */
+
+/* #region [Bar] Tìm kiếm, lọc, đếm */
+.st-recent{display:flex;flex-direction:column;min-height:0;gap:12px}
+.rc-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rc-bar .field.search{flex:1 1 320px}
+.rc-bar .field.search input{height:38px;border:1px solid var(--line);border-radius:999px;padding-left:18px;background:var(--surface);font:14px 'Lora',Georgia,serif;box-shadow:var(--card-shadow)}
+.rc-bar .field.search input:focus{border-color:var(--lav)}
+.rc-bar .field.search i{right:16px}
+.rc-filters{display:flex;gap:6px;flex-wrap:wrap}
+.fchip{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:600 13px 'Lora',Georgia,serif;cursor:pointer}
+.fchip b{font-weight:600;color:var(--faint)}
+.fchip:hover{color:var(--text);border-color:var(--lav-d)}
+.fchip.on{border-color:var(--lav);background:var(--lav-s);color:var(--lav-t)}
+.fchip.on b{color:var(--lav)}
+.rc-count{margin-left:auto;color:var(--muted);white-space:nowrap}
+.rc-box{flex:1;min-height:0;overflow:auto;padding:2px 4px 12px 0}
+/* #endregion */
+
+/* #region [Group] */
+.rc-group{display:flex;align-items:center;gap:8px;width:100%;padding:10px 2px 8px;border:none;background:none;font:italic 600 19px/1 'Cormorant Garamond',Georgia,serif;text-align:left;cursor:pointer}
+.rc-group em{font:700 11px 'Lora',Georgia,serif;font-style:normal;padding:2px 8px;border-radius:999px;background:var(--lav-s);color:var(--lav)}
+.rc-group i{width:12px;font-size:11px;color:var(--muted);transition:transform .12s}
+.rc-group.shut i{transform:rotate(-90deg)}
+.rc-group:hover{color:var(--lav-t)}
+.rc-group.shut+.rc-list{display:none}
+.rc-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:8px}
+/* #endregion */
+
+/* #region [Card] Một dự án */
+.rc-item{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;align-items:center;gap:4px 14px;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card);box-shadow:var(--card-shadow);cursor:pointer;transition:background .12s,border-color .12s,transform .12s}
+.rc-item:hover{background:var(--card-h);border-color:var(--lav-d)}
+.rc-item:active{transform:translateY(1px)}
+.rc-item.sel,.rc-item:focus-visible{border-color:var(--lav);outline:none}
+.rc-ic{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;font-size:18px}
+.rc-ic.project{color:var(--ic-project);background:var(--lav-s)} .rc-ic.folder{color:var(--ic-folder);background:var(--gold-s)} .rc-ic.file{color:var(--ic-lua);background:var(--sky-s)}
+.rc-main{min-width:0}
+.rc-name{display:block;overflow:hidden;font:700 15px 'Lora',Georgia,serif;white-space:nowrap;text-overflow:ellipsis}
+.rc-path{display:block;overflow:hidden;color:var(--faint);font-size:12px;white-space:nowrap;text-overflow:ellipsis}
+.rc-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.chip-s{display:inline-flex;align-items:center;gap:5px;padding:2px 10px;border-radius:999px;background:var(--row);color:var(--muted);font-size:12px;font-weight:600;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.chip-s i{font-size:10px}
+.chip-s.project{background:var(--lav-s);color:var(--lav-t)} .chip-s.folder{background:var(--gold-s);color:var(--gold)} .chip-s.file{background:var(--sky-s);color:var(--sky)}
+.chip-s.disk{color:var(--meadow)} .chip-s.note{background:var(--rose-s);color:var(--rose);font-weight:400}
+.rc-date,.rc-tools{grid-column:3;grid-row:1}
+.rc-date{color:var(--muted);text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rc-date small{display:block;color:var(--faint);font-size:12px}
+.rc-tools{display:flex;gap:2px;justify-self:end;visibility:hidden}
+.rc-item:hover .rc-tools,.rc-item:focus-within .rc-tools{visibility:visible}
+.rc-item:hover .rc-date,.rc-item:focus-within .rc-date{visibility:hidden}
+.rc-pin.on{color:var(--gold)}
+.rc-open{display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 16px;border-radius:999px;background:var(--lav-s);color:var(--lav-t);font:700 13px 'Lora',Georgia,serif;white-space:nowrap;box-shadow:0 2px 0 var(--btn-lav-d)}
+.rc-open i{font-size:11px}
+.rc-item:hover .rc-open{background:var(--lav);color:var(--on-accent)}
+mark{background:var(--gold-s);color:var(--gold);border-radius:2px}
+/* #endregion */
+
+/* #region [Empty] */
+.rc-empty{display:grid;place-items:center;align-content:center;gap:6px;height:100%;min-height:220px;padding:24px;border:1px dashed var(--line);border-radius:14px;text-align:center;color:var(--muted)}
+.rc-empty i{font-size:32px;color:var(--lav-d)}
+.rc-empty b{color:var(--text);font-size:14px;font-weight:600}
+/* #endregion */

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<!--
+  <summary>
+  Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
+  Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
+  CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
+  JS: assets/js/ (_store, _ui, _workspace, _recent, _actions, _shell, index.js nạp cuối).
+  Chỉ một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
+  </summary>
+-->
+<!-- #region [SEO] -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Everlyn Studio – Mini World Lua IDE</title>
+<meta name="description" content="Everlyn Studio is a web IDE made only for Mini World Lua scripting: recent projects, folders and scripts, a Monaco code editor and Mini World API awareness.">
+<meta name="keywords" content="Everlyn Studio, Mini World Lua IDE, Mini World script editor, Mini World Lua, Lyra Everlyn">
+<meta name="author" content="Lyra Everlyn">
+<meta name="copyright" content="© Lyra Everlyn. All rights reserved.">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#14162E">
+<link rel="canonical" href="https://lyraeverlyn.github.io/Everlyn-Studio/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Lyra Everlyn">
+<meta property="og:title" content="Everlyn Studio – Mini World Lua IDE">
+<meta property="og:description" content="A web IDE made only for Mini World Lua scripting.">
+<meta property="og:url" content="https://lyraeverlyn.github.io/Everlyn-Studio/">
+<meta property="og:image" content="https://lyraeverlyn.github.io/og.jpg">
+<link rel="icon" href="favicon.ico" sizes="any">
+<!-- #endregion -->
+
+<!-- #region [Styles] theme → components → module-components → bố cục trang -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+<link rel="stylesheet" href="assets/css/themes/studio-night.css">
+<link rel="stylesheet" href="assets/css/components/_base.css">
+<link rel="stylesheet" href="assets/css/components/_button.css">
+<link rel="stylesheet" href="assets/css/components/_field.css">
+<link rel="stylesheet" href="assets/css/components/_dialog.css">
+<link rel="stylesheet" href="assets/css/components/_menu.css">
+<link rel="stylesheet" href="assets/css/components/_toast.css">
+<link rel="stylesheet" href="assets/css/module-components/start/_header.css">
+<link rel="stylesheet" href="assets/css/module-components/start/_recent.css">
+<link rel="stylesheet" href="assets/css/module-components/start/_actions.css">
+<link rel="stylesheet" href="assets/css/module-components/shell/_menubar.css">
+<link rel="stylesheet" href="assets/css/module-components/shell/_activity.css">
+<link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css">
+<link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css">
+<link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css">
+<link rel="stylesheet" href="assets/css/index.css">
+<!-- #endregion -->
+</head>
+<body class="on-start">
+
+<!-- #region [Start] Màn hình Get started -->
+<main class="start" id="start" aria-label="Get started">
+  <div class="st-stars" id="stars" aria-hidden="true"></div>
+  <header class="st-head">
+    <div class="st-brand">
+      <span class="st-logo"><i class="fa-solid fa-moon"></i></span>
+      <div>
+        <h1 class="st-title">Everlyn Studio</h1>
+        <span class="st-tag">Mini World Lua IDE</span>
+      </div>
+    </div>
+    <h2 class="st-sub">Get started</h2>
+  </header>
+
+  <div class="st-body">
+    <section class="st-recent" aria-label="Open recent">
+      <div class="rc-bar">
+        <label class="field search">
+          <input id="recentSearch" type="search" placeholder="Search recent (Alt+S)" autocomplete="off" spellcheck="false" aria-label="Search recent">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        </label>
+        <div class="rc-filters" id="recentFilters" role="radiogroup" aria-label="Filter by kind"></div>
+        <span class="rc-count" id="recentCount"></span>
+      </div>
+      <div class="rc-box" id="recentList" role="tree" aria-label="Recent projects"></div>
+    </section>
+
+    <aside class="st-actions" aria-label="Get started actions">
+      <h3 class="st-col-title">Start something</h3>
+      <button class="act" data-act="new-project">
+        <span class="act-ic"><i class="fa-solid fa-cube"></i></span>
+        <span class="act-txt"><b>Create a new project</b><small>Mini World map scripts with a starter template</small></span>
+      </button>
+      <button class="act" data-act="new-script">
+        <span class="act-ic"><i class="fa-regular fa-file-code"></i></span>
+        <span class="act-txt"><b>New Lua script</b><small>One blank script, ready to paste into the game</small></span>
+      </button>
+      <button class="act" data-act="open-project">
+        <span class="act-ic"><i class="fa-regular fa-folder-open"></i></span>
+        <span class="act-txt"><b>Open a project</b><small>An Everlyn Studio project file (.mwproj)</small></span>
+      </button>
+      <button class="act" data-act="open-folder">
+        <span class="act-ic"><i class="fa-regular fa-folder"></i></span>
+        <span class="act-txt"><b>Open a folder</b><small>Edit the .lua files of a folder on this computer</small></span>
+      </button>
+      <button class="act" data-act="open-file">
+        <span class="act-ic"><i class="fa-solid fa-moon"></i></span>
+        <span class="act-txt"><b>Open a Lua file</b><small>A single .lua or .txt script</small></span>
+      </button>
+      <div class="st-more">
+        <button class="btn-pill btn-gold" id="continueBtn"><span class="ic"><i class="fa-solid fa-arrow-right"></i></span>Continue without code</button>
+        <button class="st-news" id="newsBtn"><i class="fa-solid fa-star"></i> What's new in December 2026</button>
+      </div>
+    </aside>
+  </div>
+
+</main>
+<!-- #endregion -->
+
+<!-- #region [Shell] Khung editor -->
+<div class="shell" id="shell">
+  <nav class="menubar" id="menubar" aria-label="Main menu">
+    <button class="mb-logo" data-cmd="home" title="Back to Get started"><i class="fa-solid fa-moon"></i></button>
+    <div class="mb-items">
+      <button class="mb-item" data-menu="file">File</button>
+      <button class="mb-item" data-menu="edit">Edit</button>
+      <button class="mb-item" data-menu="view">View</button>
+      <button class="mb-item" data-menu="help">Help</button>
+    </div>
+    <div class="mb-title" id="shellTitle"></div>
+  </nav>
+
+  <div class="sh-body">
+    <div class="activity" role="toolbar" aria-label="Views">
+      <button class="ac-item on" data-view="explorer" title="Explorer (Ctrl+Shift+E)"><i class="fa-regular fa-copy"></i></button>
+      <button class="ac-item" data-view="search" title="Search (Ctrl+Shift+F)"><i class="fa-solid fa-magnifying-glass"></i></button>
+      <div class="ac-bottom">
+        <button class="ac-item" data-cmd="home" title="Get started"><i class="fa-solid fa-house"></i></button>
+      </div>
+    </div>
+
+    <aside class="sidebar" id="sidebar">
+      <div class="sb-head">
+        <span id="sbTitle">Explorer</span>
+        <div class="sb-acts">
+          <button class="icon-btn" data-cmd="new-file" title="New script"><i class="fa-regular fa-file"></i></button>
+          <button class="icon-btn" data-cmd="new-folder" title="New folder"><i class="fa-regular fa-folder"></i></button>
+          <button class="icon-btn" data-cmd="collapse-all" title="Collapse folders"><i class="fa-regular fa-square-minus"></i></button>
+        </div>
+      </div>
+      <div class="sb-project" id="sbProject"></div>
+      <div class="tree" id="tree" role="tree"></div>
+      <div class="sb-search" id="sbSearch" hidden>
+        <label class="field"><input id="findInput" type="search" placeholder="Search in project" spellcheck="false"></label>
+        <div class="find-results" id="findResults"></div>
+      </div>
+    </aside>
+    <div class="resizer" id="sbResizer" role="separator" aria-orientation="vertical"></div>
+
+    <section class="workspace">
+      <div class="tabs" id="tabs" role="tablist"></div>
+      <div class="editor-host" id="editorHost"></div>
+      <div class="ws-empty" id="wsEmpty">
+        <i class="fa-solid fa-moon"></i>
+        <p>No file is open</p>
+        <ul>
+          <li><span>New script</span><kbd>Alt+N</kbd></li>
+          <li><span>Save</span><kbd>Ctrl+S</kbd></li>
+          <li><span>Get started</span><kbd>Ctrl+Shift+H</kbd></li>
+        </ul>
+      </div>
+    </section>
+  </div>
+
+  <footer class="statusbar" id="statusbar">
+    <span class="sb-left" id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span>
+    <span class="sb-right">
+      <span id="stPos"></span>
+      <span>Lua 5.1</span>
+      <span>Mini World</span>
+    </span>
+  </footer>
+</div>
+<!-- #endregion -->
+
+<!-- #region [Overlay] Dialog, menu chuột phải, thông báo -->
+<div class="dlg-wrap" id="dlgWrap" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
+<div class="menu" id="menu" role="menu" hidden></div>
+<div class="toasts" id="toasts" aria-live="polite"></div>
+<input type="file" id="filePicker" hidden>
+<input type="file" id="dirPicker" webkitdirectory hidden>
+<!-- #endregion -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
+<script src="assets/js/_store.js" defer></script>
+<script src="assets/js/_ui.js" defer></script>
+<script src="assets/js/_workspace.js" defer></script>
+<script src="assets/js/_recent.js" defer></script>
+<script src="assets/js/_actions.js" defer></script>
+<script src="assets/js/_shell.js" defer></script>
+<script src="assets/js/index.js" defer></script>
+</body>
+</html>
