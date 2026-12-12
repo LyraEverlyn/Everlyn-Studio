@@ -195,6 +195,7 @@
     // Tham chiếu chính xác (tô sáng, đổi tên, CodeLens): _symbols.js; lỗi và cảnh báo: _diagnostics.js
     if (S.symbols) S.symbols.install();
     if (S.diagnostics) S.diagnostics.install();
+    if (S.folding) S.folding.install(); // thu gọn: --#region, khối ---, thân hàm/if/for (_folding.js)
 
     monaco.languages.registerDefinitionProvider('lua', {
       provideDefinition: function(model, pos){

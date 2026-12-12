@@ -38,6 +38,7 @@ assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signatu
 assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
 assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
 assets/js/_problems.js              Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
+assets/js/_folding.js               Thu gọn code: --#region / --#endregion, khối chú thích --- và --[[ ]], thân function/if/for/while/do/repeat, bảng nhiều dòng
 assets/js/_shell.js                 Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
 assets/css/module-components/shell/_problems.css  Panel Problems, nút đếm lỗi, mục Problems trong Editor settings
 assets/js/index.js                  Khởi động (nạp cuối)

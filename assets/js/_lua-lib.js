@@ -41,6 +41,8 @@
   //#region [Snippets]
   /** <summary>Snippet cú pháp Monaco ($1, ${1:tên}, $0 = vị trí con trỏ cuối).</summary> */
   var SNIPPETS = [
+    { label: 'region', body: '--#region ${1:Name}\n$0\n--#endregion', doc: ['Foldable region (--#region / --#endregion)', 'Vùng thu gọn được (--#region / --#endregion)'] },
+    { label: 'summary', body: '---${1:What the function does}\n---@param ${2:name} ${3:any} ${4:description}\n---@return ${5:any}', doc: ['Doc comment above a function (summary, @param, @return)', 'Chú thích mô tả trên hàm (summary, @param, @return)'] },
     { label: 'if', body: 'if ${1:condition} then\n\t$0\nend', doc: ['if ... then ... end', 'Khối if ... then ... end'] },
     { label: 'ifelse', body: 'if ${1:condition} then\n\t$2\nelse\n\t$0\nend', doc: ['if ... else ... end', 'Khối if ... else ... end'] },
     { label: 'elseif', body: 'elseif ${1:condition} then\n\t$0', doc: ['Another branch of an if', 'Thêm một nhánh cho if'] },
