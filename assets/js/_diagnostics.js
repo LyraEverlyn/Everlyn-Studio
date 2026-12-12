@@ -24,8 +24,8 @@
   var RULES = [
     { id: 'syntax', def: 'error', name: 'Syntax errors', note: 'Missing end, unfinished strings, code after return or break' },
     { id: 'undefined-global', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
-    { id: 'unused-local', def: 'warning', name: 'Unused local variables', note: 'Locals that are never read' },
-    { id: 'unused-function', def: 'warning', name: 'Unused local functions', note: 'Local functions that are never called' },
+    { id: 'unused-local', def: 'hint', name: 'Unused local variables', note: 'Locals that are never read' },
+    { id: 'unused-function', def: 'hint', name: 'Unused local functions', note: 'Local functions that are never called' },
     { id: 'unused-param', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place)' },
     { id: 'shadowing', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
     { id: 'unreachable', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
