@@ -474,7 +474,7 @@
 
     S.ui.dialog({
       title: 'Themes', wide: true,
-      html: '<div class="th-tabs" role="tablist">' + TABS.map(function(x){ return '<button role="tab" data-tab="' + x[0] + '"><i class="' + x[1] + '"></i> ' + x[2] + '</button>'; }).join('') + '</div><div class="th-pane" id="thPane"></div>',
+      html: '<div class="side-dlg"><div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(x){ return '<button role="tab" data-tab="' + x[0] + '"><i class="' + x[1] + '"></i> ' + x[2] + '</button>'; }).join('') + '</div><div class="th-pane" id="thPane"></div></div>',
       onOpen: function(d){
         var paneEl = d.querySelector('#thPane');
         function show(t){
