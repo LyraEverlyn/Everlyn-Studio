@@ -5,6 +5,7 @@
  * - Biến cục bộ, hàm cục bộ, tham số / biến vòng lặp không dùng; biến cục bộ che biến khác (shadowing).
  * - Tên toàn cục chưa khai báo trong phạm vi (tên API Mini World luôn được biết; thêm tên bỏ qua trong cài đặt).
  * - Code không bao giờ chạy (sau return, break, error(), vòng lặp vô tận); khóa trùng trong { }.
+ * - Khai báo dư biến nhận giá trị trả về (local code, name, x = Player:getNickname(id) trong khi hàm chỉ trả 2 giá trị).
  * - Sai số lượng tham số khi gọi hàm đã biết; gọi giá trị không phải hàm; trường không có trong thư viện Lua (math.flor, s:lenght()).
  * Mỗi luật chỉnh được mức độ (Off / Hint / Info / Warning / Error) trong Editor settings › Problems.
  * Tắt tại chỗ bằng chú thích (giống Lua Language Server): ---@diagnostic disable-next-line: unused-local
@@ -31,6 +32,7 @@
     { id: 'unreachable', group: 'flow', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
     { id: 'arg-count', group: 'calls', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
     { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown library fields', note: 'Like math.flor or s:lenght() on Lua libraries and strings' },
+    { id: 'extra-return-vars', group: 'calls', def: 'warning', name: 'More variables than return values', note: 'Like local code, name, x = Player:getNickname(id) when the function returns only 2 values' },
     { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
     { id: 'duplicate-key', group: 'flow', def: 'warning', name: 'Duplicate table keys', note: 'The same key twice in one { } (only the last value is kept)' }
   ];
@@ -102,6 +104,8 @@
     tooMany: ["Too many arguments: '{0}' takes at most {1}, got {2}", "Thừa tham số: '{0}' nhận tối đa {1}, đang truyền {2}"],
     noArgs: ["Too many arguments: '{0}' takes none, got {1}", "Thừa tham số: '{0}' không nhận tham số nào, đang truyền {1}"],
     tooFew: ["Missing argument '{3}': '{0}' needs at least {1}, got {2}", "Thiếu tham số '{3}': '{0}' cần ít nhất {1}, đang truyền {2}"],
+    extraRet: ["'{0}' gets no value: '{1}' returns only {2}{3}, so '{0}' is always nil", "'{0}' không nhận được giá trị nào: '{1}' chỉ trả về {2}{3}, nên '{0}' luôn là nil"],
+    extraRetNone: ["'{0}' gets no value: '{1}' returns nothing, so '{0}' is always nil", "'{0}' không nhận được giá trị nào: '{1}' không trả về gì, nên '{0}' luôn là nil"],
     notCallable: ["This is a {0}, not a function: calling it fails at runtime", "Đây là {0}, không phải hàm: gọi sẽ lỗi khi chạy"],
     noField: ["'{1}' has no field '{0}'", "'{1}' không có trường '{0}'"],
     dupKey: ["Key '{0}' is already set on line {1} of this table; only the last value is kept", "Khóa '{0}' đã có ở dòng {1} của bảng này; chỉ giá trị cuối được giữ"]
@@ -280,6 +284,28 @@
       if (fixed > max) add('arg-count', s, len, max === 0 ? msg('noArgs', label, n) : msg('tooMany', label, max, n));
       else if (!multi && n < min) add('arg-count', s, len, msg('tooFew', label, min, n, missing[n] || missing[missing.length - 1]));
     });
+    //#endregion
+
+    //#region Khai báo dư biến nhận giá trị trả về: local a, b, c = f() khi f chỉ trả 2 giá trị
+    an.multi.forEach(function(m){
+      var list = m.list, last = list[list.length - 1];
+      if (!last || last.op !== 'call' || m.names.length < list.length) return;
+      var colon = !!last.method, fnT = colon ? env.member(env.ev(last.fn), last.method, true).type : env.ev(last.fn);
+      if (!fnT || fnT.k !== 'function' || typeof fnT.retCount !== 'number') return;
+      // Hàm toàn cục khai báo nhiều nơi: không chắc bản nào được gọi
+      if (!colon && last.fn.op === 'name' && !last.fn.sym && env.defs[last.fn.name] && env.defs[last.fn.name].length > 1) return;
+      var got = list.length - 1 + fnT.retCount;
+      if (m.names.length <= got) return;
+      var label = colon ? c0(last.fn) + ':' + last.method : (last.fn.op === 'name' ? last.fn.name : (fnT.name || last.fn.key || 'function'));
+      var what = fnT.retCount === 1 ? (vi() ? '1 giá trị' : '1 value') : fnT.retCount + (vi() ? ' giá trị' : ' values');
+      var names = (fnT.retLabel || '').replace(/:\s*[^,]+/g, '');
+      m.names.slice(got).forEach(function(x){
+        if (!x.name) return;
+        add('extra-return-vars', x.at, x.name.length, fnT.retCount ? msg('extraRet', x.name, label, what, names ? ' (' + names + ')' : '') : msg('extraRetNone', x.name, label), true);
+      });
+    });
+    /** <summary>Tên ngắn của bảng gọi hàm (Player trong Player:getNickname).</summary> */
+    function c0(n){ return n.op === 'name' ? n.name : n.op === 'index' && n.key != null ? c0(n.obj) + '.' + n.key : '…'; }
     //#endregion
 
     //#region Unknown fields of Lua libraries and strings

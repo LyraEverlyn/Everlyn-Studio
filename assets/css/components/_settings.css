@@ -46,6 +46,7 @@
 .fs-toggle input:focus-visible+.fs-sw{outline:2px solid var(--lav);outline-offset:2px}
 /* Thẻ chọn một trong vài giá trị (vd ngôn ngữ tài liệu): cùng kiểu thẻ công tắc, rộng 2 cột */
 .fs-choice{grid-column:span 2;cursor:default}
+.fs-wide{grid-column:1/-1}
 .fs-langs{margin-top:10px;padding-bottom:3px}
 @media (max-width:560px){.fs-choice{grid-column:auto}}
 /* #endregion */

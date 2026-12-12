@@ -64,6 +64,7 @@
     });
     if (m[3]) m[3].split(/,\s*/).forEach(function(r){ f.rets.push(parseType(r)); });
     f.retLabel = m[3] || '';
+    f.retCount = !m[3] ? 0 : /\.\.\./.test(m[3]) ? null : f.rets.length; // "any..." = số giá trị không cố định
     return { name: m[1], type: f, doc: doc };
   }
   //#endregion
@@ -192,7 +193,21 @@
       f.params = n.params.map(function(p){
         return { name: p.name, type: p.ann ? annType(p.ann.type) : ANY, label: p.ann ? p.ann.type : '', opt: p.ann ? p.ann.opt : false, desc: p.ann ? p.ann.desc : '' };
       });
-      var cached = null;
+      var cached = null, count;
+      // Số giá trị trả về tối đa: ---@return (có "..." thì không rõ), không thì dài nhất trong các lệnh return;
+      // return kết thúc bằng lời gọi hàm hoặc ... thì không rõ (null)
+      Object.defineProperty(f, 'retCount', { get: function(){
+        if (count !== undefined) return count;
+        if (n.doc && n.doc.returns.length) return (count = n.doc.returns.some(function(r){ return /\.\.\./.test(r.type); }) ? null : n.doc.returns.length);
+        count = 0;
+        n.returns.forEach(function(l){
+          var last = l[l.length - 1];
+          if (count === null) return;
+          if (last && (last.op === 'call' || last.op === 'vararg')) count = null;
+          else count = Math.max(count, l.length);
+        });
+        return count;
+      } });
       // Kiểu trả về tính lười: có thể phụ thuộc chính hàm này (đệ quy)
       Object.defineProperty(f, 'rets', { get: function(){
         if (cached) return cached;
