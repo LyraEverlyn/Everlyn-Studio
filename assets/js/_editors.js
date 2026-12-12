@@ -29,6 +29,14 @@
   //#region [Monaco]
   function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 
+  /** <summary>Màu CSS (#rgb, #rrggbb, rgba(...)) → #RRGGBBAA mà Monaco hiểu.</summary> */
+  function hexColor(c){
+    var m = /^rgba?\(([^)]+)\)$/.exec(c);
+    if (!m) return c;
+    var v = m[1].split(',').map(function(x){ return parseFloat(x); }), a = v.length > 3 ? v[3] : 1;
+    return '#' + [v[0], v[1], v[2], Math.round(a * 255)].map(function(n){ return ('0' + Math.max(0, Math.min(255, Math.round(n))).toString(16)).slice(-2); }).join('');
+  }
+
   /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
   function defineTheme(){
     var h = function(n){ return cssVar(n).replace('#', ''); };
@@ -48,7 +56,10 @@
         'editorLineNumber.foreground': cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
         'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
         'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d'),
-        'minimap.background': cssVar('--ed-bg')
+        'minimap.background': cssVar('--ed-bg'),
+        // Thanh cuộn (vùng code, khung gợi ý, phần tài liệu, hover): cùng màu thanh cuộn của giao diện
+        'scrollbarSlider.background': hexColor(cssVar('--scroll')), 'scrollbarSlider.hoverBackground': hexColor(cssVar('--scroll-h')),
+        'scrollbarSlider.activeBackground': hexColor(cssVar('--scroll-h'))
       }
     });
     monaco.editor.setTheme('studio');
@@ -98,12 +109,13 @@
     try {
       var c = ed.getContribution('editor.contrib.suggestController'), w = c && c.widget && c.widget.value;
       if (!w || !w._persistedSize) return;
-      var width = Math.max(Math.round(S.settings.fontSize() * 34), 480);
-      w._persistedSize.store({ width: width, height: 4000 });
+      var width = Math.max(Math.round(S.settings.fontSize() * 24), 420);
+      var lh = ed.getOption(monaco.editor.EditorOption.lineHeight) || 20;
+      w._persistedSize.store({ width: width, height: lh * 12 + 2 }); // 12 dòng
       if (w._setDetailsVisible) w._setDetailsVisible(true);
       // Phần tài liệu bên cạnh: mặc định 330px, cho rộng theo cỡ chữ
       var dw = w._details && w._details.widget;
-      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(S.settings.fontSize() * 28), 380), dw._size.height);
+      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(S.settings.fontSize() * 26), 360), dw._size.height);
     } catch (e) { /* bản Monaco khác: giữ mặc định */ }
   }
 
