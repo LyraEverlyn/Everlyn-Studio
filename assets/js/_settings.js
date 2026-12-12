@@ -42,12 +42,14 @@
     cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
     highlightRefs: true, selectionHighlight: true, eventButton: true, idButton: true, idHover: true, idSuggest: true, cleanButton: true, autoRescan: true,
     // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (_color-codes.js)
-    colorCodes: true, colorPicker: true };
+    colorCodes: true, colorPicker: true,
+    // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
+    restoreSession: true, reopenLast: true };
   var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
-    eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker' };
+    eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
   var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
@@ -115,6 +117,10 @@
       { k: 'highlightRefs', name: 'Highlight uses of a name', note: 'Mark every place the variable or function under the cursor is used' },
       { k: 'selectionHighlight', name: 'Highlight same text', note: 'Mark other copies of the selected text' },
       { k: 'codeLens', name: 'Reference counts', note: 'Show “N references” above functions and file-level variables' }
+    ] },
+    { g: 'Session', icon: 'fa-solid fa-clock-rotate-left', items: [
+      { k: 'restoreSession', name: 'Restore my session', note: 'Opening a project brings back its tabs, split editors, cursor and scroll position in each file, folded code, open folders in the Explorer and your last search. Only positions are kept in the browser, never your code' },
+      { k: 'reopenLast', name: 'Reopen the last project', note: 'Coming back to Everlyn Studio opens the project you were working on. If the browser asks for permission again, Get started shows a one-click Resume button' }
     ] },
     { g: 'Tools', icon: 'fa-solid fa-toolbox', items: [
       { k: 'eventButton', name: 'Event button', note: 'The bolt “Event” button on the bar below the editor. The shortcut still works when it is hidden' },

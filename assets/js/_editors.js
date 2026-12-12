@@ -5,7 +5,9 @@
  * - Tab: xem trước (nghiêng, bị thay khi mở tệp khác), ghim, kéo đổi thứ tự, kéo sang nhóm khác
  *   hoặc thả vào mép một nhóm để chia mới (giữ Ctrl/Alt khi thả = sao chép), menu chuột phải, mở lại tab vừa đóng.
  * - Mỗi nhóm có một Monaco editor; cùng một tệp mở ở nhiều nhóm dùng chung một model (sửa bên này thấy bên kia).
- * - Bố cục nhóm + tab được lưu theo dự án (S.prefs 'layout.&lt;id&gt;') và mở lại lần sau.
+ * - Bố cục nhóm + tab được lưu theo dự án (S.prefs 'layout.&lt;id&gt;') và mở lại lần sau, cùng vị trí con trỏ,
+ *   vùng chọn, vị trí cuộn và chỗ gập code của từng tab (view state của Monaco; KHÔNG lưu code).
+ *   Cài đặt restoreSession tắt thì vẫn ghi nhưng không mở lại.
  * - Lưu tệp (Ctrl+S, Save all, tự lưu): ghi thẳng ra ổ đĩa; lỗi thì hiện nguyên nhân + cách khắc phục (_disk.js),
  *   tệp bị sửa ở ngoài thì hỏi Compare / Overwrite / Use disk version. Trạng thái lưu báo qua hooks.saveState.
  * Bố cục là cây: lá { g: nhóm }, nhánh { dir: 'row' | 'col', kids: [...], sizes: [tỉ lệ] }.
@@ -107,6 +109,9 @@
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModelOptions(function(){ if (hooks.foot) hooks.foot(g); });
+    // Con trỏ / vùng chọn / cuộn đổi: ghi lại phiên (hẹn giờ, không ghi mỗi lần gõ)
+    ed.onDidChangeCursorSelection(function(){ save(); });
+    ed.onDidScrollChange(function(e){ if (e.scrollTopChanged || e.scrollLeftChanged) save(); });
     ed.onDidBlurEditorText(function(){ if (S.settings.get('autoSave') === 'focus') autoSaveAll(); });
     return ed;
   }
@@ -908,16 +913,31 @@
   }
   //#endregion
 
-  //#region [Persist] Lưu bố cục + tab theo dự án
+  //#region [Persist] Lưu bố cục + tab + vị trí con trỏ/cuộn theo dự án
   var saveTimer = null;
+  /** <summary>View state của tab trong nhóm: tab đang hiện lấy trực tiếp từ editor, tab khác lấy bản đã nhớ.</summary> */
+  function viewOf(g, p){
+    if (g.active === p && g.editor && g.editor.getModel()) { try { return g.editor.saveViewState(); } catch(e){} }
+    return g.views[p] || undefined;
+  }
+  /** <summary>Ghi bố cục (hẹn 300 ms). Chỉ siêu dữ liệu: đường dẫn, con trỏ, cuộn, chỗ gập; không có nội dung tệp.</summary> */
   function save(){
     if (!layoutKey) return;
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function(){
-      function ser(n){ return n.g ? { tabs: n.g.tabs, active: n.g.active, preview: n.g.preview, cur: n.g === cur || undefined } : { dir: n.dir, sizes: n.sizes, kids: n.kids.map(ser) }; }
-      S.prefs.set(layoutKey, ser(root));
-    }, 200);
+    saveTimer = setTimeout(flush, 300);
   }
+  function flush(){
+    clearTimeout(saveTimer);
+    if (!layoutKey || !root) return;
+    function ser(n){
+      if (!n.g) return { dir: n.dir, sizes: n.sizes, kids: n.kids.map(ser) };
+      return { tabs: n.g.tabs.map(function(t){ return { p: t.p, pin: t.pin || undefined, v: viewOf(n.g, t.p) }; }), active: n.g.active, preview: n.g.preview, cur: n.g === cur || undefined };
+    }
+    S.prefs.set(layoutKey, ser(root));
+  }
+  // Đóng tab/tải lại trang: ghi ngay phần đang chờ để không mất vị trí cuộn cuối cùng
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', function(){ if (document.hidden) flush(); });
 
   /** <summary>Dựng lại bố cục đã lưu; bỏ tab của tệp không còn tồn tại.</summary> */
   function restore(data){
@@ -934,6 +954,7 @@
       if (!tabs.length) return null;
       var g = makeGroup();
       g.tabs = tabs.map(function(t){ return { p: t.p, pin: !!t.pin }; });
+      tabs.forEach(function(t){ if (t.v && typeof t.v === 'object') g.views[t.p] = t.v; }); // con trỏ, cuộn, chỗ gập lần trước
       g.preview = tabs.some(function(t){ return t.p === n.preview; }) ? n.preview : null;
       want.push([g, idx(g, n.active) >= 0 ? n.active : g.tabs[0].p, n.cur]);
       return { g: g };
@@ -959,7 +980,7 @@
     ws = w; layoutKey = null;
     groups.forEach(disposeEditor);
     groups = []; closed = []; maxed = null; cur = null;
-    var ok = w && id && restore(S.prefs.get('layout.' + id, null));
+    var ok = w && id && S.settings.get('restoreSession') && restore(S.prefs.get('layout.' + id, null));
     if (!ok) { cur = makeGroup(); root = { g: cur }; layout(); }
     focusGroup(cur, true);
     layoutKey = w && id ? 'layout.' + id : null;
@@ -977,7 +998,7 @@
       if (!v) return false;
       if (v !== 'discard') for (var p of dirty) if (!await saveFile(p)) return false;
     }
-    clearTimeout(saveTimer); layoutKey = null;
+    flush(); layoutKey = null;
     Object.keys(autoTimers).forEach(function(p){ clearTimeout(autoTimers[p]); });
     autoTimers = {}; state = {}; autoNotified = {};
     Object.keys(models).forEach(function(p){ models[p].model.dispose(); });

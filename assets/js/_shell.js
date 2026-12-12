@@ -4,6 +4,8 @@
  * tìm trong dự án, phím tắt. Nhóm editor, tab và Monaco nằm ở _editors.js (S.editors);
  * cài đặt font, cỡ chữ, zoom, minimap ở _settings.js (S.settings).
  * Explorer theo cấu trúc Mini World: Công cụ sáng tạo / Chỉnh sửa UI › UI / nhóm / script, có checkbox bật/tắt; phạm vi code ở _scopes.js.
+ * Phiên làm việc: thư mục đang mở rộng, mục đang chọn, view sidebar, ô tìm kiếm được lưu theo dự án (S.prefs 'session.&lt;id&gt;'),
+ * dự án đang mở lưu ở 'lastProject' để lần sau vào trang mở lại (index.js). Chỉ lưu đường dẫn/trạng thái, không lưu code.
  * Tham chiếu (_symbols.js), lỗi và cảnh báo (_diagnostics.js), panel Problems (_problems.js) nằm ở tệp riêng.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -17,6 +19,7 @@
   // Trạng thái của dự án đang mở
   var ws = null, selected = null, open = {}; // open: thư mục đang mở rộng trong cây
   var view = 'explorer';
+  var sessKey = null; // 'session.<id>' của dự án đang mở
 
   //#region [Editors] Nối S.editors với cây tệp và thanh trạng thái
   E.hooks.active = function(path){
@@ -209,7 +212,7 @@
       });
       node.files.sort(function(a, b){ return cmp(W.baseOf(a), W.baseOf(b)); }).forEach(function(p){ html += rowHtml(p, depth); });
     }
-    if (ws.single) { walk(tree, 0); treeEl.innerHTML = html; return; }
+    if (ws.single) { walk(tree, 0); treeEl.innerHTML = html; saveUi(); return; }
 
     [['creative', 'No groups yet. Add one with +.'], ['ui', 'No UI yet. Add one with +.']].forEach(function(s){
       var node = tree.dirs[s[0]];
@@ -226,6 +229,7 @@
       if (open[OTHER]) walk(rest, 1);
     }
     treeEl.innerHTML = html;
+    saveUi();
   }
 
   function cmp(a, b){ return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' }); }
@@ -512,14 +516,14 @@
     });
     findResults.innerHTML = html || '<p class="tr-empty">No results.</p>';
   }
-  findInput.addEventListener('input', function(){ clearTimeout(findTimer); findTimer = setTimeout(runFind, 150); });
+  findInput.addEventListener('input', function(){ clearTimeout(findTimer); findTimer = setTimeout(runFind, 150); saveUi(); });
   findResults.addEventListener('click', function(e){ var h = e.target.closest('.fr-hit'); if (h) E.open(h.dataset.p, { line: +h.dataset.l }); });
   //#endregion
 
   //#region [Views] Explorer / Search, sidebar
   /** <summary>Chuyển view của sidebar. Bấm lại view đang mở thì ẩn sidebar (trừ khi force).</summary> */
   function setView(v, force){
-    if (!force && view === v && !sidebar.classList.contains('closed')) { sidebar.classList.add('closed'); markView(null); return; }
+    if (!force && view === v && !sidebar.classList.contains('closed')) { sidebar.classList.add('closed'); markView(null); saveUi(); return; }
     view = v;
     sidebar.classList.remove('closed');
     $('sbTitle').textContent = v === 'search' ? 'Search' : 'Explorer';
@@ -528,9 +532,10 @@
     document.querySelector('.sb-acts').hidden = v === 'search';
     markView(v);
     if (v === 'search') { findInput.focus(); findInput.select(); runFind(); }
+    saveUi();
   }
   function markView(v){ document.querySelectorAll('.ac-item[data-view]').forEach(function(b){ b.classList.toggle('on', b.dataset.view === v); }); }
-  function toggleSidebar(){ var c = sidebar.classList.toggle('closed'); markView(c ? null : view); }
+  function toggleSidebar(){ var c = sidebar.classList.toggle('closed'); markView(c ? null : view); saveUi(); }
 
   // Kéo thanh resizer để đổi độ rộng sidebar
   (function(){
@@ -700,10 +705,42 @@
   addEventListener('beforeunload', function(e){ if (ws && E.anyDirty()) { e.preventDefault(); e.returnValue = ''; } });
   //#endregion
 
+  //#region [Session] Lưu / mở lại trạng thái Explorer, sidebar, tìm kiếm của từng dự án
+  var uiTimer = null;
+  /** <summary>Ghi trạng thái giao diện của dự án đang mở (hẹn 300 ms).</summary> */
+  function saveUi(){
+    if (!sessKey) return;
+    clearTimeout(uiTimer);
+    uiTimer = setTimeout(flushUi, 300);
+  }
+  function flushUi(){
+    clearTimeout(uiTimer);
+    if (!sessKey || !ws) return;
+    S.prefs.set(sessKey, { open: Object.keys(open), sel: selected, view: view, closed: sidebar.classList.contains('closed') || undefined,
+      find: findInput.value || undefined, scroll: treeEl.scrollTop || undefined });
+  }
+  treeEl.addEventListener('scroll', saveUi, { passive: true });
+  addEventListener('pagehide', flushUi);
+
+  /** <summary>Áp trạng thái đã lưu (bỏ thư mục/tệp không còn). Trả true nếu có dữ liệu để áp.</summary> */
+  function restoreUi(d){
+    if (!d || typeof d !== 'object' || !ws) return false;
+    if (Array.isArray(d.open)) { open = {}; d.open.forEach(function(p){ if (typeof p === 'string' && isDir(p)) open[p] = 1; }); }
+    if (typeof d.sel === 'string' && (d.sel in ws.files || isDir(d.sel))) selected = d.sel;
+    findInput.value = typeof d.find === 'string' ? d.find : '';
+    setView(d.view === 'search' ? 'search' : 'explorer', true);
+    if (d.closed) { sidebar.classList.add('closed'); markView(null); }
+    renderTree();
+    if (d.scroll) requestAnimationFrame(function(){ treeEl.scrollTop = d.scroll; });
+    return true;
+  }
+  //#endregion
+
   //#region [Open/Close]
   /** <summary>Hỏi lưu các tệp chưa lưu trước khi rời dự án. Trả true nếu được phép rời.</summary> */
   async function leave(){
     if (!await E.leave()) return false;
+    flushUi(); sessKey = null;
     selected = null; open = {};
     E.attach(null, null);
     return true;
@@ -719,6 +756,7 @@
   async function home(){
     if (!await leave()) return;
     ws = null;
+    S.prefs.set('lastProject', null); // người dùng tự về Get started: lần sau không tự mở lại dự án
     history.replaceState(null, '', location.pathname);
     setScreen('start');
     document.title = 'Everlyn Studio – Mini World Lua IDE';
@@ -752,12 +790,18 @@
     saveStatus();
     history.replaceState(null, '', rec ? '#p=' + encodeURIComponent(rec.id) : location.pathname);
 
-    // Mục gốc, UI và nhóm mở sẵn cho dễ nhìn
+    S.recent.hideResume();
+    S.prefs.set('lastProject', rec ? rec.id : null); // lần sau vào trang: mở lại dự án này (index.js)
+
+    // Mục gốc, UI và nhóm mở sẵn cho dễ nhìn; có phiên lưu trước thì mở lại đúng như lúc rời đi
     S.scopes.attach(ws);
     if (ws) openDefaults();
     scopeStatus(null);
-    setView('explorer', true);
-    renderTree();
+    findInput.value = ''; findResults.innerHTML = '';
+    var past = rec && ws && S.settings.get('restoreSession') ? S.prefs.get('session.' + rec.id, null) : null;
+    if (!restoreUi(past)) { setView('explorer', true); renderTree(); }
+    sessKey = rec && ws ? 'session.' + rec.id : null;
+    flushUi();
     E.attach(ws, rec && rec.id); // mở lại nhóm + tab lần trước của dự án
     if (first && ws && first in ws.files) E.open(first);
     else E.load().catch(function(){}); // nạp sẵn để lần mở tệp đầu tiên nhanh hơn
