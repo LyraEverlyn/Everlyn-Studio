@@ -248,7 +248,7 @@
       if (tab === 'font') return '<h4 class="fs-h"><i class="fa-solid fa-font"></i> Font</h4><div class="th-grid fs-grid">' + cards + '</div>' +
         '<h4 class="fs-h"><i class="fa-solid fa-text-height"></i> Default size</h4><div class="fs-steps">' + sizes + '</div>' +
         '<p class="fs-zoom">Ctrl + mouse wheel, Ctrl+= and Ctrl+- zoom by one step. Ctrl+0 goes back to the default.' +
-          (z ? ' <b>Now zoomed to ' + fontSize() + 'px.</b> <button class="btn" data-zoom-reset>Reset zoom</button>' : '') + '</p>';
+          (z ? ' <b>Now zoomed to ' + fontSize() + 'px.</b> <button class="link-btn" data-zoom-reset><i class="fa-solid fa-rotate-left"></i> Reset zoom</button>' : '') + '</p>';
       if (tab === 'editor') return '<h4 class="fs-h"><i class="fa-solid fa-sliders"></i> View</h4><div class="fs-toggles">' +
           toggle('minimap', 'Minimap', 'A small map of the file on the right side', get('minimap')) +
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
