@@ -593,6 +593,7 @@
       { label: 'Interface theme…', icon: 'fa-solid fa-display', run: function(){ S.actions.appearance('ui'); } },
       { label: 'Code background…', icon: 'fa-solid fa-fill-drip', run: function(){ S.actions.appearance('bg'); } },
       { label: 'Code colors…', icon: 'fa-solid fa-code', run: function(){ S.actions.appearance('code'); } },
+      { label: 'Syntax colors…', icon: 'fa-solid fa-palette', run: function(){ S.actions.appearance('syntax'); } },
       '-',
       { label: 'Split editor right', icon: 'fa-solid fa-table-columns', kbd: 'Ctrl+\\', run: function(){ E.split('right'); } },
       { label: 'Split editor down', icon: 'fa-solid fa-table-columns fa-rotate-90', run: function(){ E.split('down'); } },

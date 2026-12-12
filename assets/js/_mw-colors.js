@@ -6,14 +6,18 @@
  * - mwConst:  nhóm hằng số, giá trị trong nhóm (PLAYERATTR.MAX_HP) và hằng toàn cục.
  * - mwEvent:  chuỗi tên sự kiện trong registerEvent("Game.AnyPlayer.EnterGame", ...).
  * Chỉ tô tên toàn cục thật sự của API: biến local trùng tên, hoặc tên do script tự khai báo, giữ màu thường.
+ * Cùng provider còn tô tên trong code Lua thường (collectLua): biến local, tham số, self, tên hàm khai báo / gọi,
+ * toàn cục tự tạo, field, thư viện Lua. Tắt được bằng cài đặt 'nameColors'; màu chỉnh ở Themes › Syntax colors (_syntax.js).
  * Màu lấy từ các biến --ed-mw-* của bộ màu code (themes/code/*.css), _editors.js đưa vào theme Monaco.
  * </summary>
  */
 (function(S){
   'use strict';
 
-  var TYPES = ['mwModule', 'mwMethod', 'mwConst', 'mwEvent'];
-  var IX = { mwModule: 0, mwMethod: 1, mwConst: 2, mwEvent: 3 };
+  // 4 loại đầu: API Mini World. Các loại lua*: tên trong code Lua thường (màu chỉnh ở Themes › Syntax colors, _syntax.js)
+  var TYPES = ['mwModule', 'mwMethod', 'mwConst', 'mwEvent', 'luaLocal', 'luaParam', 'luaSelf', 'luaFnDecl', 'luaFnCall', 'luaGlobal', 'luaField', 'luaLib', 'luaLibFn'];
+  var IX = {};
+  TYPES.forEach(function(t, i){ IX[t] = i; });
   var NAME_FNS = { registerEvent: 1, unregEvent: 1, triggerEvent: 1, dispatchEvent: 1 };
   var SRC = 'Mini World';
   var emitter = null;
@@ -53,7 +57,52 @@
       if (!NAME_FNS[fn] || !a || a.op !== 'str' || !ev[a.v]) return;
       out.push([a.at, a.v.length + 2, IX.mwEvent]);
     });
-    return out.sort(function(a, b){ return a[0] - b[0]; });
+    if (!S.settings || S.settings.get('nameColors') !== false) collectLua(an, env, out);
+    return out.sort(function(a, b){ return a[0] - b[0] || b[1] - a[1]; });
+  }
+
+  /**
+   * <summary>Tên trong code Lua thường: biến local, tham số, self, tên hàm (khai báo / gọi), toàn cục tự tạo, field, thư viện Lua.
+   * Chỗ nào API Mini World đã tô thì bỏ qua.</summary>
+   */
+  function collectLua(an, env, out){
+    var taken = {}, called = {}, fnDecl = {};
+    out.forEach(function(x){ taken[x[0]] = 1; });
+    function add(at, len, t){ if (at == null || taken[at]) return; taken[at] = 1; out.push([at, len, IX[t]]); }
+    // Vị trí tên đang được gọi: f(), a.f(), a:f()
+    an.calls.forEach(function(c){
+      if (c.method) return; // a:f() → fieldRefs (method)
+      var f = c.fn;
+      if (f && (f.op === 'name' || f.op === 'index')) called[f.at] = 1;
+    });
+    // Hàm toàn cục khai báo trong tệp: function foo() / foo = function() ...
+    Object.keys(an.globals || {}).forEach(function(nm){
+      an.globals[nm].forEach(function(g){ if (g.kind === 'function' || (g.node && g.node.op === 'func')) fnDecl[g.at] = 1; });
+    });
+    var isFn = function(sym){ return sym.kind === 'localfn' || (sym.init && sym.init.op === 'func') || sym.assigns.some(function(v){ return v && v.op === 'func'; }); };
+    var KIND = { local: 'luaLocal', 'for': 'luaLocal', param: 'luaParam', self: 'luaSelf', localfn: 'luaLocal' };
+    an.syms.forEach(function(sym){
+      var t = KIND[sym.kind] || 'luaLocal', fn = isFn(sym), n = sym.name.length;
+      if (!sym.implicit) add(sym.at, n, fn ? 'luaFnDecl' : t);
+      sym.refs.forEach(function(at){ add(at, n, (called[at] || fn) && t !== 'luaSelf' ? 'luaFnCall' : t); });
+      (sym.sets || []).forEach(function(at){ add(at, n, t); });
+    });
+    an.globalRefs.forEach(function(g){
+      var e = env && !env.defs[g.name] ? env.ext[g.name] : null, n = g.name.length;
+      if (e && e.source === 'Lua') add(g.at, n, e.kind === 'lib' ? 'luaLib' : e.kind === 'function' || (e.type && e.type.k === 'function') ? 'luaLibFn' : 'luaLib');
+      else if (e) return; // nguồn khác (vd API Mini World): đã tô ở trên hoặc để màu thường
+      else {
+        var gfn = env && (env.defs[g.name] || []).some(function(d){ return d.kind === 'function' || (d.node && d.node.op === 'func'); });
+        add(g.at, n, fnDecl[g.at] ? 'luaFnDecl' : called[g.at] || gfn ? 'luaFnCall' : 'luaGlobal');
+      }
+    });
+    an.fieldRefs.forEach(function(f){
+      var n = f.key.length, o = f.obj;
+      if (f.fnDecl) return add(f.at, n, 'luaFnDecl');
+      var lib = o && o.op === 'name' && !o.sym && env && !env.defs[o.name] && env.ext[o.name] && env.ext[o.name].source === 'Lua';
+      if (f.method || called[f.at]) add(f.at, n, lib ? 'luaLibFn' : 'luaFnCall');
+      else add(f.at, n, 'luaField');
+    });
   }
   //#endregion
 

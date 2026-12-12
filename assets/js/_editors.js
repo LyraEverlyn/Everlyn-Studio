@@ -42,22 +42,12 @@
   /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
   function defineTheme(){
     var h = function(n){ return cssVar(n).replace('#', ''); };
-    var h2 = function(n, alt){ return h(cssVar(n) ? n : alt); }; // bộ màu cũ chưa có biến mới thì dùng màu gần nhất
     monaco.editor.defineTheme('studio', {
       base: cssVar('--ed-base') === 'light' ? 'vs' : 'vs-dark', inherit: true,
       rules: [
-        { token: 'comment', foreground: h('--ed-comment'), fontStyle: 'italic' },
-        { token: 'keyword', foreground: h('--ed-keyword') },
-        { token: 'string', foreground: h('--ed-string') },
-        { token: 'number', foreground: h('--ed-number') },
-        { token: 'delimiter', foreground: h('--ed-op') },
-        { token: 'identifier', foreground: h('--ed-fg') },
-        // API Mini World (semantic tokens từ _mw-colors.js)
-        { token: 'mwModule', foreground: h2('--ed-mw-module', '--ed-func') },
-        { token: 'mwMethod', foreground: h2('--ed-mw-method', '--ed-func') },
-        { token: 'mwConst', foreground: h2('--ed-mw-const', '--ed-number') },
-        { token: 'mwEvent', foreground: h2('--ed-mw-event', '--ed-string') }
-      ],
+        // Màu từng loại chữ: theo bộ Code colors, cộng phần người dùng tự chỉnh (_syntax.js)
+        { token: '', foreground: h('--ed-fg') }
+      ].concat(S.syntax ? S.syntax.rules() : []),
       colors: {
         'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
         'editor.lineHighlightBackground': cssVar('--ed-line'), 'editor.selectionBackground': cssVar('--ed-sel'),
@@ -92,7 +82,7 @@
     monacoP = new Promise(function(res, rej){
       if (!window.require || !require.config) { rej(new Error('Monaco loader is not available (offline?)')); return; }
       require.config({ paths: { vs: MONACO } });
-      require(['vs/editor/editor.main'], function(){ defineTheme(); if (S.scopes) S.scopes.install(); res(); }, function(e){ monacoP = null; rej(e); });
+      require(['vs/editor/editor.main'], function(){ if (S.syntax) S.syntax.install(); defineTheme(); if (S.scopes) S.scopes.install(); res(); }, function(e){ monacoP = null; rej(e); });
     });
     return monacoP;
   }
@@ -102,7 +92,7 @@
     if (g.editor) return g.editor;
     var o = S.settings.monaco();
     o.theme = 'studio'; o.automaticLayout = true; o.tabSize = 4; o.insertSpaces = true; o.model = null;
-    o.renderWhitespace = 'selection'; o.smoothScrolling = true; o.cursorBlinking = 'smooth'; o.bracketPairColorization = { enabled: true };
+    o.renderWhitespace = 'selection'; o.smoothScrolling = true; o.cursorBlinking = 'smooth';
     o.mouseWheelZoom = false; // zoom do S.settings xử lý (theo nấc, lưu lại, áp cho mọi nhóm)
     // Tắt gợi ý theo chữ của Monaco (lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác).
     // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
@@ -149,13 +139,19 @@
     groups.forEach(function(g){ if (g.editor) { g.editor.updateOptions(o); roomySuggest(g.editor); } });
     if (window.monaco && (k === 'font' || k === 'customFont')) setTimeout(function(){ monaco.editor.remeasureFonts(); }, 60);
     hooks.zoom && hooks.zoom();
+    if (k === 'nameColors' && S.mwColors) S.mwColors.refresh();
+    if (k === 'bracketPairs' && window.monaco) monaco.editor.getModels().forEach(brackets);
   });
+
+  /** <summary>Tô màu ngoặc theo cặp: Monaco giữ cờ này ở từng model, đổi tùy chọn editor thôi chưa đủ.</summary> */
+  function brackets(m){ m.updateOptions({ bracketColorizationOptions: { enabled: S.settings.get('bracketPairs') !== false, independentColorPoolPerBracketType: false } }); }
 
   /** <summary>Lấy (hoặc tạo) model Monaco cho một tệp.</summary> */
   function modelOf(path){
     if (models[path]) return models[path];
     var lang = /\.lua$/i.test(path) ? 'lua' : /\.(json|mwproj)$/i.test(path) ? 'json' : /\.md$/i.test(path) ? 'markdown' : 'plaintext';
     var m = monaco.editor.createModel(ws.files[path] || '', lang, monaco.Uri.from({ scheme: 'file', path: '/' + path }));
+    brackets(m);
     var e = models[path] = { model: m, saved: m.getAlternativeVersionId() };
     m.onDidChangeContent(function(){
       // Sửa nội dung thì tab xem trước thành tab thường

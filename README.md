@@ -16,6 +16,7 @@ assets/css/themes/background/<ten>.css  Nền vùng code (void, aurora, meadow, 
 assets/css/themes/code/<ten>.css    Màu chữ code (jade, neon, garden, violet, ink)
 assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / Background / Code colors
 assets/css/components/_settings.css Hộp Editor settings: thẻ font, nấc cỡ chữ, công tắc minimap / wrap / ligature
+assets/css/components/_syntax.css   Tab Syntax colors trong hộp Themes: ô màu, đậm / nghiêng / gạch chân, xem trước
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast, logo
 assets/img/protected/logo.bin       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo)
 assets/data/API Pack/               Dữ liệu API Mini World đã mã hóa, mỗi mảnh một .bin (vi/, en/) + pack.json; khóa ghép từ phần của Worker (DATA_KEY là secret, không có trong repo) và phần trong pack.json
@@ -39,7 +40,8 @@ assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmeta
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
 assets/js/_mw-api.js                Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ mảnh API Pack
 assets/js/_mw-events.js             API sự kiện Mini World (mảnh vi/en của API Pack, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; nút Event trên thanh dưới editor hoặc Ctrl+Alt+E (đổi được trong Editor settings) chèn khung đăng ký sự kiện
-assets/js/_mw-colors.js             Màu riêng cho API Mini World (module, hàm, hằng số, tên sự kiện), màu theo biến --ed-mw-* của bộ màu code
+assets/js/_mw-colors.js             Màu theo ý nghĩa (semantic tokens): API Mini World (module, hàm, hằng số, tên sự kiện) và tên trong code Lua (biến local, tham số, self, hàm khai báo / gọi, toàn cục, field, thư viện Lua)
+assets/js/_syntax.js                Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
 assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
 assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
 assets/js/_problems.js              Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
@@ -48,6 +50,8 @@ assets/js/_shell.js                 Explorer theo cấu trúc Mini World (checkb
 assets/css/module-components/shell/_problems.css  Panel Problems, nút đếm lỗi, mục Problems trong Editor settings
 assets/js/index.js                  Khởi động (nạp cuối)
 ```
+
+File màu cú pháp (Themes › Syntax colors › Export .json) là JSON: `{ "format": "everlyn-studio-syntax", "version": 1, "name", "tokens": { "bool": { "color": "#FF3366", "bold": true, "italic": false, "underline": false } } }`. Loại nào không có trong `tokens` thì theo bộ Code colors đang dùng.
 
 Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "version": 1, "name", "files": { "path": "nội dung" }, "dirs": [], "mw": { "disabled": [] } }`.
 
