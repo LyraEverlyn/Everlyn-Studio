@@ -112,6 +112,7 @@
     });
 
     files.forEach(function(f){
+      (f.an.tables || []).forEach(function(t){ nodePath.set(t, f.path); }); // trường của bảng biết mình nằm ở tệp nào
       Object.keys(f.an.globals).forEach(function(nm){
         f.an.globals[nm].forEach(function(d){
           (defs[nm] = defs[nm] || []).push({ path: f.path, node: d.node, at: d.at, kind: d.kind, doc: d.doc, name: nm });

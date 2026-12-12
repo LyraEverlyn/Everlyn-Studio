@@ -1,0 +1,473 @@
+/**
+ * <summary>
+ * [Diagnostics] Lỗi và cảnh báo cho code Lua, luôn trong đúng phạm vi Mini World (Creative Tools / từng UI, bỏ script đang tắt):
+ * - Lỗi cú pháp (thiếu end, chuỗi chưa đóng, code sau return/break của Lua 5.1, break ngoài vòng lặp...).
+ * - Biến cục bộ, hàm cục bộ, tham số / biến vòng lặp không dùng; biến cục bộ che biến khác (shadowing).
+ * - Tên toàn cục chưa khai báo trong phạm vi (tên API Mini World luôn được biết; thêm tên bỏ qua trong cài đặt).
+ * - Code không bao giờ chạy (sau return, break, error(), vòng lặp vô tận); khóa trùng trong { }.
+ * - Sai số lượng tham số khi gọi hàm đã biết; gọi giá trị không phải hàm; trường không có trong thư viện Lua (math.flor, s:lenght()).
+ * Mỗi luật chỉnh được mức độ (Off / Hint / Info / Warning / Error) trong Editor settings › Problems.
+ * Tắt tại chỗ bằng chú thích (giống Lua Language Server): ---@diagnostic disable-next-line: unused-local
+ *   (disable-line, disable / enable cho phần còn lại của tệp; không ghi luật = mọi luật).
+ * Kết quả: marker của Monaco (gạch dưới, thanh dưới editor, F8) + danh sách cả dự án cho panel Problems (_problems.js).
+ * Thông điệp theo ngôn ngữ tài liệu (English / Tiếng Việt) trong Editor settings › Code suggestions.
+ * © Lyra Everlyn. Code theo giấy phép MIT.
+ * </summary>
+ */
+(function(S){
+  'use strict';
+  var P = S.luaParse, IS = S.intellisense;
+  var OWNER = 'everlyn', SOURCE = 'Everlyn Studio';
+
+  //#region [Rules]
+  /** <summary>Các luật: id (dùng trong chú thích ---@diagnostic), mức mặc định, tên + mô tả (giao diện tiếng Anh).</summary> */
+  var RULES = [
+    { id: 'syntax', def: 'error', name: 'Syntax errors', note: 'Missing end, unfinished strings, code after return or break' },
+    { id: 'undefined-global', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
+    { id: 'unused-local', def: 'warning', name: 'Unused local variables', note: 'Locals that are never read' },
+    { id: 'unused-function', def: 'warning', name: 'Unused local functions', note: 'Local functions that are never called' },
+    { id: 'unused-param', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place)' },
+    { id: 'shadowing', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
+    { id: 'unreachable', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
+    { id: 'arg-count', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
+    { id: 'undefined-field', def: 'warning', name: 'Unknown library fields', note: 'Like math.flor or s:lenght() on Lua libraries and strings' },
+    { id: 'not-callable', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
+    { id: 'duplicate-key', def: 'warning', name: 'Duplicate table keys', note: 'The same key twice in one { } (only the last value is kept)' }
+  ];
+  var RULE = {}; RULES.forEach(function(r){ RULE[r.id] = r; });
+  var SEVS = ['off', 'hint', 'info', 'warning', 'error'];
+  var SEV_NAME = { off: 'Off', hint: 'Hint', info: 'Info', warning: 'Warning', error: 'Error' };
+
+  /** <summary>Mức đang dùng của một luật.</summary> */
+  function sevOf(id){ var c = S.prefs.get('diagRules', {}) || {}; return SEVS.indexOf(c[id]) >= 0 ? c[id] : RULE[id].def; }
+
+  /** <summary>Tên toàn cục người dùng cho bỏ qua (cách nhau bởi dấu phẩy / khoảng trắng).</summary> */
+  function ignored(){
+    var o = Object.create(null);
+    String(S.prefs.get('diagIgnore', '') || '').split(/[\s,;]+/).forEach(function(n){ if (n) o[n] = 1; });
+    return o;
+  }
+
+  // Tên toàn cục của Mini World (module API, enum, hàm riêng của sandbox): luôn coi là đã khai báo,
+  // để code dùng API không bị báo "chưa khai báo" khi gợi ý API Mini World chưa được thêm.
+  var MW = Object.create(null);
+  ('Actor Area Backpack Block Buff Chat CloudSever Creature CreatureGroup Customui Debug DisPlayBoard Dynamic Game GameEventQue GameRule ' +
+   'Graphics Item ListenParam MapMark MiniCode MiniTimer ObjectLib Player PlayerGroup Spawnport Task Team UI Valuegroup VarLib2 World ' +
+   'WorldContainer ScriptSupportEvent WorldType TerrainType CameraEditState GAMEMAKER_RULE MAPMARK_TYPE EQUIP_SLOT_TYPE MODATTRIB_TYPE ' +
+   'TEAM_RESULTS GSOUND_TYPE ACTORBODY_EFFECT GameActorType OBJ_TYPE GameActorTypeToObjType BACKPACK_TYPE FACE_DIRECTION CREATUREATTR ' +
+   'CREATUREMOTION PLAYERATTR PLAYERMOTION TEAMATTR HURTTYPE BLOCKID BLOCKATTR BLOCKSTATUS WEATHERSTATUS WEATHERGROUP VIEWPORTTYPE ' +
+   'RESLIBTYPE KEYSTYPE VARTYPE WOKESTAGE GRAPHICS FURNACEID STORAGEID SORT MOVETYPE QQMUSICOP VIEDOPLAYMODE EVENTDATE AreaSimilarity ' +
+   'ITEMATTR DROPMODE ANIMMODE LinearTransformation SKYBOXMAP SKYBOXCOLOR SKYBOXATTR SKYBOXPARTICLE SKYBOXFILTER SKYBOXFILTERSWITCH ' +
+   'SKYBOXSWITCH CameraModel CameraRotate ABSOLUTECAMPTYPE RELATIVECAMPTYPE BTREE_RANGE_TYPE PlayerRelations BLOCKATTR_ENABLE ' +
+   'CREATUREATTR_ENABLE ErrorCode PLAYERATTR_ITEM JSON LoadLuaScript printtag warn CurEventParam Trigger threadpool').split(' ').forEach(function(n){ MW[n] = 1; });
+
+  // Hàm Lua bị chặn trong sandbox của Mini World
+  var BLOCKED = { require: 1, dofile: 1, loadfile: 1, loadstring: 2, load: 2, module: 1, io: 1, package: 1, setfenv: 1, getfenv: 1, collectgarbage: 1, newproxy: 1 };
+  //#endregion
+
+  //#region [Messages] Thông điệp [en, vi]; {0}, {1}... được thay bằng tham số
+  var M = {
+    expected: ["'{0}' expected", "Thiếu '{0}'"],
+    closeEnd: ["Missing '{0}' to close this '{1}'", "Thiếu '{0}' để đóng '{1}' này"],
+    expectedClose: ["'{0}' expected (to close '{1}')", "Thiếu '{0}' (để đóng '{1}')"],
+    nameExpected: ['A name is expected here', 'Cần một tên ở đây'],
+    unexpected: ["Unexpected '{0}'", "'{0}' không đúng chỗ"],
+    unexpectedEof: ['Unexpected end of file', 'Tệp kết thúc giữa chừng'],
+    nearSyntax: ["Syntax error near {0}: a value cannot stand alone here (missing a call or an assignment?)", "Lỗi cú pháp gần {0}: giá trị không thể đứng một mình (thiếu lời gọi hàm hoặc phép gán?)"],
+    unfinishedString: ['Unfinished string: the closing quote is missing', 'Chuỗi chưa đóng: thiếu dấu nháy đóng'],
+    unfinishedLong: ['Unfinished long {0}: the closing ]] is missing', '{0} dài chưa đóng: thiếu ]]'],
+    lastStatement: ["Code after '{0}' is not allowed: '{0}' must be the last statement of its block (Lua 5.1)", "Không được viết code sau '{0}': '{0}' phải là lệnh cuối của khối (Lua 5.1)"],
+    breakOutside: ["'break' is not inside a loop", "'break' nằm ngoài vòng lặp"],
+    unusedLocal: ["Unused local '{0}'", "Biến cục bộ '{0}' không được dùng"],
+    assignedNotRead: ["'{0}' is assigned but its value is never read", "'{0}' được gán nhưng giá trị không bao giờ được đọc"],
+    unusedFunction: ["Local function '{0}' is never called", "Hàm cục bộ '{0}' không được gọi ở đâu"],
+    unusedParam: ["Unused parameter '{0}'", "Tham số '{0}' không được dùng"],
+    unusedLoop: ["Unused loop variable '{0}'", "Biến vòng lặp '{0}' không được dùng"],
+    shadowOuter: ["'{0}' hides the local '{0}' declared on line {1}", "'{0}' che biến cục bộ '{0}' khai báo ở dòng {1}"],
+    redefined: ["'{0}' is declared again; the '{0}' from line {1} can no longer be used after this", "'{0}' được khai báo lại; '{0}' ở dòng {1} không dùng được nữa từ đây"],
+    undefinedGlobal: ["Undefined global '{0}'", "Biến toàn cục '{0}' chưa được khai báo"],
+    otherScope: ["{0}. It is defined in {1}, which this code cannot see", "{0}. Nó được khai báo ở {1}, nơi code này không thấy được"],
+    disabledOnly: ["{0}. It is only defined in a disabled script ({1})", "{0}. Nó chỉ được khai báo trong script đang tắt ({1})"],
+    blocked: ["'{0}' is not available in Mini World's Lua sandbox", "'{0}' không dùng được trong sandbox Lua của Mini World"],
+    blockedLoad: ["'{0}' is not available in Mini World's Lua sandbox; use LoadLuaScript instead", "'{0}' không dùng được trong sandbox Lua của Mini World; hãy dùng LoadLuaScript"],
+    unreachable: ['Unreachable code: it comes after return, break, error() or an endless loop', 'Code không bao giờ chạy: nằm sau return, break, error() hoặc vòng lặp vô tận'],
+    tooMany: ["Too many arguments: '{0}' takes at most {1}, got {2}", "Thừa tham số: '{0}' nhận tối đa {1}, đang truyền {2}"],
+    noArgs: ["Too many arguments: '{0}' takes none, got {1}", "Thừa tham số: '{0}' không nhận tham số nào, đang truyền {1}"],
+    tooFew: ["Missing argument '{3}': '{0}' needs at least {1}, got {2}", "Thiếu tham số '{3}': '{0}' cần ít nhất {1}, đang truyền {2}"],
+    notCallable: ["This is a {0}, not a function: calling it fails at runtime", "Đây là {0}, không phải hàm: gọi sẽ lỗi khi chạy"],
+    noField: ["'{1}' has no field '{0}'", "'{1}' không có trường '{0}'"],
+    dupKey: ["Key '{0}' is already set on line {1} of this table; only the last value is kept", "Khóa '{0}' đã có ở dòng {1} của bảng này; chỉ giá trị cuối được giữ"]
+  };
+  var TYPE_VI = { number: 'một số', string: 'một chuỗi', boolean: 'một giá trị boolean' };
+  var TYPE_EN = { number: 'number', string: 'string', boolean: 'boolean' };
+
+  function vi(){ return S.settings.get('docsLang') === 'vi'; }
+  /** <summary>Thông điệp theo ngôn ngữ đang chọn, thay {0}, {1}...</summary> */
+  function msg(k){
+    var a = arguments, s = M[k][vi() ? 1 : 0];
+    return s.replace(/\{(\d)\}/g, function(_, i){ return a[+i + 1]; });
+  }
+
+  /** <summary>Dịch lỗi cú pháp của parser (tiếng Anh ngắn) sang thông điệp đầy đủ.</summary> */
+  function syntaxMsg(e){
+    var m = e.msg, x;
+    if (e.open) return msg('closeEnd', 'end', e.open);
+    if (e.last) return msg('lastStatement', e.last);
+    if ((x = /^'(.+)' expected to close '(\w+)'$/.exec(m))) return msg('expectedClose', x[1], x[2]);
+    if ((x = /^'(.+)' expected$/.exec(m))) return msg('expected', x[1]);
+    if (m === 'name expected') return msg('nameExpected');
+    if (m === 'unexpected end of file') return msg('unexpectedEof');
+    if ((x = /^unexpected '(.*)'$/.exec(m))) return msg('unexpected', x[1]);
+    if ((x = /^syntax error near (.+)$/.exec(m))) return msg('nearSyntax', x[1]);
+    if (m === 'unfinished string') return msg('unfinishedString');
+    if ((x = /^unfinished long (\w+)$/.exec(m))) return msg('unfinishedLong', vi() ? (x[1] === 'string' ? 'Chuỗi' : 'Chú thích') : x[1]);
+    if (m === "'break' outside a loop") return msg('breakOutside');
+    return m;
+  }
+  //#endregion
+
+  //#region [Helpers]
+  /** <summary>Vị trí đầu các dòng của văn bản (nhớ trên kết quả phân tích).</summary> */
+  function lines(an){
+    if (an._lines) return an._lines;
+    var src = an.src, l = [0];
+    for (var i = src.indexOf('\n'); i >= 0; i = src.indexOf('\n', i + 1)) l.push(i + 1);
+    return (an._lines = l);
+  }
+  /** <summary>Offset → { line, col } (đếm từ 1).</summary> */
+  function pos(an, at){
+    var l = lines(an), lo = 0, hi = l.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (l[mid] <= at) lo = mid; else hi = mid - 1; }
+    return { line: lo + 1, col: at - l[lo] + 1 };
+  }
+  function lineOf(an, at){ return pos(an, at).line; }
+  function set(list){ var o = Object.create(null); (list || []).forEach(function(x){ o[x] = 1; }); return o; }
+
+  /** <summary>Mọi tệp .lua của dự án.</summary> */
+  function luaFiles(ws){ return Object.keys(ws.files).filter(function(p){ return /\.lua$/i.test(p); }).sort(); }
+
+  // Bảng tên toàn cục của mọi tệp trong dự án (để nói "được khai báo ở UI khác / script đang tắt")
+  var gIndex = null;
+  function projectGlobals(){
+    var ws = S.scopes.workspace();
+    if (!ws) return {};
+    var files = luaFiles(ws), ans = files.map(function(p){ return IS.analysis(p); });
+    if (gIndex && gIndex.ans.length === ans.length && gIndex.ans.every(function(a, i){ return a === ans[i] && gIndex.files[i] === files[i]; })) return gIndex.map;
+    var map = Object.create(null);
+    files.forEach(function(p, i){ Object.keys(ans[i].globals).forEach(function(n){ (map[n] = map[n] || []).push(p); }); });
+    gIndex = { files: files, ans: ans, map: map };
+    return map;
+  }
+  //#endregion
+
+  //#region [Check] Chẩn đoán một tệp
+  var cache = {}; // path → { an, env, key, list }
+
+  /**
+   * <summary>Lỗi và cảnh báo của một tệp (đã áp mức độ của từng luật và chú thích tắt luật).</summary>
+   * <returns>[{ path, rule, sev, msg, s, e, line, col, endLine, endCol, unnecessary }] sắp theo vị trí</returns>
+   */
+  function check(path){
+    var an = IS.analysis(path), env = IS.envFor(path), key = cfgKey();
+    var c = cache[path];
+    if (c && c.an === an && c.env === env && c.key === key && c.peers === peersKey(path)) return c.list;
+    var raw = [];
+    function add(rule, s, len, text, unnecessary){
+      raw.push({ rule: rule, s: s, e: Math.max(s + (len || 0), s), msg: text, unnecessary: !!unnecessary });
+    }
+    try { collect(path, an, env, add); } catch (e) { console.warn('[diagnostics]', path, e); }
+    var list = finish(path, an, raw);
+    cache[path] = { an: an, env: env, key: key, list: list, peers: peersKey(path) };
+    return list;
+  }
+  function peersKey(path){ return S.scopes.peers(path).join('\n'); }
+  function cfgKey(){ return (vi() ? 'vi' : 'en') + JSON.stringify(S.prefs.get('diagRules', {})) + '|' + S.prefs.get('diagIgnore', ''); }
+
+  /** <summary>Chạy mọi luật trên một tệp.</summary> */
+  function collect(path, an, env, add){
+    var src = an.src, toks = an.tokens;
+
+    //#region Syntax
+    an.errors.forEach(function(e){
+      var s = Math.min(e.at, src.length), len = e.len;
+      if (len == null) { var k = P.tokenIndex(an, s), t = toks[k]; len = t && t.s === s && t.t !== 'eof' ? t.e - t.s : 0; }
+      if (s >= src.length) { s = Math.max(0, src.length - 1); len = src.length ? 1 : 0; }
+      add('syntax', s, len, syntaxMsg(e));
+    });
+    //#endregion
+
+    //#region Unused + shadowing
+    function reads(s){
+      var w = set(s.sets), fn = s.kind === 'localfn' ? s.init : (s.init && s.init.op === 'func' ? s.init : null);
+      return s.refs.filter(function(a){ return !w[a] && !(fn && a > fn.at && a < fn.end); }); // gọi đệ quy trong chính thân hàm không tính
+    }
+    an.syms.forEach(function(s){
+      if (s.implicit || s.name === '_') return;
+      // Shadowing: cùng tên với biến cục bộ khác đang thấy được ở chỗ khai báo
+      var prev = null, same = false, sc = s.scope, i;
+      for (i = sc.syms.indexOf(s) - 1; i >= 0 && !prev; i--) if (sc.syms[i].name === s.name && !sc.syms[i].implicit) { prev = sc.syms[i]; same = true; }
+      for (sc = s.scope.parent; sc && !prev; sc = sc.parent)
+        for (i = sc.syms.length - 1; i >= 0; i--) { var x = sc.syms[i]; if (x.name === s.name && !x.implicit && x.from <= s.at) { prev = x; break; } }
+      if (prev && s.name.charAt(0) !== '_') add('shadowing', s.at, s.name.length, msg(same ? 'redefined' : 'shadowOuter', s.name, lineOf(an, prev.at)));
+
+      if (s.name.charAt(0) === '_' || reads(s).length) return;
+      if (s.kind === 'param' || s.kind === 'for') {
+        // Chỉ báo các tham số / biến vòng lặp ở cuối danh sách: biến đứng trước vẫn cần để giữ vị trí
+        var group = s.scope.syms.filter(function(x){ return x.kind === s.kind && (s.kind === 'param' || x.loopAt === s.loopAt); });
+        if (group.slice(group.indexOf(s) + 1).some(function(x){ return reads(x).length; })) return;
+        add('unused-param', s.at, s.name.length, msg(s.kind === 'param' ? 'unusedParam' : 'unusedLoop', s.name), true);
+      } else if (s.kind === 'localfn' || (s.init && s.init.op === 'func')) add('unused-function', s.at, s.name.length, msg('unusedFunction', s.name), true);
+      else add('unused-local', s.at, s.name.length, msg(s.refs.length ? 'assignedNotRead' : 'unusedLocal', s.name), true);
+    });
+    //#endregion
+
+    //#region Undefined globals
+    var ig = ignored(), pg = null, here = S.scopes.scopeOf(path), ws = S.scopes.workspace();
+    an.globalRefs.forEach(function(g){
+      var nm = g.name;
+      if (env.defs[nm] || env.ext[nm] || MW[nm] || ig[nm]) return;
+      if (BLOCKED[nm]) { add('undefined-global', g.at, nm.length, msg(BLOCKED[nm] === 2 ? 'blockedLoad' : 'blocked', nm)); return; }
+      var text = msg('undefinedGlobal', nm);
+      pg = pg || projectGlobals();
+      var where = (pg[nm] || []).filter(function(p){ return p !== path; });
+      var other = where.filter(function(p){ return S.scopes.scopeOf(p).id !== here.id && (!ws || ws.enabled(p)); });
+      var off = where.filter(function(p){ return S.scopes.scopeOf(p).id === here.id; });
+      if (other.length) text = msg('otherScope', text, S.scopes.scopeOf(other[0]).label);
+      else if (off.length) text = msg('disabledOnly', text, off[0]);
+      add('undefined-global', g.at, nm.length, text);
+    });
+    //#endregion
+
+    //#region Unreachable
+    an.unreachable.forEach(function(u){ if (!u.skip) add('unreachable', u.s, u.e - u.s, msg('unreachable'), true); });
+    //#endregion
+
+    //#region Calls: số tham số, gọi giá trị không phải hàm
+    an.calls.forEach(function(c){
+      var colon = !!c.method, fnT;
+      fnT = colon ? env.member(env.ev(c.fn), c.method, true).type : env.ev(c.fn);
+      if (!fnT) return;
+      var s, len;
+      if (colon) { s = c.at; len = c.method.length; }
+      else if (c.fn.op === 'name') { s = c.fn.at; len = c.fn.name.length; }
+      else if (c.fn.op === 'index' && c.fn.key != null && toks[P.tokenIndex(an, c.fn.at)].v === c.fn.key) { s = c.fn.at; len = c.fn.key.length; }
+      else { s = c.s; len = c.e - c.s; }
+      if (!colon && TYPE_EN[fnT.k]) { add('not-callable', s, len, msg('notCallable', vi() ? TYPE_VI[fnT.k] : TYPE_EN[fnT.k])); return; }
+      if (fnT.k !== 'function') return;
+      // Hàm toàn cục khai báo nhiều nơi: không chắc bản nào được gọi
+      if (!colon && c.fn.op === 'name' && !c.fn.sym && env.defs[c.fn.name] && env.defs[c.fn.name].length > 1) return;
+      var params = fnT.params.slice();
+      if (colon && !fnT.method) params = params.slice(1);
+      if (!colon && fnT.method) params.unshift({ name: 'self', opt: true });
+      var user = !!fnT.node, min = 0, missing = [];
+      // Hàm của người dùng: chỉ tham số có ---@param (không có ? / nil) mới bắt buộc; thư viện: tham số không có dấu ?
+      params.forEach(function(p){
+        var req = user ? !!(p.label && !p.opt && !/(^|\|)nil(\||$)|\?$/.test(p.label)) : !p.opt;
+        if (req) { min++; missing.push(p.name); }
+      });
+      var max = fnT.vararg ? Infinity : params.length, n = c.args.length, last = c.args[n - 1];
+      var multi = !!last && (last.op === 'call' || last.op === 'vararg'), fixed = multi ? n - 1 : n;
+      var label = colon ? c.method : (fnT.name && !/[.:]/.test(fnT.name) ? fnT.name : (c.fn.op === 'name' ? c.fn.name : c.fn.key || fnT.name || 'function'));
+      if (fixed > max) add('arg-count', s, len, max === 0 ? msg('noArgs', label, n) : msg('tooMany', label, max, n));
+      else if (!multi && n < min) add('arg-count', s, len, msg('tooFew', label, min, n, missing[n] || missing[missing.length - 1]));
+    });
+    //#endregion
+
+    //#region Unknown fields of Lua libraries and strings
+    var strExt = null;
+    an.fieldRefs.forEach(function(r){
+      if (r.table || r.write || (r.node && r.node.write) || !r.obj) return;
+      var t = env.ev(r.obj);
+      if (t.k === 'string') {
+        if (env.member(t, r.key, true).field) return;
+        strExt = strExt || env.globalType('string');
+        if (env.member(strExt, r.key, true).field) return; // hàm tự thêm vào string
+        add('undefined-field', r.at, r.key.length, msg('noField', r.key, 'string'));
+      } else if (t.k === 'table' && t.lib && t.name) {
+        if (!env.member(t, r.key, !!r.method).field) add('undefined-field', r.at, r.key.length, msg('noField', r.key, t.name));
+      }
+    });
+    //#endregion
+
+    //#region Duplicate keys
+    an.dupKeys.forEach(function(d){ add('duplicate-key', d.at, d.len, msg('dupKey', d.key, lineOf(an, d.first))); });
+    //#endregion
+  }
+
+  /** <summary>Áp mức độ + chú thích ---@diagnostic, đổi offset ra dòng/cột, sắp xếp.</summary> */
+  function finish(path, an, raw){
+    var sup = suppressions(an), out = [];
+    raw.forEach(function(d){
+      var sev = sevOf(d.rule);
+      if (sev === 'off' || suppressed(sup, d, an)) return;
+      var a = pos(an, d.s), b = pos(an, d.e);
+      out.push({ path: path, rule: d.rule, sev: sev, msg: d.msg, s: d.s, e: d.e, line: a.line, col: a.col, endLine: b.line, endCol: b.col, unnecessary: d.unnecessary });
+    });
+    out.sort(function(x, y){ return x.s - y.s || SEVS.indexOf(y.sev) - SEVS.indexOf(x.sev); });
+    return out;
+  }
+
+  /** <summary>Đọc các chú thích ---@diagnostic disable-next-line / disable-line / disable / enable [: luật, ...].</summary> */
+  function suppressions(an){
+    var lineRules = {}, ranges = [];
+    an.comments.forEach(function(c){
+      var m = /^-{2,}\s*@diagnostic\s+(disable-next-line|disable-line|disable|enable)\b\s*(?::\s*([\w\-,\s]+))?/.exec(c.text);
+      if (!m) return;
+      var rules = m[2] ? m[2].split(/[\s,]+/).filter(Boolean) : ['*'], ln = lineOf(an, c.s);
+      if (m[1] === 'disable-next-line' || m[1] === 'disable-line') {
+        var L = m[1] === 'disable-line' ? ln : ln + 1;
+        lineRules[L] = (lineRules[L] || []).concat(rules);
+      } else ranges.push({ at: c.s, on: m[1] === 'enable', rules: rules });
+    });
+    return { lines: lineRules, ranges: ranges };
+  }
+  function suppressed(sup, d, an){
+    function hit(rules){ return rules.indexOf('*') >= 0 || rules.indexOf(d.rule) >= 0; }
+    var L = sup.lines[lineOf(an, d.s)];
+    if (L && hit(L)) return true;
+    var off = false;
+    sup.ranges.forEach(function(r){ if (r.at < d.s && hit(r.rules)) off = !r.on; });
+    return off;
+  }
+  //#endregion
+
+  //#region [Run] Chạy cho cả dự án, cập nhật marker và báo cho panel
+  var timer = null, subs = [], results = {}, installed = false;
+  var SEV_MONACO = { error: 8, warning: 4, info: 2, hint: 1 };
+
+  function schedule(ms){ clearTimeout(timer); timer = setTimeout(run, ms == null ? 350 : ms); }
+
+  /** <summary>Chẩn đoán mọi tệp .lua đang bật của dự án + mọi tệp đang mở (kể cả tệp đang tắt).</summary> */
+  function run(){
+    clearTimeout(timer);
+    var ws = S.scopes.workspace(), next = {}, g0 = gIndex;
+    if (ws) projectGlobals();
+    if (gIndex !== g0) cache = {}; // tên toàn cục ở phạm vi khác đổi: thông điệp "khai báo ở ..." có thể đổi
+    if (ws) luaFiles(ws).forEach(function(p){ if (ws.single || ws.enabled(p)) next[p] = check(p); });
+    results = next;
+    if (window.monaco && installed) monaco.editor.getModels().forEach(function(m){
+      var p = ws && S.scopes.pathOfModel(m);
+      if (!p || !/\.lua$/i.test(p)) { monaco.editor.setModelMarkers(m, OWNER, []); return; }
+      var list = results[p] || check(p);
+      monaco.editor.setModelMarkers(m, OWNER, list.map(function(d){ return toMarker(d); }));
+    });
+    subs.forEach(function(f){ try { f(results); } catch (e) { console.warn(e); } });
+  }
+
+  function toMarker(d){
+    return {
+      severity: SEV_MONACO[d.sev], message: d.msg, code: d.rule, source: SOURCE,
+      startLineNumber: d.line, startColumn: d.col, endLineNumber: d.endLine, endColumn: Math.max(d.endCol, d.endLine === d.line ? d.col + 1 : d.endCol),
+      tags: d.unnecessary ? [1] : []
+    };
+  }
+
+  /** <summary>Đếm theo mức độ trên cả dự án.</summary> */
+  function counts(){
+    var n = { error: 0, warning: 0, info: 0, hint: 0 };
+    Object.keys(results).forEach(function(p){ results[p].forEach(function(d){ n[d.sev]++; }); });
+    return n;
+  }
+  //#endregion
+
+  //#region [Quick fixes] Bóng đèn: thêm _ trước tên, bỏ qua tên toàn cục, tắt trên dòng này, tắt luật
+  function install(){
+    if (installed) return;
+    installed = true;
+    var reg = monaco.editor.registerCommand ? function(id, fn){ monaco.editor.registerCommand(id, fn); return id; } : function(){ return null; };
+    var cmdIgnore = reg('everlyn.ignoreGlobal', function(_, name){ addIgnored(name); });
+    var cmdOff = reg('everlyn.ruleOff', function(_, rule){ setRule(rule, 'off'); S.ui.toast((vi() ? 'Đã tắt luật ' : 'Turned off the rule ') + rule + (vi() ? '. Bật lại trong Editor settings › Problems.' : '. Turn it back on in Editor settings › Problems.'), 'ok'); });
+
+    monaco.languages.registerCodeActionProvider('lua', {
+      provideCodeActions: function(model, range, ctx){
+        var acts = [], path = S.scopes.pathOfModel(model);
+        if (!path) return { actions: [], dispose: function(){} };
+        try {
+          ctx.markers.filter(function(m){ return m.source === SOURCE; }).forEach(function(m){
+            var rule = typeof m.code === 'object' && m.code ? m.code.value : m.code;
+            var r = new monaco.Range(m.startLineNumber, m.startColumn, m.endLineNumber, m.endColumn), word = model.getValueInRange(r);
+            if (/^unused-/.test(rule) && /^[A-Za-z]\w*$/.test(word)) {
+              var refs = S.symbols.references(path, model.getOffsetAt({ lineNumber: m.startLineNumber, column: m.startColumn }), true);
+              if (refs && refs.sym.kind === 'local') acts.push({
+                title: vi() ? "Thêm _ trước '" + word + "' (đánh dấu cố ý không dùng)" : "Prefix '" + word + "' with _ (mark it as intentionally unused)",
+                kind: 'quickfix', diagnostics: [m], isPreferred: true,
+                edit: { edits: refs.locs.map(function(l){
+                  var a = model.getPositionAt(l.at);
+                  return { resource: model.uri, versionId: model.getVersionId(), textEdit: { range: new monaco.Range(a.lineNumber, a.column, a.lineNumber, a.column), text: '_' } };
+                }) }
+              });
+            }
+            if (rule === 'undefined-global' && cmdIgnore && /^[A-Za-z_]\w*$/.test(word)) acts.push({
+              title: vi() ? "Bỏ qua tên toàn cục '" + word + "' (thêm vào danh sách bỏ qua)" : "Ignore the global '" + word + "' (add it to ignored globals)",
+              kind: 'quickfix', diagnostics: [m], command: { id: cmdIgnore, title: 'Ignore global', arguments: [word] }
+            });
+            if (rule) {
+              var ln = m.startLineNumber, text = model.getLineContent(ln), indent = /^\s*/.exec(text)[0];
+              acts.push({
+                title: vi() ? 'Bỏ qua ' + rule + ' ở dòng này' : 'Ignore ' + rule + ' on this line',
+                kind: 'quickfix', diagnostics: [m],
+                edit: { edits: [{ resource: model.uri, versionId: model.getVersionId(), textEdit: { range: new monaco.Range(ln, 1, ln, 1), text: indent + '---@diagnostic disable-next-line: ' + rule + model.getEOL() } }] }
+              });
+              if (cmdOff && rule !== 'syntax') acts.push({
+                title: vi() ? 'Tắt luật ' + rule + ' cho mọi tệp' : 'Turn off the ' + rule + ' rule everywhere',
+                kind: 'quickfix', diagnostics: [m], command: { id: cmdOff, title: 'Turn off rule', arguments: [rule] }
+              });
+            }
+          });
+        } catch (e) { console.warn('[diagnostics]', e); }
+        return { actions: acts, dispose: function(){} };
+      }
+    }, { providedCodeActionKinds: ['quickfix'] });
+
+    // Sửa nội dung bất kỳ tệp nào → chạy lại (tệp khác cùng phạm vi cũng có thể đổi kết quả)
+    function watch(m){ m.onDidChangeContent(function(){ schedule(); }); }
+    monaco.editor.getModels().forEach(watch);
+    monaco.editor.onDidCreateModel(function(m){ watch(m); schedule(60); });
+    schedule(0);
+  }
+  //#endregion
+
+  //#region [Settings] Mục "Problems" trong Editor settings
+  function setRule(id, sev){
+    var c = Object.assign({}, S.prefs.get('diagRules', {}) || {});
+    if (sev === RULE[id].def) delete c[id]; else c[id] = sev;
+    S.prefs.set('diagRules', c);
+    schedule(0);
+  }
+  function setIgnore(text){ S.prefs.set('diagIgnore', text); schedule(200); }
+  function addIgnored(name){
+    var cur = String(S.prefs.get('diagIgnore', '') || '').trim();
+    if (ignored()[name]) return;
+    setIgnore(cur ? cur + ', ' + name : name);
+    S.ui.toast((vi() ? 'Đã bỏ qua ' : 'Now ignoring ') + name + (vi() ? '. Sửa danh sách trong Editor settings › Problems.' : '. Edit the list in Editor settings › Problems.'), 'ok');
+  }
+
+  /** <summary>HTML mục Problems của hộp Editor settings (_settings.js gọi khi vẽ).</summary> */
+  function settingsHtml(){
+    var esc = S.ui.esc;
+    return '<h4 class="fs-h" data-sec="problems"><i class="fa-solid fa-triangle-exclamation"></i> Problems</h4>' +
+      '<p class="fs-zoom">How each check is reported. Turn one off for a single line with a comment like <code>---@diagnostic disable-next-line: unused-local</code>.</p>' +
+      '<div class="dg-rules">' + RULES.map(function(r){
+        var cur = sevOf(r.id);
+        return '<div class="dg-rule"><span><b>' + esc(r.name) + '</b><small>' + esc(r.note) + ' · <code>' + r.id + '</code></small></span>' +
+          '<span class="fs-steps dg-sevs">' + SEVS.map(function(s){
+            return '<button class="fs-step dg-' + s + (s === cur ? ' on' : '') + '" data-dg-rule="' + r.id + '" data-dg-sev="' + s + '" title="' + SEV_NAME[s] + (s === r.def ? ' (default)' : '') + '">' + SEV_NAME[s] + '</button>';
+          }).join('') + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="fs-toggle fs-choice dg-ignore"><span><b>Ignored globals</b><small>Global names made outside your scripts, separated by commas. Mini World API names (Game, Actor, Player, UI…) are always known.</small>' +
+        '<span class="field"><input id="dgIgnore" spellcheck="false" placeholder="e.g. MyLib, Config" value="' + esc(S.prefs.get('diagIgnore', '') || '') + '"></span></span></div>';
+  }
+  //#endregion
+
+  // Đổi ngôn ngữ tài liệu: thông điệp đổi theo
+  S.settings.on(function(k){ if (k === 'docsLang') schedule(0); });
+
+  S.diagnostics = {
+    RULES: RULES, OWNER: OWNER, SOURCE: SOURCE, install: install, check: check, run: run, schedule: schedule, counts: counts,
+    results: function(){ return results; }, setRule: setRule, setIgnore: setIgnore, settingsHtml: settingsHtml,
+    /** <summary>Đăng ký hàm nhận kết quả mỗi lần chạy xong: fn({ path: [chẩn đoán] }).</summary> */
+    on: function(fn){ subs.push(fn); },
+    /** <summary>Đổi dự án: xóa bộ nhớ đệm, chạy lại.</summary> */
+    reset: function(){ cache = {}; gIndex = null; results = {}; schedule(0); }
+  };
+})(window.Studio = window.Studio || {});

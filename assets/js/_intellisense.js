@@ -24,7 +24,7 @@
    * globals: tên toàn cục kèm kiểu (bảng có fields để gợi ý sau dấu chấm). suggest: gợi ý thêm cho ngữ cảnh đặc biệt
    * (vd tên sự kiện trong chuỗi, ID). ctx = { path, model, position, offset, range, typed, where: 'code'|'string'|'member', an, env }.</param>
    */
-  function addProvider(p){ providers = providers.filter(function(x){ return x.id !== p.id; }).concat(p); envCache = null; }
+  function addProvider(p){ providers = providers.filter(function(x){ return x.id !== p.id; }).concat(p); envCache = {}; }
 
   addProvider({
     id: 'lua',
@@ -34,7 +34,7 @@
 
   //#region [Analysis] Phân tích tệp (nhớ theo nội dung) và môi trường của phạm vi
   var anCache = {};   // path → { text, an }
-  var envCache = null;
+  var envCache = {};  // danh sách tệp (đã sắp xếp) → { files, env }
 
   function analysis(path){
     var text = S.scopes.textOf(path), c = anCache[path];
@@ -44,12 +44,17 @@
     return an;
   }
 
-  /** <summary>Môi trường kiểu cho tệp: tệp này + các tệp cùng phạm vi đang bật. Dựng lại khi có tệp đổi nội dung.</summary> */
+  /**
+   * <summary>Môi trường kiểu cho tệp: tệp này + các tệp cùng phạm vi đang bật. Dựng lại khi có tệp đổi nội dung.
+   * Nhớ theo danh sách tệp (sắp xếp), nên mọi tệp cùng phạm vi dùng chung một môi trường (chẩn đoán cả dự án không phải dựng lại).</summary>
+   */
   function envFor(path){
-    var paths = [path].concat(S.scopes.peers(path)), files = paths.map(function(p){ return { path: p, an: analysis(p) }; });
-    if (envCache && envCache.files.length === files.length && envCache.files.every(function(f, i){ return f.path === files[i].path && f.an === files[i].an; })) return envCache.env;
+    var paths = [path].concat(S.scopes.peers(path)).sort(), key = paths.join('\n');
+    var files = paths.map(function(p){ return { path: p, an: analysis(p) }; }), c = envCache[key];
+    if (c && c.files.every(function(f, i){ return f.an === files[i].an; })) return c.env;
+    if (Object.keys(envCache).length > 24) envCache = {};
     var env = new T.Env(files, providers);
-    envCache = { files: files, env: env };
+    envCache[key] = { files: files, env: env };
     return env;
   }
   //#endregion
@@ -492,7 +497,7 @@
   S.intellisense = {
     install: install, addProvider: addProvider, analysis: analysis, envFor: envFor, localAt: localAt,
     /** <summary>Xóa bộ nhớ đệm (khi đóng/mở dự án hoặc bật/tắt script).</summary> */
-    reset: function(){ anCache = {}; envCache = null; },
+    reset: function(){ anCache = {}; envCache = {}; },
     // Lộ ra để kiểm thử
     _complete: complete, _signature: signature, _hover: hover
   };
