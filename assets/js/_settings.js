@@ -36,8 +36,10 @@
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
   // opSymbols: vẽ == ~= <= >= .. ... :: thành ký hiệu (chỉ hiển thị); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', opSymbols: true, fixOps: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', opSymbols: 'edOpSymbols', fixOps: 'edFixOps' };
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, fixOps: true };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps' };
+  // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
+  var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
   var AUTO_SAVE = [{ id: 'off', name: 'Off' }, { id: 'delay', name: 'After 1 second' }, { id: 'focus', name: 'When leaving the editor' }];
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
@@ -47,6 +49,7 @@
   function set(k, v){
     S.prefs.set(KEY[k], v);
     if (k === 'font' || k === 'customFont') loadFont(fontOf());
+    if (k === 'popupSize') applyPopup();
     subs.forEach(function(f){ f(k, v); });
   }
   function fontOf(id){ id = id || get('font'); return FONTS.filter(function(f){ return f.id === id; })[0] || (id === 'custom' ? null : FONTS[0]); }
@@ -173,6 +176,10 @@
           '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers, function signatures and problem messages</small>' +
             '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
         '</div>' +
+        '<h4 class="fs-h"><i class="fa-solid fa-message"></i> Popups</h4><div class="fs-toggles">' +
+          '<div class="fs-toggle fs-choice fs-wide"><span><b>Popup text size</b><small>Hovers, parameter hints and the docs beside suggestions. A fixed size does not grow with code zoom</small>' +
+            '<span class="fs-steps fs-langs">' + POPUP_SIZES.map(function(o){ return '<button class="fs-step' + (o.v === (+get('popupSize') || 0) ? ' on' : '') + '" data-popsize="' + o.v + '">' + esc(o.name) + '</button>'; }).join('') + '</span></span></div>' +
+        '</div>' +
         '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Suggestion list</h4><div class="fs-toggles">' +
           toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) +
           toggle('callParens', 'Add parentheses to functions', 'Picking a function adds ( ) with its parameters to fill in', get('callParens')) +
@@ -205,6 +212,8 @@
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
           var as = e.target.closest('[data-autosave]');
           if (as) { set('autoSave', as.dataset.autosave); draw(); return; }
+          var ps = e.target.closest('[data-popsize]');
+          if (ps) { set('popupSize', +ps.dataset.popsize); draw(); return; }
           if (dg) { S.diagnostics.setRule(dg.dataset.dgRule, dg.dataset.dgSev); draw(); }
           else if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
           else if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }
@@ -233,7 +242,18 @@
   }
   //#endregion
 
+  /**
+   * <summary>Cỡ chữ của khung nổi (hover, gợi ý tham số, tài liệu gợi ý): cố định, không theo zoom vùng code.
+   * Ghi vào biến CSS --pop-fs + lớp body.pop-fixed; CSS ở module-components/shell/_groups.css.</summary>
+   */
+  function applyPopup(){
+    var px = +get('popupSize') || 0, root = document.documentElement;
+    document.body.classList.toggle('pop-fixed', px > 0);
+    if (px > 0) root.style.setProperty('--pop-fs', px + 'px'); else root.style.removeProperty('--pop-fs');
+  }
+
   loadFont(fontOf());
+  applyPopup();
 
   S.settings = {
     SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
