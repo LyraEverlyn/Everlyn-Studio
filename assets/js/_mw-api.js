@@ -4,6 +4,9 @@
  * - modules/<Tên>: bảng toàn cục Tên với các hàm gọi bằng ":" (Actor:getPosition(objid)), tham số, giá trị trả về, tài liệu.
  * - enums: bảng hằng số NHÓM.TÊN (giá trị + mô tả); nhóm _scalar là các hằng toàn cục đơn lẻ.
  * - core: hàm toàn cục riêng của Mini World ngoài thư viện chuẩn Lua (JSON, LoadLuaScript, printtag, warn).
+ * - internal: Trigger (lớp của khối lệnh trực quan: Trigger:wait, Trigger.Actor:getPosition...) và threadpool (wait, work).
+ * Hàm đánh dấu internal (công dụng chưa rõ) VẪN được thêm (để không bị báo "không có trường này" khi dùng),
+ * nhưng xếp cuối danh sách gợi ý và ghi rõ là nội bộ.
  * Không tự nạp gì: _mw-events.js nạp mảnh rồi gọi S.mwApi.build(mảnh) và trả kết quả qua provider "mw-events".
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -23,6 +26,30 @@
       parts.push(f.returns.map(function(r){ return '`' + r.name + '`' + (r.type ? ': ' + r.type : '') + (r.desc ? ' — ' + r.desc : ''); }).map(function(x){ return '- ' + x; }).join('\n'));
     }
     return parts.filter(Boolean).join('\n\n');
+  }
+
+  /** <summary>Ghi chú cho hàm nội bộ / chưa rõ công dụng (theo ngôn ngữ tài liệu khi đọc).</summary> */
+  var INTERNAL_NOTE = ['*Internal or undocumented: it exists in the game, but what it does may be unclear or change.*', '*Hàm nội bộ hoặc chưa có tài liệu: có trong game nhưng công dụng có thể chưa rõ hoặc thay đổi.*'];
+
+  /**
+   * <summary>Hàm từ chữ ký gọn của lớp nội bộ: "(objid, dir:table, speed, decay=0) | mô tả".
+   * Tham số có "=giá trị" là tùy chọn; phần hỏng (vd "info={") bị bỏ qua.</summary>
+   */
+  function looseFunc(owner, name, s){
+    var i = s.indexOf(' | '), sig = (i < 0 ? s : s.slice(0, i)).trim(), doc = i < 0 ? '' : s.slice(i + 3).trim();
+    var fn = T.func({ name: owner + ':' + name, doc: doc, method: true, params: [], rets: [] });
+    var inner = sig.replace(/^\(/, '').replace(/\)\s*$/, '');
+    inner.split(',').forEach(function(a){
+      a = a.trim();
+      if (!a) return;
+      if (a === '...') { fn.vararg = true; fn.varType = 'any'; return; }
+      var m = /^([A-Za-z_]\w*)\s*(?::\s*([\w|]+))?\s*(?:=\s*(.*))?$/.exec(a);
+      if (!m) return;
+      fn.params.push({ name: m[1], type: T.parseType(m[2]), label: m[2] || '', opt: m[3] != null, desc: m[3] != null ? '(default: ' + m[3] + ')' : '' });
+    });
+    fn.retLabel = '';
+    fn.rets = []; // chưa biết trả gì
+    return { type: fn, doc: doc };
   }
 
   /** <summary>Kiểu hàm từ mô tả trong dữ liệu: { desc, params: [{name, type, desc, enum, default, optional}], returns }.</summary> */
@@ -67,9 +94,9 @@
       var mod = all.modules[m], t = T.table(m);
       t.doc = mod.desc || ''; t.lib = true; t.mw = 'module';
       Object.keys(mod.functions || {}).forEach(function(fn){
-        var f = mod.functions[fn];
-        if (f.internal) return;
-        t.fields[fn] = field(fn, funcType(m, fn, f), funcDoc(f));
+        var f = mod.functions[fn], fl = field(fn, funcType(m, fn, f), funcDoc(f));
+        if (f.internal) { fl.internal = true; fl.doc = [fl.doc ? fl.doc + '\n\n' + INTERNAL_NOTE[0] : INTERNAL_NOTE[0], fl.doc ? fl.doc + '\n\n' + INTERNAL_NOTE[1] : INTERNAL_NOTE[1]]; }
+        t.fields[fn] = fl;
       });
       add(m, t, t.doc, 'lib');
     });
@@ -112,6 +139,36 @@
       objs[o].forEach(function(r){ t.fields[r.name] = field(r.name, r.type, r.doc); });
       add(o, t, '', 'lib');
     });
+
+    // Lớp nội bộ: Trigger (Trigger:wait, Trigger.Actor:getPosition...) và threadpool
+    var inn = all.internal || {}, tr = inn.trigger;
+    if (tr && tr.modules) {
+      var root = T.table('Trigger'); root.doc = tr.desc || ''; root.lib = true; root.mw = 'module';
+      Object.keys(tr.modules).forEach(function(m){
+        var tt = root;
+        if (m !== 'Trigger') {
+          var sub = m.slice(m.indexOf('.') + 1);
+          tt = T.table(m); tt.doc = m; tt.lib = true; tt.mw = 'module';
+          root.fields[sub] = { name: sub, type: tt, doc: m, kind: 'value' };
+        }
+        Object.keys(tr.modules[m]).forEach(function(fn){
+          var r = looseFunc(m, fn, String(tr.modules[m][fn]));
+          tt.fields[fn] = field(fn, r.type, r.doc);
+        });
+      });
+      add('Trigger', root, root.doc, 'lib');
+    }
+    var tp = inn.threadpool;
+    if (tp && Array.isArray(tp.functions)) {
+      var pool = T.table('threadpool'); pool.doc = tp.desc || ''; pool.lib = true; pool.mw = 'module';
+      tp.functions.forEach(function(s){
+        var m = /^([A-Za-z_]\w*)(\(.*)$/.exec(String(s));
+        if (!m) return;
+        var r = looseFunc('threadpool', m[1], m[2]);
+        pool.fields[m[1]] = field(m[1], r.type, r.doc);
+      });
+      add('threadpool', pool, pool.doc, 'lib');
+    }
     return out;
   }
   //#endregion

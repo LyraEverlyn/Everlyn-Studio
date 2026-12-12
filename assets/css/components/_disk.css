@@ -1,0 +1,51 @@
+/**
+ * <summary>
+ * [Disk] Lưu/đọc tệp trên máy: hộp thoại lỗi kèm cách khắc phục, so sánh bản trên đĩa và bản đang sửa,
+ * ô trạng thái lưu trên thanh dưới, dấu trên tab (lưu lỗi / bị xóa / bị sửa ở ngoài), thông báo trên Get started.
+ * </summary>
+ */
+
+/* #region [Fix dialog] Nguyên nhân + các bước khắc phục + nút hành động */
+.dk-cause{display:flex;gap:10px;align-items:flex-start;margin:8px 0 10px;padding:10px 12px;border:1px solid var(--rose);border-radius:10px;background:var(--rose-s)}
+.dk-cause>i{margin-top:3px;color:var(--rose);font-size:15px}
+.dk-cause p{margin:0;color:var(--text)}
+.dk-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.dk-acts .btn i{margin-right:4px}
+.dk-tech{margin-top:12px!important;font:12px 'Cascadia Code',Consolas,monospace;color:var(--faint)!important;overflow-wrap:anywhere}
+/* #endregion */
+
+/* #region [Compare] Monaco diff trong hộp thoại */
+.dlg.xwide{width:min(1100px,100%)}
+.dk-cmp-lab{display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:12px}
+.dk-cmp-lab span{font-weight:600;color:var(--text)}
+.dk-diff{height:min(58vh,560px);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+/* #endregion */
+
+/* #region [Status] Ô "Saved / N unsaved / Saving… / not saved – how to fix / No access" */
+.st-save i{margin-right:3px;font-size:11px}
+.st-save.dirty i{font-size:8px;color:var(--gold)}
+.st-save.err{background:var(--rose);color:var(--on-accent)}
+.st-save.warn{background:var(--gold);color:var(--on-gold)}
+.st-save .st-auto{margin-left:4px;padding:0 4px;border-radius:3px;background:var(--lav-s);font-size:9px;font-weight:700;letter-spacing:.04em}
+/* #endregion */
+
+/* #region [Tabs] Lưu lỗi / bị xóa / bị sửa ở ngoài */
+.tab.failed .nm,.tab.changed .nm{color:var(--rose)}
+.tab.gone .nm{text-decoration:line-through;opacity:.75}
+.tab.failed .nm::after{content:" !";font-weight:700}
+.tab.changed .nm::after{content:" ⟳"}
+/* #endregion */
+
+/* #region [Start] Thông báo trên đầu Get started */
+.st-notices{position:relative;z-index:1;display:flex;flex-direction:column;gap:8px;padding:12px 28px 16px}
+.st-notices[hidden]{display:none}
+.st-notice{display:flex;gap:12px;align-items:center;padding:10px 14px;border:1px solid var(--gold);border-radius:14px;background:var(--gold-s);color:var(--text);font-size:13px;line-height:1.55}
+.st-notice>i{flex:none;color:var(--gold);font-size:18px}
+.st-notice>div{flex:1;min-width:0}
+.st-notice ol{margin:4px 0 0;padding-left:20px;color:var(--muted)}
+.st-notice b{font-weight:600}
+.st-notice .btn{flex:none}
+.st-notice.err{border-color:var(--rose);background:var(--rose-s)}
+.st-notice.err>i{color:var(--rose)}
+body.no-fs .act{opacity:.55}
+/* #endregion */

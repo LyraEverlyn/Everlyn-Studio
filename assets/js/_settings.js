@@ -34,8 +34,10 @@
 
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens' };
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off' };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave' };
+  // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
+  var AUTO_SAVE = [{ id: 'off', name: 'Off' }, { id: 'delay', name: 'After 1 second' }, { id: 'focus', name: 'When leaving the editor' }];
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
   var subs = [];
 
@@ -153,6 +155,10 @@
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
         '</div>' +
+        '<h4 class="fs-h"><i class="fa-regular fa-floppy-disk"></i> Saving</h4><div class="fs-toggles">' +
+          '<div class="fs-toggle fs-choice"><span><b>Auto save</b><small>Your code is saved only as files on your computer. Ctrl+S saves the current file, Ctrl+Alt+S saves all. The status bar shows what is not saved yet.</small>' +
+            '<span class="fs-steps fs-langs">' + AUTO_SAVE.map(function(a){ return '<button class="fs-step' + (a.id === get('autoSave') ? ' on' : '') + '" data-autosave="' + a.id + '">' + esc(a.name) + '</button>'; }).join('') + '</span></span></div>' +
+        '</div>' +
         '<h4 class="fs-h"><i class="fa-solid fa-diagram-project"></i> References</h4><div class="fs-toggles">' +
           toggle('codeLens', 'Reference counts', 'Show “N references” above functions and file-level variables', get('codeLens')) +
         '</div>';
@@ -191,6 +197,8 @@
           var tb = e.target.closest('[data-fstab]');
           if (tb) { showTab(tb.dataset.fstab); return; }
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
+          var as = e.target.closest('[data-autosave]');
+          if (as) { set('autoSave', as.dataset.autosave); draw(); return; }
           if (dg) { S.diagnostics.setRule(dg.dataset.dgRule, dg.dataset.dgSev); draw(); }
           else if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
           else if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }

@@ -135,8 +135,8 @@
     if (loading[lang]) return loading[lang];
     if (!data) state = 'loading';
     loading[lang] = pack().then(function(pk){
-      // Mọi mảnh của ngôn ngữ này (trừ internal); bản en chưa có trong gói thì dùng vi
-      function ids(l){ return Object.keys(pk.f).filter(function(id){ return id.indexOf(l + '/') === 0 && id !== l + '/internal'; }); }
+      // Mọi mảnh của ngôn ngữ này (cả internal: Trigger.*, threadpool); bản en chưa có trong gói thì dùng vi
+      function ids(l){ return Object.keys(pk.f).filter(function(id){ return id.indexOf(l + '/') === 0; }); }
       var list = ids(lang);
       if (list.indexOf(lang + '/' + FRAG) < 0) list = ids(lang === 'vi' ? 'en' : 'vi');
       return fragments(list);

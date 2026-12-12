@@ -317,9 +317,9 @@
       return {
         label: m.name, kind: ft.k === 'function' ? (colon || ft.method ? K.Method : K.Function) : ft.k === 'table' ? K.Struct : K.Field,
         insertText: m.name, range: range, _fn: ft, _colon: colon, _user: !!f.path,
-        detail: T.show(ft),
+        detail: (f.internal ? (tr('field') === 'field' ? 'internal · ' : 'nội bộ · ') : '') + T.show(ft),
         documentation: md(code, (f.doc && (f.doc.text != null ? f.doc.text : f.doc)) || docOf(ft), f.path ? where(f.path, f.at, path) : ''),
-        sortText: (m.name.indexOf('__') === 0 ? '9' : '0') + m.name
+        sortText: (m.name.indexOf('__') === 0 ? '9' : f.internal ? '8' : '0') + m.name
       };
     });
   }

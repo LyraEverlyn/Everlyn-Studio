@@ -234,6 +234,7 @@
     an.globalRefs.forEach(function(g){
       var nm = g.name;
       if (env.defs[nm] || env.ext[nm] || MW[nm] || ig[nm]) return;
+      if (g.viaG) return; // _G.x khi chưa có ai gán x: hợp lệ trong Lua (trả nil), hay dùng để kiểm tra đã khởi tạo chưa
       if (BLOCKED[nm]) { add('undefined-global', g.at, nm.length, msg(BLOCKED[nm] === 2 ? 'blockedLoad' : 'blocked', nm)); return; }
       var text = msg('undefinedGlobal', nm);
       pg = pg || projectGlobals();
