@@ -510,6 +510,11 @@
       { label: 'Zoom in', icon: 'fa-solid fa-magnifying-glass-plus', kbd: 'Ctrl+=', run: function(){ S.settings.zoom(1); } },
       { label: 'Zoom out', icon: 'fa-solid fa-magnifying-glass-minus', kbd: 'Ctrl+-', run: function(){ S.settings.zoom(-1); } },
       { label: 'Reset zoom', icon: '', kbd: 'Ctrl+0', run: function(){ S.settings.zoom(0); } },
+      { label: 'Fold all', icon: 'fa-solid fa-compress', kbd: 'Ctrl+K Ctrl+0', run: editorAction('editor.foldAll') },
+      { label: 'Unfold all', icon: 'fa-solid fa-expand', kbd: 'Ctrl+K Ctrl+J', run: editorAction('editor.unfoldAll') },
+      { label: 'Fold all regions', icon: 'fa-solid fa-layer-group', kbd: 'Ctrl+K Ctrl+8', run: editorAction('editor.foldAllMarkerRegions') },
+      { label: 'Fold all doc comments', icon: 'fa-regular fa-comment-dots', kbd: 'Ctrl+K Ctrl+/', run: editorAction('editor.foldAllBlockComments') },
+      '-',
       { label: 'Word wrap', icon: S.settings.get('wrap') === 'on' ? 'fa-solid fa-check' : 'fa-solid fa-paragraph', kbd: 'Alt+Z', run: toggleWrap },
       { label: 'Minimap', icon: S.settings.get('minimap') ? 'fa-solid fa-check' : 'fa-regular fa-map', run: toggleMinimap },
       { label: 'Editor settings…', icon: 'fa-solid fa-gear', kbd: 'Ctrl+,', run: S.settings.open }
@@ -525,7 +530,7 @@
   function toggleMinimap(){ S.settings.set('minimap', !S.settings.get('minimap')); }
 
   function shortcuts(){
-    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
+    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
     S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + r[0] + '</b> <kbd>' + r[1] + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
