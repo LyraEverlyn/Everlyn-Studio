@@ -1,7 +1,8 @@
 /**
  * <summary>
  * [Settings] Cài đặt của vùng code: font chữ (vài font có sẵn nạp từ Google Fonts + font tự nhập),
- * cỡ chữ mặc định theo nấc cố định, zoom (Ctrl + lăn chuột, Ctrl+= / Ctrl+- / Ctrl+0), minimap, ngắt dòng, ligature.
+ * cỡ chữ mặc định theo nấc cố định, zoom (Ctrl + lăn chuột, Ctrl+= / Ctrl+- / Ctrl+0), minimap, ngắt dòng, ligature,
+ * gợi ý code: ngôn ngữ tài liệu (English / Tiếng Việt) và bật/tắt snippet.
  * Mọi cài đặt lưu trong localStorage (S.prefs) và áp ngay cho mọi editor qua S.settings.on(...).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -31,8 +32,10 @@
     { id: 'inconsolata', name: 'Inconsolata', note: 'Light and slim', gf: 'Inconsolata' }
   ];
 
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures' };
+  // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets' };
+  var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
   var subs = [];
 
   function get(k){ return S.prefs.get(KEY[k], DEF[k]); }
@@ -136,7 +139,11 @@
           toggle('minimap', 'Minimap', 'A small map of the file on the right side', get('minimap')) +
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
-        '</div>';
+        '</div>' +
+        '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Code suggestions</h4>' +
+        '<p class="fs-zoom">Language of the docs shown in suggestions, hovers and function signatures.</p>' +
+        '<div class="fs-steps">' + DOC_LANGS.map(function(l){ return '<button class="fs-step fs-lang' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</div>' +
+        '<div class="fs-toggles">' + toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) + '</div>';
     }
     function toggle(k, label, note, on){
       return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
@@ -150,8 +157,9 @@
         function draw(){ var y = p.scrollTop; p.innerHTML = pane(); p.scrollTop = y; }
         draw();
         d.addEventListener('click', function(e){
-          var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]');
-          if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }
+          var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]');
+          if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
+          else if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }
           else if (s) { set('zoom', 0); set('fontSize', +s.dataset.size); draw(); }
           else if (c && !e.target.closest('input')) {
             if (c.dataset.font === 'custom' && !get('customFont').trim()) { d.querySelector('#fsCustom').focus(); return; }
@@ -179,7 +187,7 @@
   loadFont(fontOf());
 
   S.settings = {
-    SIZES: SIZES, FONTS: FONTS, get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
+    SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
     /** <summary>Đăng ký hàm chạy khi một cài đặt đổi: fn(key, value).</summary> */
     on: function(fn){ subs.push(fn); }
   };
