@@ -26,3 +26,10 @@
 .icon-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:none;border-radius:5px;background:none;color:var(--muted);cursor:pointer}
 .icon-btn:hover{background:var(--row);color:var(--text)}
 /* #endregion */
+
+/* #region [Link button] Nút dạng chữ (vd. "Reset zoom"): màu vàng, gạch chân khi rê chuột */
+.link-btn{display:inline-flex;align-items:center;gap:5px;margin-left:6px;padding:0;border:none;background:none;color:var(--gold);font-family:inherit;font-size:inherit;font-weight:600;cursor:pointer}
+.link-btn i{font-size:.85em}
+.link-btn:hover{text-decoration:underline;filter:brightness(1.1)}
+.link-btn:focus-visible{outline:2px solid var(--lav);outline-offset:2px;border-radius:4px}
+/* #endregion */
