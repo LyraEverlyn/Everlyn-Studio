@@ -7,6 +7,8 @@
  * - Symbol: biến local, tham số, biến vòng for, local function, self; có vị trí khai báo, nơi bắt đầu thấy được (from),
  *   biểu thức khởi tạo (init), các lần gán lại (assigns) và mọi chỗ dùng (refs). Dùng cho gợi ý, definition, references, biến không dùng.
  * - globals: các lần gán cho tên toàn cục; writes: gán trường (a.b = ..., function a:b() ...); globalRefs: chỗ đọc tên toàn cục.
+ * - _G (khi không bị che bởi biến local tên _G): _G.x, _G["x"] và function _G.x() được coi đúng là toàn cục x
+ *   (node name có viaG = true, vị trí là chỗ chữ x) → gợi ý, tham chiếu, đổi tên, "chưa khai báo" đều hiểu như x.
  * Biểu thức được giữ dạng node chưa tính kiểu; kiểu tính lười ở _lua-types.js (cần biết tệp khác cùng phạm vi).
  * Chú thích ngay trên một khai báo là tài liệu của nó; hỗ trợ ---@param tên kiểu, ---@return kiểu, ---@type kiểu.
  * © Lyra Everlyn. Code theo giấy phép MIT.
@@ -20,18 +22,19 @@
   //#region [Lexer]
   /**
    * <summary>Tách token. Token: { t: 'name'|'kw'|'num'|'str'|'op'|'eof', v, s, e } (s, e = offset đầu/cuối).</summary>
-   * <returns>{ tokens, comments: [{ s, e, text }] }</returns>
+   * <returns>{ tokens, comments: [{ s, e, text }], errors: lỗi tách token (chuỗi chưa đóng...) }</returns>
    */
   function lex(src){
-    var n = src.length, i = 0, toks = [], comments = [];
+    var n = src.length, i = 0, toks = [], comments = [], errors = [];
     function longOpen(j){ if (src[j] !== '[') return -1; var k = j + 1; while (src[k] === '=') k++; return src[k] === '[' ? k - j - 1 : -1; }
-    function longClose(j, eq){ var c = ']' + '='.repeat(eq) + ']', e = src.indexOf(c, j); return e < 0 ? n : e + c.length; }
+    /** <summary>Cuối chuỗi/chú thích dài; không có dấu đóng thì ghi lỗi tại dấu mở (s) và coi như kéo tới cuối tệp.</summary> */
+    function longClose(j, eq, s, what){ var c = ']' + '='.repeat(eq) + ']', e = src.indexOf(c, j); if (e < 0) { errors.push({ at: s, len: j - s, msg: 'unfinished long ' + what, code: 'syntax' }); return n; } return e + c.length; }
     while (i < n) {
       var c = src[i], s = i;
       if (c === ' ' || c === '\t' || c === '\n' || c === '\r' || c === '\f' || c === '\v') { i++; continue; }
       if (c === '-' && src[i + 1] === '-') {
         var lq = longOpen(i + 2), e;
-        if (lq >= 0) e = longClose(i + 4 + lq, lq);
+        if (lq >= 0) e = longClose(i + 4 + lq, lq, s, 'comment');
         else { e = src.indexOf('\n', i); if (e < 0) e = n; }
         comments.push({ s: s, e: e, text: src.slice(s, e), long: lq >= 0 });
         i = e; continue;
@@ -54,12 +57,13 @@
         while (j < n && src[j] !== c && src[j] !== '\n') j += src[j] === '\\' ? 2 : 1;
         var closed = src[j] === c;
         i = closed ? j + 1 : j;
+        if (!closed) errors.push({ at: s, len: j - s, msg: 'unfinished string', code: 'syntax' });
         toks.push({ t: 'str', v: src.slice(s + 1, j), s: s, e: i, open: !closed }); continue;
       }
       if (c === '[') {
         var lv = longOpen(i);
         if (lv >= 0) {
-          var le = longClose(i + 2 + lv, lv);
+          var le = longClose(i + 2 + lv, lv, s, 'string');
           toks.push({ t: 'str', v: src.slice(i + 2 + lv, Math.max(i + 2 + lv, le - 2 - lv)), s: s, e: le, long: true });
           i = le; continue;
         }
@@ -70,7 +74,7 @@
       toks.push({ t: 'op', v: c, s: s, e: i + 1 }); i++;
     }
     toks.push({ t: 'eof', v: '', s: n, e: n });
-    return { tokens: toks, comments: comments };
+    return { tokens: toks, comments: comments, errors: errors };
   }
   //#endregion
 
@@ -110,9 +114,12 @@
    * <summary>Phân tích một tệp Lua. Không bao giờ ném lỗi: chỗ sai cú pháp được bỏ qua và ghi vào errors.</summary>
    */
   function parse(src){
-    var L = lex(src), toks = L.tokens, p = 0, errors = [];
-    var root = newScope(null, 0, 'file'), scope = root, fn = null;
-    var out = { src: src, tokens: toks, comments: L.comments, root: root, syms: [], globals: {}, writes: [], globalRefs: [], refAt: {}, errors: errors, funcs: [] };
+    var L = lex(src), toks = L.tokens, p = 0, errors = L.errors.slice();
+    var root = newScope(null, 0, 'file'), scope = root, fn = null, loops = [];
+    // calls: mọi lời gọi (kiểm tra số tham số); fieldRefs: mọi chỗ dùng trường a.b / a:b() / { b = ... } (tham chiếu, đổi tên);
+    // unreachable: đoạn code sau return/break/error(...) không bao giờ chạy; dupKeys: khóa trùng trong { }
+    var out = { src: src, tokens: toks, comments: L.comments, root: root, syms: [], globals: {}, writes: [], globalRefs: [], refAt: {}, errors: errors, funcs: [],
+      calls: [], fieldRefs: [], unreachable: [], dupKeys: [], tables: [] };
 
     function newScope(parent, s, kind){ var sc = { s: s, e: src.length, parent: parent, kids: [], syms: [], kind: kind }; if (parent) parent.kids.push(sc); return sc; }
     function open(kind, s){ scope = newScope(scope, s, kind); return scope; }
@@ -124,8 +131,15 @@
     function fail(msg){ var t = toks[p]; var e = new Error(msg); e.tok = t; throw e; }
     function want(v){ if (is(v)) return nx(); fail("'" + v + "' expected"); }
     function name(){ if (tk().t === 'name') return nx(); fail('name expected'); }
-    /** <summary>Đóng một khối bằng 'end'; thiếu 'end' (đang gõ dở) thì coi như khối kéo tới cuối tệp.</summary> */
-    function closeEnd(){ if (is('end')) return nx().e; if (tk().t === 'eof') { errors.push({ at: src.length, msg: "'end' expected" }); return src.length; } fail("'end' expected"); }
+    /**
+     * <summary>Đóng một khối bằng 'end'; thiếu 'end' (đang gõ dở) thì coi như khối kéo tới cuối tệp.</summary>
+     * <param name="op">Token mở khối (function, if, do...): lỗi thiếu 'end' được báo tại đó cho dễ tìm.</param>
+     */
+    function closeEnd(op){
+      if (is('end')) return nx().e;
+      if (tk().t === 'eof') { errors.push(op ? { at: op.s, len: op.e - op.s, msg: "'end' expected to close '" + op.v + "'", code: 'syntax', open: op.v } : { at: src.length, msg: "'end' expected" }); return src.length; }
+      fail("'end' expected" + (op ? " to close '" + op.v + "'" : ''));
+    }
 
     /** <summary>Khai báo biến cục bộ trong phạm vi hiện tại.</summary> */
     function declare(t, kind, from, extra){
@@ -145,6 +159,18 @@
       var sym = lookup(t.v), n = { op: 'name', name: t.v, at: t.s, sym: sym };
       if (sym) { sym.refs.push(t.s); out.refAt[t.s] = sym; } else out.globalRefs.push({ name: t.v, at: t.s });
       return n;
+    }
+    /** <summary>Toàn cục nm viết qua _G (at = vị trí chữ nm trong code).</summary> */
+    function gName(nm, at){
+      out.globalRefs.push({ name: nm, at: at, viaG: true });
+      return { op: 'name', name: nm, at: at, sym: null, viaG: true };
+    }
+    /** <summary>e là _G toàn cục (không phải biến local tên _G).</summary> */
+    function isG(e){ return e && e.op === 'name' && e.name === '_G' && !e.sym && !e.viaG; }
+    /** <summary>Đang đứng ở ["tên"] (chuỗi thường, tên hợp lệ): trả token chuỗi, không thì null.</summary> */
+    function gKey(){
+      var a = toks[p], b = toks[p + 1], c = toks[p + 2];
+      return a && a.t === 'op' && a.v === '[' && b && b.t === 'str' && !b.long && !b.open && /^[A-Za-z_]\w*$/.test(b.v) && !KW[b.v] && c && c.t === 'op' && c.v === ']' ? b : null;
     }
 
     //#region [Expressions]
@@ -188,16 +214,23 @@
     }
 
     function suffixed(){
-      var e = primary();
+      var st = tk().s, e = primary();
       for (;;) {
         var t = tk();
-        if (is('.')) { nx(); var k = name(); e = { op: 'index', obj: e, key: k.v, at: k.s }; }
+        if (isG(e) && is('.') && toks[p + 1] && toks[p + 1].t === 'name') { nx(); var gk = name(); e = gName(gk.v, gk.s); continue; }
+        if (isG(e) && gKey()) { var gs = gKey(); nx(); nx(); nx(); e = gName(gs.v, gs.s + 1); continue; }
+        if (is('.')) { nx(); var k = name(); e = { op: 'index', obj: e, key: k.v, at: k.s }; out.fieldRefs.push({ obj: e.obj, key: k.v, at: k.s, node: e }); }
         else if (is('[')) {
           nx(); var ke = expr(); want(']');
           e = { op: 'index', obj: e, key: ke.op === 'str' ? ke.v : null, keyNode: ke, at: t.s };
         }
-        else if (is(':')) { nx(); var m = name(); e = { op: 'call', fn: e, method: m.v, args: args(), at: m.s }; }
-        else if (is('(') || is('{') || t.t === 'str') e = { op: 'call', fn: e, method: null, args: args(), at: t.s };
+        else if (is(':')) {
+          nx(); var m = name();
+          out.fieldRefs.push({ obj: e, key: m.v, at: m.s, method: true });
+          e = { op: 'call', fn: e, method: m.v, at: m.s, s: st };
+          e.args = args(); e.e = toks[p - 1].e; out.calls.push(e);
+        }
+        else if (is('(') || is('{') || t.t === 'str') { e = { op: 'call', fn: e, method: null, at: t.s, s: st }; e.args = args(); e.e = toks[p - 1].e; out.calls.push(e); }
         else return e;
       }
     }
@@ -215,16 +248,20 @@
     function exprList(){ var l = [expr()]; while (is(',')) { nx(); l.push(expr()); } return l; }
 
     function table(){
-      var t = want('{'), node = { op: 'table', items: [], arr: [], at: t.s, end: t.e };
+      var t = want('{'), node = { op: 'table', items: [], arr: [], at: t.s, end: t.e }, seen = Object.create(null);
+      out.tables.push(node);
+      function key(nm, at, len){ if (seen[nm]) out.dupKeys.push({ key: nm, at: at, len: len, first: seen[nm] }); else seen[nm] = at; }
       while (!is('}')) {
         if (tk().t === 'eof') break;
         var k = tk();
         if (k.t === 'name' && toks[p + 1].v === '=' && toks[p + 1].t === 'op') {
-          nx(); nx(); node.items.push({ key: k.v, at: k.s, value: expr() });
+          nx(); nx(); key(k.v, k.s, k.e - k.s);
+          out.fieldRefs.push({ table: node, key: k.v, at: k.s, write: true });
+          node.items.push({ key: k.v, at: k.s, value: expr() });
         } else if (is('[')) {
-          nx(); var ke = expr(); want(']'); want('=');
+          nx(); var ke = expr(), kt = toks[p - 1]; want(']'); want('=');
           var v = expr();
-          if (ke.op === 'str') node.items.push({ key: ke.v, at: ke.at, value: v });
+          if (ke.op === 'str') { key(ke.v, ke.at, kt.e - ke.at); node.items.push({ key: ke.v, at: ke.at, value: v }); }
         } else node.arr.push(expr());
         if (is(',') || is(';')) nx(); else break;
       }
@@ -237,7 +274,7 @@
      */
     function body(startTok, selfOf, nameStr){
       var f = { op: 'func', at: startTok.s, params: [], vararg: false, returns: [], method: !!selfOf, name: nameStr, doc: docAbove(src, L.comments, startTok.s) };
-      var outer = fn; fn = f;
+      var outer = fn, outerLoops = loops; fn = f; loops = [];
       var lp = want('(');
       var sc = open('function', lp.s);
       f.scope = sc;
@@ -254,9 +291,9 @@
         f.params.push({ name: t.v, sym: declare(t, 'param', t.s, { ann: ann ? ann.type : null, desc: ann ? ann.desc : '' }), ann: ann });
       });
       block();
-      var end = closeEnd();
+      var end = closeEnd(startTok.v === 'function' ? startTok : { v: 'function', s: startTok.s, e: startTok.e });
       close(end);
-      f.end = end; fn = outer;
+      f.end = end; fn = outer; loops = outerLoops;
       out.funcs.push(f);
       return f;
     }
@@ -282,23 +319,39 @@
         if (target.sym) { target.sym.assigns.push(value); target.sym.sets = (target.sym.sets || []).concat(target.at); }
         else addGlobal(target.name, target.at, value, 'var', doc);
       } else if (target.op === 'index' && target.key != null) {
+        target.write = true;
         out.writes.push({ obj: target.obj, key: target.key, at: target.at, value: value, doc: doc });
       }
     }
 
+    function closer(t){ return t.t === 'eof' || (t.t === 'kw' && (t.v === 'end' || t.v === 'else' || t.v === 'elseif' || t.v === 'until')); }
+
+    /**
+     * <summary>Một khối lệnh. Trả về cách khối kết thúc: 'r' (chắc chắn thoát hàm: return, error(), vòng lặp vô tận),
+     * 'b' (chắc chắn thoát vòng lặp: break) hoặc null. Lệnh nằm sau chỗ đã thoát được ghi vào out.unreachable.</summary>
+     */
     function block(){
+      var ended = null, unr = null;
       while (true) {
         var t = tk();
-        if (t.t === 'eof' || (t.t === 'kw' && (t.v === 'end' || t.v === 'else' || t.v === 'elseif' || t.v === 'until'))) return;
-        var before = p;
+        if (closer(t)) return ended;
+        var before = p, f = null;
+        if (ended && !unr) { unr = { s: t.s, e: t.e }; out.unreachable.push(unr); }
         try {
-          if (is('return')) { ret(); continue; }
-          statement();
+          if (is('return')) { ret(); f = 'r'; }
+          else f = statement();
+          // Lua 5.1: return và break phải là lệnh cuối của khối
+          if (f && (t.v === 'return' || t.v === 'break') && t.t === 'kw' && !closer(tk())) {
+            errors.push({ at: tk().s, len: tk().e - tk().s, msg: "'" + t.v + "' must be the last statement of a block", code: 'syntax', last: t.v });
+            if (!unr) unr = { skip: true }; // đã báo lỗi, không báo thêm "không tới được"
+          }
         } catch (e) {
           if (!e.tok) throw e;
-          errors.push({ at: e.tok.s, msg: e.message });
+          errors.push({ at: e.tok.s, len: e.tok.e - e.tok.s, msg: e.message });
           if (p === before) nx(); // luôn tiến ít nhất một token
         }
+        if (unr && !unr.skip) unr.e = toks[p - 1].e;
+        if (f && !ended) ended = f;
       }
     }
 
@@ -312,28 +365,50 @@
 
     function cond(){ return expr(); }
 
+    /** <summary>Một lệnh. Trả về như block(): 'r' | 'b' | null.</summary> */
     function statement(){
-      var t = tk();
-      if (is(';')) { nx(); return; }
+      var t = tk(), lp, r;
+      if (is(';')) { nx(); return null; }
       if (t.t === 'kw') switch (t.v) {
-        case 'break': nx(); return;
-        case 'do': nx(); open('block', t.e); block(); close(closeEnd()); return;
-        case 'while': nx(); cond(); var d = want('do'); open('block', d.e); block(); close(closeEnd()); return;
-        case 'repeat': nx(); open('block', t.e); block(); want('until'); cond(); close(toks[p - 1].e); return;
+        case 'break':
+          nx();
+          if (!loops.length) { errors.push({ at: t.s, len: t.e - t.s, msg: "'break' outside a loop", code: 'syntax' }); return null; }
+          loops[loops.length - 1].brk = true;
+          if (is(';')) nx();
+          return 'b';
+        case 'do': nx(); open('block', t.e); r = block(); close(closeEnd(t)); return r;
+        case 'while': {
+          nx(); var c = cond(), d = want('do'); open('block', d.e);
+          loops.push(lp = { brk: false }); block(); loops.pop();
+          close(closeEnd(t));
+          return c.op === 'true' && !lp.brk ? 'r' : null; // while true do ... end không có break: không bao giờ ra
+        }
+        case 'repeat': {
+          nx(); open('block', t.e);
+          loops.push(lp = { brk: false }); r = block(); loops.pop();
+          want('until'); var u = cond(); close(toks[p - 1].e);
+          if (r === 'r') return 'r'; // thân chạy ít nhất một lần
+          return (u.op === 'false' || u.op === 'nil') && !lp.brk ? 'r' : null;
+        }
         case 'if': return ifStat();
         case 'for': return forStat();
-        case 'function': return funcStat();
-        case 'local': return localStat();
+        case 'function': funcStat(); return null;
+        case 'local': localStat(); return null;
       }
-      exprStat();
+      return exprStat();
     }
 
     function ifStat(){
-      nx(); cond(); var th = want('then');
-      open('block', th.e); block();
-      while (is('elseif')) { close(tk().s); nx(); cond(); th = want('then'); open('block', th.e); block(); }
-      if (is('else')) { close(tk().s); var el = nx(); open('block', el.e); block(); }
-      close(closeEnd());
+      var it = nx(), all = [];
+      cond(); var th = want('then');
+      open('block', th.e); all.push(block());
+      while (is('elseif')) { close(tk().s); nx(); cond(); th = want('then'); open('block', th.e); all.push(block()); }
+      var hasElse = is('else');
+      if (hasElse) { close(tk().s); var el = nx(); open('block', el.e); all.push(block()); }
+      close(closeEnd(it));
+      // Mọi nhánh (có else) đều thoát thì lệnh sau if không tới được
+      if (!hasElse || all.some(function(x){ return !x; })) return null;
+      return all.every(function(x){ return x === 'r'; }) ? 'r' : 'b';
     }
 
     function forStat(){
@@ -342,27 +417,31 @@
         nx(); expr(); want(','); expr(); if (is(',')) { nx(); expr(); }
         var d = want('do');
         open('block', f.s);
-        declare(n1, 'for', d.e, { init: { op: 'num', at: n1.s } });
-        block(); close(closeEnd());
-        return;
+        declare(n1, 'for', d.e, { init: { op: 'num', at: n1.s }, loopAt: f.s });
+        loops.push({}); block(); loops.pop(); close(closeEnd(f));
+        return null;
       }
       var names = [n1];
       while (is(',')) { nx(); names.push(name()); }
       want('in');
       var list = exprList(), d2 = want('do');
       open('block', f.s);
-      names.forEach(function(nt, i){ declare(nt, 'for', d2.e, { init: { op: 'iter', src: list[0], idx: i, at: nt.s } }); });
-      block(); close(closeEnd());
+      names.forEach(function(nt, i){ declare(nt, 'for', d2.e, { init: { op: 'iter', src: list[0], idx: i, at: nt.s }, loopAt: f.s }); });
+      loops.push({}); block(); loops.pop(); close(closeEnd(f));
+      return null;
     }
 
     function funcStat(){
       var ft = nx(), doc = docAbove(src, L.comments, ft.s), first = name(), target = nameNode(first), path = first.v, selfOf = null;
+      if (isG(target) && is('.') && toks[p + 1] && toks[p + 1].t === 'name') { nx(); var gk = name(); target = gName(gk.v, gk.s); path = gk.v; } // function _G.x()
       while (is('.') || is(':')) {
-        var colon = nx().v === ':', k = name();
+        var colon = nx().v === ':', k = name(), obj = target;
         path += (colon ? ':' : '.') + k.v;
-        if (colon) { selfOf = target; target = { op: 'index', obj: target, key: k.v, at: k.s }; break; }
-        target = { op: 'index', obj: target, key: k.v, at: k.s };
+        target = { op: 'index', obj: obj, key: k.v, at: k.s };
+        out.fieldRefs.push({ obj: obj, key: k.v, at: k.s, node: target, method: colon });
+        if (colon) { selfOf = obj; break; }
       }
+      if (target.op === 'index') out.fieldRefs[out.fieldRefs.length - 1].fnDecl = true; // function A.b() / A:b(): khai báo hàm của bảng
       var f = body(ft, selfOf, path);
       f.doc = doc;
       assignTo(target, f, doc);
@@ -404,9 +483,11 @@
           assignTo(tg, v, doc);
           if (v && v.op === 'func' && !v.doc) v.doc = doc;
         });
-        return;
+        return null;
       }
-      if (e.op !== 'call') fail('syntax error near ' + (tk().v || 'end of file'));
+      if (e.op !== 'call') fail('syntax error near ' + (tk().v ? "'" + tk().v + "'" : 'end of file'));
+      // error(...) (hàm chuẩn, không phải biến cục bộ cùng tên) dừng hàm đang chạy
+      return e.fn.op === 'name' && !e.fn.sym && e.fn.name === 'error' && !e.method ? 'r' : null;
     }
     //#endregion
 

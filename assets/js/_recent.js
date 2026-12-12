@@ -41,7 +41,9 @@
   function chips(p, q){
     var out = [], n = p.files ? Object.keys(p.files).filter(function(f){ return /\.lua$/i.test(f); }).length : -1;
     out.push('<span class="chip-s ' + p.kind + '">' + KIND_LAB[p.kind] + '</span>');
-    out.push(p.handle ? '<span class="chip-s disk"><i class="fa-solid fa-hard-drive"></i> This computer</span>' : '<span class="chip-s browser"><i class="fa-solid fa-globe"></i> Browser</span>');
+    out.push(p.handle ? '<span class="chip-s disk"><i class="fa-solid fa-hard-drive"></i> This computer</span>'
+      : p.files ? '<span class="chip-s browser"><i class="fa-solid fa-triangle-exclamation"></i> In browser – move it to your computer</span>'
+      : '<span class="chip-s browser"><i class="fa-solid fa-link-slash"></i> Not available</span>');
     if (n >= 0 && p.kind !== 'file') out.push('<span class="chip-s">' + n + ' script' + (n === 1 ? '' : 's') + '</span>');
     if (p.note) out.push('<span class="chip-s note">' + hl(p.note, q) + '</span>');
     return out.join('');
@@ -108,7 +110,31 @@
 
   /** <summary>Tải lại danh sách từ kho rồi vẽ.</summary> */
   function refresh(){
-    return S.store.all().then(function(l){ list = l; render(); });
+    return S.store.all().then(function(l){ list = l; render(); notices(); });
+  }
+
+  /**
+   * <summary>Thông báo trên đầu Get started: trình duyệt không ghi được ra máy (kèm cách bật),
+   * và dự án cũ còn lưu trong trình duyệt (kèm nút chuyển ra máy).</summary>
+   */
+  function notices(){
+    var el = document.getElementById('stNotices'), html = '';
+    if (!S.disk.supported) {
+      var i = S.disk.blockedInfo();
+      html += '<div class="st-notice err"><i class="fa-solid fa-hard-drive"></i><div><b>' + S.ui.esc(i.browser) + ' can’t save to your computer.</b> ' +
+        'Everlyn Studio keeps code only in files on your computer, never inside the browser, so creating and opening projects is turned off here. ' + S.ui.esc(i.cause) +
+        '<ol>' + i.steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol></div></div>';
+    }
+    var old = list.filter(function(p){ return !p.handle && p.files; });
+    if (old.length) {
+      html += '<div class="st-notice"><i class="fa-solid fa-box-archive"></i><div><b>' + old.length + (old.length > 1 ? ' projects are' : ' project is') + ' still stored inside this browser.</b> ' +
+        'The browser can delete them when it clears its data. ' + (S.disk.supported ? 'Move them to your computer to keep editing.' : 'Download a backup (.mwproj) now and import it in Chrome, Edge or Opera.') +
+        '</div><button class="btn btn-primary" id="stMigrate">' + (S.disk.supported ? '<i class="fa-solid fa-hard-drive"></i> Move to my computer' : '<i class="fa-solid fa-file-export"></i> Download backups') + '</button></div>';
+    }
+    el.innerHTML = html; el.hidden = !html;
+    document.body.classList.toggle('no-fs', !S.disk.supported); // nút tạo/mở mờ đi (bấm vẫn hiện cách bật)
+    var b = document.getElementById('stMigrate');
+    if (b) b.onclick = function(){ S.actions.migrateAll(); };
   }
   //#endregion
 
@@ -130,7 +156,7 @@
       });
     };
     if (!inBrowser) return go();
-    S.ui.confirm('Delete “' + p.name + '”?', 'This item lives only in this browser, not on your computer, so removing it deletes its scripts. Export it first (File › Export project) if you want a copy.', 'Delete').then(function(ok){ if (ok) go(); });
+    S.ui.confirm('Delete “' + p.name + '”?', 'This item was saved inside the browser by an older version and is not on your computer, so removing it deletes its scripts for good. Open it first to move it to your computer or download a backup.', 'Delete').then(function(ok){ if (ok) go(); });
   }
 
   function rename(p){

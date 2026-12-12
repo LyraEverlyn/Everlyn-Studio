@@ -41,6 +41,8 @@
   //#region [Snippets]
   /** <summary>Snippet cú pháp Monaco ($1, ${1:tên}, $0 = vị trí con trỏ cuối).</summary> */
   var SNIPPETS = [
+    { label: 'region', body: '--#region ${1:Name}\n$0\n--#endregion', doc: ['Foldable region (--#region / --#endregion)', 'Vùng thu gọn được (--#region / --#endregion)'] },
+    { label: 'summary', body: '---${1:What the function does}\n---@param ${2:name} ${3:any} ${4:description}\n---@return ${5:any}', doc: ['Doc comment above a function (summary, @param, @return)', 'Chú thích mô tả trên hàm (summary, @param, @return)'] },
     { label: 'if', body: 'if ${1:condition} then\n\t$0\nend', doc: ['if ... then ... end', 'Khối if ... then ... end'] },
     { label: 'ifelse', body: 'if ${1:condition} then\n\t$2\nelse\n\t$0\nend', doc: ['if ... else ... end', 'Khối if ... else ... end'] },
     { label: 'elseif', body: 'elseif ${1:condition} then\n\t$0', doc: ['Another branch of an if', 'Thêm một nhánh cho if'] },
@@ -83,6 +85,7 @@
     ['tonumber(e:any, base?:number) -> number|nil', 'Converts a value to a number; nil if it cannot be converted.', 'Chuyển giá trị sang số; trả về nil nếu không chuyển được.'],
     ['tostring(e:any) -> string', 'Converts any value to a string (uses __tostring when present).', 'Chuyển giá trị bất kỳ sang chuỗi (dùng __tostring nếu có).'],
     ['type(v:any) -> string', 'Name of the type: "nil", "number", "string", "boolean", "table", "function", "thread", "userdata".', 'Trả về tên kiểu dữ liệu: "nil", "number", "string", "boolean", "table", "function", "thread", "userdata".'],
+    ['_G: table', 'The table of all global variables of this scope. _G.x and _G["x"] are the same as the global x. In Mini World, Creative Tools and each UI have their own _G, so they still cannot see each other.', 'Bảng chứa mọi biến toàn cục của phạm vi này. _G.x và _G["x"] chính là biến toàn cục x. Trong Mini World, Công cụ sáng tạo và mỗi UI có _G riêng nên vẫn không thấy nhau.'],
     ['_VERSION: string', 'Global variable with the running Lua version ("Lua 5.1").', 'Biến toàn cục chứa phiên bản Lua đang chạy ("Lua 5.1").'],
     ['xpcall(f:function, err:function) -> boolean, any...', 'Like pcall, but err handles the error. Lua 5.1: f cannot receive arguments.', 'Giống pcall nhưng dùng hàm err để xử lý lỗi. Lua 5.1: không truyền được tham số cho f.'],
     ['unpack(list:table, i?:number, j?:number) -> any...', 'Returns the elements of list from i to j as separate values.', 'Trả về các phần tử của table từ i đến j dưới dạng nhiều giá trị.'],

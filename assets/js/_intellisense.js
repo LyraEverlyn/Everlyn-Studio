@@ -24,7 +24,7 @@
    * globals: tên toàn cục kèm kiểu (bảng có fields để gợi ý sau dấu chấm). suggest: gợi ý thêm cho ngữ cảnh đặc biệt
    * (vd tên sự kiện trong chuỗi, ID). ctx = { path, model, position, offset, range, typed, where: 'code'|'string'|'member', an, env }.</param>
    */
-  function addProvider(p){ providers = providers.filter(function(x){ return x.id !== p.id; }).concat(p); envCache = null; }
+  function addProvider(p){ providers = providers.filter(function(x){ return x.id !== p.id; }).concat(p); envCache = {}; }
 
   addProvider({
     id: 'lua',
@@ -34,7 +34,7 @@
 
   //#region [Analysis] Phân tích tệp (nhớ theo nội dung) và môi trường của phạm vi
   var anCache = {};   // path → { text, an }
-  var envCache = null;
+  var envCache = {};  // danh sách tệp (đã sắp xếp) → { files, env }
 
   function analysis(path){
     var text = S.scopes.textOf(path), c = anCache[path];
@@ -44,12 +44,17 @@
     return an;
   }
 
-  /** <summary>Môi trường kiểu cho tệp: tệp này + các tệp cùng phạm vi đang bật. Dựng lại khi có tệp đổi nội dung.</summary> */
+  /**
+   * <summary>Môi trường kiểu cho tệp: tệp này + các tệp cùng phạm vi đang bật. Dựng lại khi có tệp đổi nội dung.
+   * Nhớ theo danh sách tệp (sắp xếp), nên mọi tệp cùng phạm vi dùng chung một môi trường (chẩn đoán cả dự án không phải dựng lại).</summary>
+   */
   function envFor(path){
-    var paths = [path].concat(S.scopes.peers(path)), files = paths.map(function(p){ return { path: p, an: analysis(p) }; });
-    if (envCache && envCache.files.length === files.length && envCache.files.every(function(f, i){ return f.path === files[i].path && f.an === files[i].an; })) return envCache.env;
+    var paths = [path].concat(S.scopes.peers(path)).sort(), key = paths.join('\n');
+    var files = paths.map(function(p){ return { path: p, an: analysis(p) }; }), c = envCache[key];
+    if (c && c.files.every(function(f, i){ return f.an === files[i].an; })) return c.env;
+    if (Object.keys(envCache).length > 24) envCache = {};
     var env = new T.Env(files, providers);
-    envCache = { files: files, env: env };
+    envCache[key] = { files: files, env: env };
     return env;
   }
   //#endregion
@@ -232,7 +237,7 @@
       var colon = prev.v === ':', b = back(an, k - 2, 0);
       if (!b) return { suggestions: extra };
       var bt = env.ev(b.node);
-      return { suggestions: extra.concat(memberItems(env, bt, colon, range, path)) };
+      return { suggestions: extra.concat(callParens(memberItems(env, bt, colon, range, path), model, pos, an, off - typed.length)) };
     }
 
     // Đặt tên mới: không gợi ý (trừ "local function")
@@ -248,7 +253,7 @@
       if (s.name === typed && s.at === off - typed.length) return; // chính tên đang gõ
       var t = env.symType(s);
       add({
-        label: s.name, kind: s.kind === 'localfn' ? K.Function : kindOf(t), insertText: s.name, range: range,
+        label: s.name, kind: s.kind === 'localfn' ? K.Function : kindOf(t), insertText: s.name, range: range, _fn: t, _user: true,
         detail: (s.kind === 'param' || s.kind === 'self' ? tr('param') : tr('local')) + ' · ' + T.show(t),
         documentation: md(signatureLine(s.kind === 'param' ? '(' + tr('param') + ') ' : 'local ', s.name, t), (s.doc && s.doc.text) || s.desc || docOf(t)),
         sortText: '0' + s.name
@@ -260,7 +265,7 @@
       var d = g.defs[0];
       if (g.name === typed && g.defs.length === 1 && d.path === path && d.at === off - typed.length) return;
       add({
-        label: g.name, kind: kindOf(g.type), insertText: g.name, range: range,
+        label: g.name, kind: kindOf(g.type), insertText: g.name, range: range, _fn: g.type, _user: true,
         detail: tr('global') + ' · ' + (d.path === path ? tr('thisFile') : d.path),
         documentation: md(signatureLine('', g.name, g.type), (d.doc && d.doc.text) || docOf(g.type), where(d.path, d.at, path)),
         sortText: '1' + g.name
@@ -272,7 +277,7 @@
     Object.keys(env.ext).forEach(function(nm){
       var e = env.ext[nm];
       add({
-        label: nm, kind: kindOf(e.type), insertText: nm, range: range,
+        label: nm, kind: kindOf(e.type), insertText: nm, range: range, _fn: e.type,
         detail: (e.source || '') + ' · ' + T.show(e.type),
         documentation: md(signatureLine('', nm, e.type), e.doc),
         sortText: '2' + nm
@@ -290,7 +295,7 @@
         sortText: '4' + sn.label
       });
     });
-    return { suggestions: list };
+    return { suggestions: callParens(list, model, pos, an, off - typed.length) };
   }
 
   function kwItem(kw, range){
@@ -311,12 +316,40 @@
         : (tr('field') === 'field' ? '(field) ' : '(trường) ') + label + ': ' + T.show(ft);
       return {
         label: m.name, kind: ft.k === 'function' ? (colon || ft.method ? K.Method : K.Function) : ft.k === 'table' ? K.Struct : K.Field,
-        insertText: m.name, range: range,
-        detail: T.show(ft),
+        insertText: m.name, range: range, _fn: ft, _colon: colon, _user: !!f.path,
+        detail: (f.internal ? (tr('field') === 'field' ? 'internal · ' : 'nội bộ · ') : '') + T.show(ft),
         documentation: md(code, (f.doc && (f.doc.text != null ? f.doc.text : f.doc)) || docOf(ft), f.path ? where(f.path, f.at, path) : ''),
-        sortText: (m.name.indexOf('__') === 0 ? '9' : '0') + m.name
+        sortText: (m.name.indexOf('__') === 0 ? '9' : f.internal ? '8' : '0') + m.name
       };
     });
+  }
+
+  /**
+   * <summary>Chọn một hàm thì chèn luôn ngoặc: name(${1:a}, ${2:b}) với chỗ điền cho tham số bắt buộc, rồi hiện chữ ký.
+   * Không thêm khi: tắt trong cài đặt, ngay sau đã có "(", đang khai báo (function A:b), hoặc hàm tự viết đứng làm đối số
+   * (thường là truyền hàm xử lý: registerEvent("...", onHit)).</summary>
+   */
+  function callParens(list, model, pos, an, start){
+    if (!S.settings.get('callParens')) return list;
+    var line = model.getLineContent(pos.lineNumber), after = line.slice(pos.column - 1), before = line.slice(0, pos.column - 1);
+    if (/^\w*\s*\(/.test(after) || /\bfunction\s+[\w.:]*$/.test(before)) return list;
+    var toks = an.tokens, prev = toks[P.tokenIndex(an, start) - 1];
+    var asArg = (isOp(prev, '(') || isOp(prev, ',')) && !!callAt(an, start);
+    list.forEach(function(it){
+      var ft = it._fn;
+      if (!ft || ft.k !== 'function' || (it._user && asArg)) return;
+      var ps = (ft.params || []).slice();
+      if (it._colon && !ft.method) ps = ps.slice(1);
+      if (!it._colon && ft.method && it._colon !== undefined) ps.unshift({ name: 'self' });
+      var req = ps.filter(function(p){ return !p.opt && p.name !== '...'; });
+      var esc = function(x){ return String(x).replace(/[$}\\]/g, '\\$&'); };
+      var body = req.map(function(p, i){ return '${' + (i + 1) + ':' + esc(p.name) + '}'; }).join(', ');
+      if (!req.length && (ps.length || ft.vararg)) body = '$1';
+      it.insertText = esc(it.insertText) + '(' + body + ')$0';
+      it.insertTextRules = monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet;
+      if (ps.length || ft.vararg) it.command = { id: 'editor.action.triggerParameterHints', title: 'Signature' };
+    });
+    return list;
   }
 
   /** <summary>Con trỏ đang ở danh sách tham số khi khai báo hàm: function f(a, | ) — đang đặt tên mới.</summary> */
@@ -492,7 +525,7 @@
   S.intellisense = {
     install: install, addProvider: addProvider, analysis: analysis, envFor: envFor, localAt: localAt,
     /** <summary>Xóa bộ nhớ đệm (khi đóng/mở dự án hoặc bật/tắt script).</summary> */
-    reset: function(){ anCache = {}; envCache = null; },
+    reset: function(){ anCache = {}; envCache = {}; },
     // Lộ ra để kiểm thử
     _complete: complete, _signature: signature, _hover: hover
   };

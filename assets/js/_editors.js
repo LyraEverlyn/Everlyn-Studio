@@ -6,6 +6,8 @@
  *   hoặc thả vào mép một nhóm để chia mới (giữ Ctrl/Alt khi thả = sao chép), menu chuột phải, mở lại tab vừa đóng.
  * - Mỗi nhóm có một Monaco editor; cùng một tệp mở ở nhiều nhóm dùng chung một model (sửa bên này thấy bên kia).
  * - Bố cục nhóm + tab được lưu theo dự án (S.prefs 'layout.&lt;id&gt;') và mở lại lần sau.
+ * - Lưu tệp (Ctrl+S, Save all, tự lưu): ghi thẳng ra ổ đĩa; lỗi thì hiện nguyên nhân + cách khắc phục (_disk.js),
+ *   tệp bị sửa ở ngoài thì hỏi Compare / Overwrite / Use disk version. Trạng thái lưu báo qua hooks.saveState.
  * Bố cục là cây: lá { g: nhóm }, nhánh { dir: 'row' | 'col', kids: [...], sizes: [tỉ lệ] }.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -24,7 +26,7 @@
   var closed = [];      // tab vừa đóng (mở lại bằng Alt+Shift+T)
   var maxed = null;     // nhóm đang phóng to (ẩn nhóm khác)
   var seq = 0;
-  var hooks = { active: function(){}, dirty: function(){}, pos: function(){}, reveal: function(){} };
+  var hooks = { active: function(){}, dirty: function(){}, pos: function(){}, reveal: function(){}, saveState: function(){} };
 
   //#region [Monaco]
   function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
@@ -40,6 +42,7 @@
   /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
   function defineTheme(){
     var h = function(n){ return cssVar(n).replace('#', ''); };
+    var h2 = function(n, alt){ return h(cssVar(n) ? n : alt); }; // bộ màu cũ chưa có biến mới thì dùng màu gần nhất
     monaco.editor.defineTheme('studio', {
       base: cssVar('--ed-base') === 'light' ? 'vs' : 'vs-dark', inherit: true,
       rules: [
@@ -48,7 +51,12 @@
         { token: 'string', foreground: h('--ed-string') },
         { token: 'number', foreground: h('--ed-number') },
         { token: 'delimiter', foreground: h('--ed-op') },
-        { token: 'identifier', foreground: h('--ed-fg') }
+        { token: 'identifier', foreground: h('--ed-fg') },
+        // API Mini World (semantic tokens từ _mw-colors.js)
+        { token: 'mwModule', foreground: h2('--ed-mw-module', '--ed-func') },
+        { token: 'mwMethod', foreground: h2('--ed-mw-method', '--ed-func') },
+        { token: 'mwConst', foreground: h2('--ed-mw-const', '--ed-number') },
+        { token: 'mwEvent', foreground: h2('--ed-mw-event', '--ed-string') }
       ],
       colors: {
         'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
@@ -57,6 +65,18 @@
         'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
         'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d'),
         'minimap.background': cssVar('--ed-bg'),
+        // Lỗi / cảnh báo / thông tin (_diagnostics.js) và CodeLens "N references" (_symbols.js)
+        'editorError.foreground': hexColor(cssVar('--rose')), 'editorWarning.foreground': hexColor(cssVar('--gold')),
+        'editorInfo.foreground': hexColor(cssVar('--sky')), 'editorCodeLens.foreground': hexColor(cssVar('--ed-comment')),
+        'editorOverviewRuler.errorForeground': hexColor(cssVar('--rose')), 'editorOverviewRuler.warningForeground': hexColor(cssVar('--gold')),
+        // Khung xem nhanh (peek references / definition): cùng nền code và panel của theme
+        'peekView.border': hexColor(cssVar('--lav-d')), 'peekViewTitle.background': hexColor(cssVar('--panel')),
+        'peekViewTitleLabel.foreground': hexColor(cssVar('--text')), 'peekViewTitleDescription.foreground': hexColor(cssVar('--muted')),
+        'peekViewEditor.background': hexColor(cssVar('--ed-bg')), 'peekViewEditorGutter.background': hexColor(cssVar('--ed-bg')),
+        'peekViewResult.background': hexColor(cssVar('--panel')), 'peekViewResult.fileForeground': hexColor(cssVar('--text')),
+        'peekViewResult.lineForeground': hexColor(cssVar('--muted')), 'peekViewResult.selectionBackground': hexColor(cssVar('--row-on')),
+        'peekViewResult.selectionForeground': hexColor(cssVar('--text')),
+        'peekViewEditor.matchHighlightBackground': hexColor(cssVar('--gold-s')), 'peekViewResult.matchHighlightBackground': hexColor(cssVar('--gold-s')),
         // Thanh cuộn (vùng code, khung gợi ý, phần tài liệu, hover): cùng màu thanh cuộn của giao diện
         'scrollbarSlider.background': hexColor(cssVar('--scroll')), 'scrollbarSlider.hoverBackground': hexColor(cssVar('--scroll-h')),
         'scrollbarSlider.activeBackground': hexColor(cssVar('--scroll-h'))
@@ -87,7 +107,8 @@
     // Tắt gợi ý theo chữ của Monaco (lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác).
     // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
     o.wordBasedSuggestions = 'off';
-    o.suggest = { showWords: false, preview: true };
+    o.suggest = { showWords: false, preview: true, showInlineDetails: false };
+    o['semanticHighlighting.enabled'] = true; // màu riêng cho API Mini World
     o.fixedOverflowWidgets = true; // khung gợi ý/hover không bị cắt bởi mép nhóm editor
     var ed = g.editor = monaco.editor.create(g.host, o);
     roomySuggest(ed);
@@ -95,6 +116,7 @@
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModelOptions(function(){ if (hooks.foot) hooks.foot(g); });
+    ed.onDidBlurEditorText(function(){ if (S.settings.get('autoSave') === 'focus') autoSaveAll(); });
     return ed;
   }
 
@@ -107,15 +129,16 @@
    */
   function roomySuggest(ed){
     try {
+      var fs = S.settings.fontSize(), sf = Math.max(11, Math.round(fs * 0.92));
+      // Khung gợi ý gọn: chữ nhỏ hơn code một chút, 9 dòng
+      ed.updateOptions({ suggestFontSize: sf, suggestLineHeight: Math.round(sf * 1.65) });
       var c = ed.getContribution('editor.contrib.suggestController'), w = c && c.widget && c.widget.value;
       if (!w || !w._persistedSize) return;
-      var width = Math.max(Math.round(S.settings.fontSize() * 24), 420);
-      var lh = ed.getOption(monaco.editor.EditorOption.lineHeight) || 20;
-      w._persistedSize.store({ width: width, height: lh * 12 + 2 }); // 12 dòng
-      if (w._setDetailsVisible) w._setDetailsVisible(true);
-      // Phần tài liệu bên cạnh: mặc định 330px, cho rộng theo cỡ chữ
+      w._persistedSize.store({ width: Math.max(Math.round(sf * 19), 280), height: Math.round(sf * 1.65) * 9 + 2 });
+      // Tài liệu bên cạnh: theo cài đặt (mặc định tắt); Ctrl+Space khi danh sách đang mở để bật/tắt nhanh
+      if (w._setDetailsVisible) w._setDetailsVisible(!!S.settings.get('suggestDocs'));
       var dw = w._details && w._details.widget;
-      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(S.settings.fontSize() * 26), 360), dw._size.height);
+      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(sf * 24), 320), dw._size.height);
     } catch (e) { /* bản Monaco khác: giữ mặc định */ }
   }
 
@@ -137,24 +160,32 @@
       // Sửa nội dung thì tab xem trước thành tab thường
       groups.forEach(function(g){ if (g.preview === path) { g.preview = null; renderTabs(g); } });
       markDirty(path);
+      if (!e.silent && S.settings.get('autoSave') === 'delay') autoSoon(path);
     });
     return e;
   }
 
   function isDirty(path){ var e = models[path]; return !!e && e.model.getAlternativeVersionId() !== e.saved; }
+  /** <summary>Mọi tệp chưa lưu, kể cả tệp không mở tab (vd sửa qua "đổi tên" F2 trên nhiều tệp).</summary> */
+  function dirtyPaths(){ return Object.keys(models).filter(isDirty); }
   function openPaths(){ var s = {}; groups.forEach(function(g){ g.tabs.forEach(function(t){ s[t.p] = 1; }); }); return Object.keys(s); }
   function openIn(path){ return groups.filter(function(g){ return idx(g, path) >= 0; }); }
 
   function markDirty(path){
-    var d = isDirty(path);
-    area.querySelectorAll('.tab').forEach(function(t){ if (t.dataset.p === path) t.classList.toggle('dirty', d); });
+    var d = isDirty(path), st = state[path];
+    area.querySelectorAll('.tab').forEach(function(t){
+      if (t.dataset.p !== path) return;
+      t.classList.toggle('dirty', d);
+      ['failed', 'gone', 'changed'].forEach(function(k){ t.classList.toggle(k, !!st && st.kind === k); });
+    });
     hooks.dirty(path, d);
+    hooks.saveState();
   }
 
   /** <summary>Bỏ model khi không còn nhóm nào mở tệp.</summary> */
   function dropModel(path){
     if (!models[path] || openIn(path).length) return;
-    models[path].model.dispose(); delete models[path];
+    models[path].model.dispose(); delete models[path]; delete state[path];
   }
   //#endregion
 
@@ -371,8 +402,9 @@
     g.tabs.sort(function(a, b){ return (b.pin ? 1 : 0) - (a.pin ? 1 : 0); });
     g.tabsEl.innerHTML = g.tabs.map(function(t){
       var p = t.p, fi = S.ui.fileIcon(p), dup = g.tabs.some(function(o){ return o.p !== p && W.baseOf(o.p) === W.baseOf(p); });
-      return '<div class="tab' + (p === g.active ? ' on' : '') + (isDirty(p) ? ' dirty' : '') + (t.pin ? ' pin' : '') + (g.preview === p ? ' preview' : '') +
-        '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + (g.preview === p ? ' (preview: double-click to keep open)' : '') + '">' +
+      var st = state[p], stTip = !st ? '' : st.kind === 'gone' ? ' (deleted on disk: Ctrl+S creates it again)' : st.kind === 'changed' ? ' (changed on disk: Ctrl+S lets you compare)' : ' (could not save: ' + (st.err && st.err.name || 'error') + ')';
+      return '<div class="tab' + (p === g.active ? ' on' : '') + (isDirty(p) ? ' dirty' : '') + (t.pin ? ' pin' : '') + (g.preview === p ? ' preview' : '') + (st ? ' ' + st.kind : '') +
+        '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + stTip + (g.preview === p ? ' (preview: double-click to keep open)' : '') + '">' +
         '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span>' +
         (dup && W.parentOf(p) ? '<span class="dir">' + esc(W.parentOf(p)) + '</span>' : '') +
         (t.pin ? '<button class="icon-btn x" data-unpin title="Unpin"><i class="fa-solid fa-thumbtack"></i></button>'
@@ -390,6 +422,7 @@
     o = o || {};
     if (!ws || !(path in ws.files)) return;
     try { await loadMonaco(); } catch(e) { S.ui.toast('Could not load the code editor. Check the internet connection and reload.', 'err'); return; }
+    if (!ws || !(path in ws.files)) return; // dự án đã đóng trong lúc chờ nạp Monaco
     var g = o.group || cur || groups[0], i = idx(g, path);
     if (i < 0) {
       var at = o.index != null ? o.index : idx(g, g.active) + 1 || g.tabs.length;
@@ -705,27 +738,175 @@
   }, { passive: false, capture: true });
   //#endregion
 
-  //#region [Save]
-  /** <summary>Lưu một tệp. Trả true khi thành công.</summary> */
-  async function saveFile(path){
-    path = path || (cur && cur.active);
-    if (!path || !models[path]) return false;
-    var e = models[path], ver = e.model.getAlternativeVersionId();
+  //#region [Save] Ghi ra ổ đĩa, tự lưu, lỗi + cách khắc phục, tệp bị sửa/xóa ở ngoài
+  // state[path] = { kind: 'failed', err } (lưu lỗi) | { kind: 'gone' } (tệp đã bị xóa ở ngoài)
+  //   | { kind: 'changed' } (tệp bị sửa ở ngoài trong lúc còn sửa chưa lưu) – hiện trên tab và thanh trạng thái
+  var state = {}, saving = {}, autoTimers = {}, AUTO_DELAY = 1000;
+
+  function setState(path, st){ if (st) state[path] = st; else delete state[path]; markDirty(path); }
+
+  /** <summary>Đặt nội dung model như vừa đọc từ đĩa: giữ được Undo, không tính là sửa, không kích hoạt tự lưu.</summary> */
+  function setFromDisk(path, text){
+    var e = models[path];
+    if (!e) return;
+    if (e.model.getValue() !== text) {
+      e.silent = true;
+      e.model.pushEditOperations([], [{ range: e.model.getFullModelRange(), text: text }], function(){ return null; });
+      e.model.pushStackElement();
+      e.silent = false;
+    }
+    e.saved = e.model.getAlternativeVersionId();
+    setState(path, null);
+  }
+
+  /**
+   * <summary>Lưu một tệp. Trả true khi thành công.</summary>
+   * <param name="o">{ auto: tự lưu (không mở hộp thoại, không xin quyền), force: ghi đè dù tệp bị sửa ở ngoài }</param>
+   */
+  async function saveFile(path, o){
+    o = o || {};
+    path = typeof path === 'string' ? path : cur && cur.active;
+    if (!path || !models[path] || !ws) return false;
+    if (saving[path]) { await saving[path]; if (!isDirty(path) && !o.force) return true; }
+    var e = models[path], ver = e.model.getAlternativeVersionId(), text = e.model.getValue(), w = ws;
+    var job = (async function(){
+      // Ctrl+S là cú bấm của người dùng: xin lại quyền ngay nếu trình duyệt đã quên (sau khi khởi động lại...)
+      if (!o.auto && await w.permission(false) !== 'granted') await w.permission(true);
+      var st = state[path], force = o.force || (st && st.kind === 'gone');
+      // Đĩa đã có bản mới (phát hiện khi quét lại) trong lúc còn sửa chưa lưu: hỏi trước khi ghi đè
+      if (!force && st && (st.kind === 'changed' || (st.err && st.err.name === 'ConflictError'))) throw S.disk.conflict(path, w.files[path]);
+      await w.write(path, text, { force: force });
+    })();
+    saving[path] = job; hooks.saveState();
     try {
-      await ws.write(path, e.model.getValue());
-      e.saved = ver; markDirty(path);
+      await job;
+      if (ws !== w || !models[path]) return true;
+      e.saved = ver; setState(path, null);
       return true;
     } catch(err) {
       console.error(err);
-      S.ui.toast('Could not save ' + W.baseOf(path) + ': ' + (err.message || err), 'err');
-      return false;
+      if (ws !== w || !models[path]) return false;
+      setState(path, { kind: 'failed', err: err });
+      if (o.auto) { autoFailed(path, err); return false; }
+      return resolveFailure(path, err);
+    } finally {
+      if (saving[path] === job) delete saving[path];
+      hooks.saveState();
     }
   }
 
+  /** <summary>Hộp thoại khắc phục khi lưu lỗi; chạy hành động được chọn. Trả true nếu cuối cùng đã lưu được.</summary> */
+  async function resolveFailure(path, err){
+    var a = await S.disk.fixDialog(err, { op: 'save', name: W.baseOf(path) });
+    if (!models[path]) return false;
+    if (a === 'allow') { await ws.permission(true); return saveFile(path); }
+    if (a === 'retry') return saveFile(path, { force: err.name === 'NotFoundError' });
+    if (a === 'overwrite') return saveFile(path, { force: true });
+    if (a === 'compare') a = await compare(path, err.diskText);
+    if (a === 'overwrite') return saveFile(path, { force: true });
+    if (a === 'reload') { // đọc lại để cập nhật thời điểm sửa đã biết, rồi thay nội dung editor (Ctrl+Z vẫn lấy lại được bản của bạn)
+      try { setFromDisk(path, await ws.read(path)); } catch(e) { S.disk.fixDialog(e, { op: 'read', name: W.baseOf(path), actions: [] }); return false; }
+      return true;
+    }
+    if (a === 'saveAs') return saveAs(path);
+    return false;
+  }
+
+  /** <summary>Lưu nội dung đang sửa vào một tệp khác do người dùng chọn (lối thoát khi tệp gốc không ghi được).</summary> */
+  async function saveAs(path){
+    var h;
+    try { h = await showSaveFilePicker({ id: 'studio-file', startIn: 'documents', suggestedName: W.baseOf(path), types: [{ description: 'Lua script', accept: { 'text/plain': ['.lua', '.txt', '.json'] } }] }); } catch(e) { return false; }
+    try { await S.disk.write(h, (ws.bom[path] ? '﻿' : '') + models[path].model.getValue()); }
+    catch(e) { S.disk.fixDialog(e, { op: 'save', name: h.name, actions: [] }); return false; }
+    S.ui.toast('Saved a copy as “' + h.name + '”. “' + W.baseOf(path) + '” in the project is still unsaved.', 'ok');
+    return false;
+  }
+
+  /**
+   * <summary>So sánh bản đang sửa với bản trên đĩa (Monaco diff, bên trái = trên đĩa). Trả 'overwrite' | 'reload' | null.</summary>
+   */
+  async function compare(path, diskText){
+    var diff = null, orig = null;
+    var v = await S.ui.dialog({
+      title: 'Compare “' + W.baseOf(path) + '”', wide: true,
+      html: '<p class="dk-cmp-lab"><span>On disk (changed outside)</span><span>Your version (unsaved)</span></p><div class="dk-diff" id="dkDiff"></div>' +
+        '<div class="dk-acts"><button class="btn btn-primary" data-x="overwrite"><i class="fa-solid fa-file-pen"></i> Keep mine (overwrite)</button>' +
+        '<button class="btn" data-x="reload"><i class="fa-solid fa-file-import"></i> Use disk version</button></div>',
+      onOpen: function(d){
+        d.classList.add('xwide');
+        orig = monaco.editor.createModel(diskText || '', models[path].model.getLanguageId());
+        diff = monaco.editor.createDiffEditor(d.querySelector('#dkDiff'), { theme: 'studio', automaticLayout: true, readOnly: true, originalEditable: false, renderSideBySide: true, minimap: { enabled: false }, fontSize: S.settings.fontSize() });
+        diff.setModel({ original: orig, modified: models[path].model });
+      }
+    });
+    if (diff) { diff.setModel(null); diff.dispose(); }
+    if (orig) orig.dispose();
+    document.getElementById('dlg').classList.remove('xwide');
+    return v === 'overwrite' || v === 'reload' ? v : null;
+  }
+
+  /** <summary>Lưu mọi tệp chưa lưu. Dừng ở tệp đầu tiên người dùng không khắc phục được.</summary> */
   async function saveAll(){
-    var n = 0;
-    for (var p of openPaths()) if (isDirty(p) && await saveFile(p)) n++;
+    var n = 0, list = dirtyPaths();
+    for (var p of list) { if (await saveFile(p)) n++; else break; }
     if (n) S.ui.toast('Saved ' + n + ' file' + (n > 1 ? 's' : '') + '.', 'ok');
+    return n === list.length;
+  }
+
+  //#region [Auto save] Tắt / sau 1 giây ngừng gõ / khi rời editor hoặc cửa sổ (giống VS Code)
+  var autoNotified = {};
+  function autoSoon(path){
+    clearTimeout(autoTimers[path]);
+    autoTimers[path] = setTimeout(function(){ delete autoTimers[path]; if (isDirty(path) && !state[path]) saveFile(path, { auto: true }); }, AUTO_DELAY);
+  }
+  function autoSaveAll(){ dirtyPaths().forEach(function(p){ if (!state[p]) saveFile(p, { auto: true }); }); } // tệp đang lỗi/xung đột: chờ người dùng xử lý
+  /** <summary>Tự lưu lỗi: không mở hộp thoại giữa lúc gõ; báo một lần, chi tiết + cách khắc phục ở thanh trạng thái.</summary> */
+  function autoFailed(path, err){
+    var key = path + '|' + err.name;
+    if (autoNotified[key]) return;
+    autoNotified[key] = 1;
+    S.ui.toast('Auto save could not save ' + W.baseOf(path) + '. Click “Save failed” in the status bar to see how to fix it.', 'err');
+  }
+  addEventListener('blur', function(){ if (ws && S.settings.get('autoSave') === 'focus') autoSaveAll(); });
+  document.addEventListener('visibilitychange', function(){ if (document.hidden && ws && S.settings.get('autoSave') !== 'off') autoSaveAll(); });
+  S.settings.on(function(k, v){ if (k === 'autoSave' && v !== 'off' && ws) autoSaveAll(); });
+  //#endregion
+
+  /**
+   * <summary>Áp thay đổi trên đĩa (S.shell sau ws.rescan()): tệp không có sửa chưa lưu thì nạp bản mới;
+   * có sửa chưa lưu thì giữ, lần lưu sau sẽ hỏi Compare / Overwrite; tệp bị xóa thì đánh dấu trên tab.</summary>
+   * <returns>{ reloaded: [path], kept: [path], gone: [path] }</returns>
+   */
+  function diskChanged(r){
+    var out = { reloaded: [], kept: [], gone: [] };
+    r.changed.concat(r.added).forEach(function(p){
+      if (!models[p]) return;
+      if (isDirty(p)) { out.kept.push(p); setState(p, { kind: 'changed' }); return; }
+      setFromDisk(p, ws.files[p]); out.reloaded.push(p);
+    });
+    r.removed.forEach(function(p){
+      if (!models[p]) return;
+      if (!openIn(p).length && !isDirty(p)) { dropModel(p); return; }
+      setState(p, { kind: 'gone' }); out.gone.push(p);
+    });
+    // Tệp được tạo lại ở ngoài: bỏ dấu "đã xóa"
+    r.added.forEach(function(p){ if (state[p] && state[p].kind === 'gone') setState(p, null); });
+    return out;
+  }
+
+  /** <summary>Tình trạng lưu cho thanh trạng thái: { dirty, saving, failed: [path], gone: [path] }.</summary> */
+  function saveState(){
+    var failed = [], gone = [];
+    Object.keys(state).forEach(function(p){ (state[p].kind === 'gone' ? gone : failed).push(p); }); // failed gồm cả 'changed'
+    return { dirty: dirtyPaths().length, saving: Object.keys(saving).length, failed: failed, gone: gone };
+  }
+
+  /** <summary>Mở lại hộp thoại khắc phục của tệp lưu lỗi đầu tiên (bấm "Save failed" ở thanh trạng thái).</summary> */
+  function fixFirst(){
+    var p = Object.keys(state).filter(function(x){ return state[x].kind !== 'gone'; })[0];
+    if (!p) return;
+    openFile(p);
+    resolveFailure(p, state[p].err || S.disk.conflict(p, ws.files[p]));
   }
   //#endregion
 
@@ -788,7 +969,7 @@
 
   /** <summary>Hỏi lưu tệp chưa lưu rồi đóng hết. Trả true nếu được phép rời dự án.</summary> */
   async function leave(){
-    var dirty = openPaths().filter(isDirty);
+    var dirty = dirtyPaths();
     if (dirty.length) {
       var v = await S.ui.dialog({
         title: 'Save changes before closing?',
@@ -799,6 +980,8 @@
       if (v !== 'discard') for (var p of dirty) if (!await saveFile(p)) return false;
     }
     clearTimeout(saveTimer); layoutKey = null;
+    Object.keys(autoTimers).forEach(function(p){ clearTimeout(autoTimers[p]); });
+    autoTimers = {}; state = {}; autoNotified = {};
     Object.keys(models).forEach(function(p){ models[p].model.dispose(); });
     models = {};
     groups.forEach(function(g){ if (g.editor) g.editor.setModel(null); });
@@ -853,12 +1036,14 @@
 
   S.editors = {
     hooks: hooks, dragFile: null, load: loadMonaco, attach: attach, leave: leave, open: openFile,
-    anyDirty: function(){ return openPaths().some(isDirty); }, openPaths: openPaths,
+    anyDirty: function(){ return dirtyPaths().length > 0; }, openPaths: openPaths,
     textOf: function(p){ return models[p] ? models[p].model.getValue() : null; },
     /** <summary>Model Monaco của tệp (tạo nếu chưa có), dùng cho definition/references sang tệp khác.</summary> */
     modelFor: function(p){ return modelOf(p).model; },
-    save: saveFile, saveAll: saveAll, renamed: renamed, closePath: closePath, reopen: reopen, trigger: trigger,
+    save: saveFile, saveAll: saveAll, saveState: saveState, fixFirst: fixFirst, diskChanged: diskChanged, renamed: renamed, closePath: closePath, reopen: reopen, trigger: trigger,
     active: function(){ return cur && cur.active; },
+    /** <summary>Editor Monaco của nhóm đang chọn (null nếu chưa có).</summary> */
+    editor: function(){ return cur && cur.active ? cur.editor : null; },
     closeActive: function(){ if (cur && cur.active) closeTab(cur, cur.active); },
     split: function(side){ if (cur) splitActive(cur, side || 'right'); },
     closeGroup: function(){ if (cur) closeGroup(cur); },

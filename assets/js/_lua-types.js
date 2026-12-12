@@ -112,6 +112,7 @@
     });
 
     files.forEach(function(f){
+      (f.an.tables || []).forEach(function(t){ nodePath.set(t, f.path); }); // trường của bảng biết mình nằm ở tệp nào
       Object.keys(f.an.globals).forEach(function(nm){
         f.an.globals[nm].forEach(function(d){
           (defs[nm] = defs[nm] || []).push({ path: f.path, node: d.node, at: d.at, kind: d.kind, doc: d.doc, name: nm });
@@ -247,7 +248,17 @@
 
     //#region [Globals]
     /** <summary>Kiểu của một tên toàn cục trong phạm vi: gộp các nơi gán; không có thì hỏi provider (thư viện chuẩn...).</summary> */
+    // _G: bảng "mọi toàn cục của phạm vi này" (trường = toàn cục người dùng khai báo trong phạm vi + thư viện/API)
+    var G = table('_G'); G.isG = true;
+    function gField(key){
+      if (key === '_G' || !(defs[key] || ext[key])) return null;
+      var d = defs[key] && defs[key][0];
+      return { name: key, type: globalType(key), doc: d ? d.doc && (d.doc.text != null ? d.doc.text : d.doc) : ext[key].doc,
+        kind: defs[key] ? (d.kind === 'function' ? 'function' : 'field') : ext[key].kind, path: d ? d.path : null, at: d ? d.at : null };
+    }
+
     function globalType(nm){
+      if (nm === '_G' && !defs._G) { if (ext._G) G.doc = ext._G.doc; return G; }
       if (nm in gtype) return gtype[nm];
       gtype[nm] = ANY;
       var list = defs[nm], e = ext[nm], t = ANY;
@@ -287,6 +298,7 @@
       if (t.k === 'union') { for (var i = 0; i < t.of.length; i++) { var u = findField(t.of[i], key, depth + 1); if (u) return u; } return null; }
       if (t.k === 'string') return std().string.fields[key] || null;
       if (t.k !== 'table') return null;
+      if (t.isG) return gField(key);
       if (Object.prototype.hasOwnProperty.call(t.fields, key)) return t.fields[key];
       for (var m = 0; m < t.mixins.length; m++) { var x = findField(t.mixins[m], key, depth + 1); if (x) return x; }
       if (t.meta) { var idx = findField(t.meta, '__index', depth + 1); if (idx) return findField(fieldType(idx), key, depth + 1); }
@@ -304,6 +316,7 @@
         if (x.k === 'union') return x.of.forEach(function(u){ walk(u, depth + 1); });
         if (x.k === 'string') x = std().string;
         if (x.k !== 'table') return;
+        if (x.isG) { Object.keys(defs).concat(Object.keys(ext)).forEach(function(k){ if (!(k in out)) { var f = gField(k); if (f) out[k] = f; } }); return; }
         Object.keys(x.fields).forEach(function(k){ if (!(k in out)) out[k] = x.fields[k]; });
         x.mixins.forEach(function(m){ walk(m, depth + 1); });
         if (x.meta) { var idx = findField(x.meta, '__index', depth + 1); if (idx) walk(fieldType(idx), depth + 1); }

@@ -5,7 +5,7 @@ Bố cục lấy cảm hứng từ màn hình "Get started" của Visual Studio,
 Một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
 
 Chạy thử: mở bằng một web server tĩnh bất kỳ (vd `python -m http.server`), hoặc bật GitHub Pages cho nhánh `main`.
-Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`: lần đầu người dùng xác nhận thư mục một lần (hộp chọn mở sẵn ở Documents, vì trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`), lần sau tạo thẳng không hỏi; đổi được bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục khác cũng mở ở Documents. Cần Chrome hoặc Edge (File System Access API); trình duyệt khác sẽ lưu tạm trong trình duyệt.
+Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`: lần đầu người dùng xác nhận thư mục một lần (hộp chọn mở sẵn ở Documents, vì trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`), lần sau tạo thẳng không hỏi; đổi được bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục khác cũng mở ở Documents. Code KHÔNG bao giờ được lưu trong trình duyệt (trình duyệt chỉ nhớ danh sách gần đây, handle và cài đặt). Cần Chrome, Edge hoặc Opera (File System Access API); trình duyệt khác (Firefox, Safari, Brave chưa bật cờ) bị chặn tạo/mở dự án và được hướng dẫn cách bật. Dự án cũ còn lưu trong trình duyệt được nhắc chuyển ra máy (hoặc tải bản sao lưu .mwproj). Thanh trạng thái cho biết đã lưu / chưa lưu / đang lưu / lưu lỗi (kèm cách khắc phục) / mất quyền; có tự lưu (tắt, sau 1 giây, khi rời editor); tệp bị sửa hoặc xóa bởi chương trình khác được phát hiện khi quay lại cửa sổ (so sánh, ghi đè hoặc dùng bản trên đĩa).
 "Remove from list" chỉ gỡ khỏi danh sách gần đây, không xóa tệp trên máy.
 
 ```
@@ -18,13 +18,15 @@ assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / 
 assets/css/components/_settings.css Hộp Editor settings: thẻ font, nấc cỡ chữ, công tắc minimap / wrap / ligature
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast, logo
 assets/img/protected/logo.bin       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo)
+assets/data/API Pack/               Dữ liệu API Mini World đã mã hóa, mỗi mảnh một .bin (vi/, en/) + pack.json; khóa ghép từ phần của Worker (DATA_KEY là secret, không có trong repo) và phần trong pack.json
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, nhóm editor chia màn hình, statusbar)
 assets/css/index.css                Bố cục trang, chuyển màn hình, responsive
 assets/js/_theme.js                 Danh sách lớp theme + Combo, áp lựa chọn đã lưu (nạp đồng bộ trong <head> để không nháy màu)
 assets/js/_logo.js                  Lấy logo mã hóa qua Worker, vẽ lên canvas[data-logo] + favicon; lỗi thì giữ icon mặt trăng
-assets/js/_store.js                 IndexedDB: danh sách gần đây, dự án lưu trong trình duyệt, handle thư mục/tệp
-assets/js/_workspace.js             Hệ thống tệp ảo: "browser" (IndexedDB) hoặc "disk" (File System Access API)
+assets/js/_store.js                 IndexedDB: danh sách gần đây, handle thư mục/tệp (không lưu code)
+assets/js/_disk.js                  Ghi tệp an toàn, quyền truy cập, lỗi → nguyên nhân + cách khắc phục, trình duyệt không hỗ trợ
+assets/js/_workspace.js             Dự án trên ổ đĩa (File System Access API), phát hiện tệp bị sửa/thêm/xóa ở ngoài
 assets/js/_ui.js                    Toast, dialog, menu nổi
 assets/js/_recent.js                Thẻ dự án gần đây: nhóm theo ngày, lọc, tìm, ghim, xóa
 assets/js/_actions.js               Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
@@ -35,7 +37,15 @@ assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khó
 assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
 assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
+assets/js/_mw-api.js                Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ mảnh API Pack
+assets/js/_mw-events.js             API sự kiện Mini World (mảnh vi/en của API Pack, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; Ctrl+O chèn khung đăng ký sự kiện
+assets/js/_mw-colors.js             Màu riêng cho API Mini World (module, hàm, hằng số, tên sự kiện), màu theo biến --ed-mw-* của bộ màu code
+assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
+assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
+assets/js/_problems.js              Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
+assets/js/_folding.js               Thu gọn code: --#region / --#endregion, khối chú thích --- và --[[ ]], thân function/if/for/while/do/repeat, bảng nhiều dòng
 assets/js/_shell.js                 Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
+assets/css/module-components/shell/_problems.css  Panel Problems, nút đếm lỗi, mục Problems trong Editor settings
 assets/js/index.js                  Khởi động (nạp cuối)
 ```
 
@@ -50,6 +60,31 @@ ui/<Tên UI>/<Nhóm>/<script>.lua      UI Editor, vd ui/Login/Triggers/checkday.
 ```
 
 Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creative Tools (Công cụ sáng tạo) là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Creative Tools" để chuyển.
+
+`_G` được hiểu như trong Lua: `_G.x`, `_G["x"]` và `function _G.x()` chính là toàn cục `x` (gợi ý sau `_G.`, tham chiếu, đổi tên, không báo "chưa khai báo"). Mỗi phạm vi có `_G` riêng nên `_G` của Creative Tools không thấy toàn cục của UI và ngược lại. Viết `local _G = ...` thì `_G` là biến thường.
+
+API Mini World lấy từ API Pack (mọi mảnh của ngôn ngữ tài liệu, gồm cả `internal`): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). `Player` và `Creature` dùng được mọi hàm của `Actor` (như ví dụ chính thức `Player:getPosition(playerId)`). `GameRule` có các thuộc tính đọc/ghi thẳng (`GameRule.Weather = 2`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
+
+## Lỗi, cảnh báo và tham chiếu
+
+Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), bỏ qua script đang tắt; thông điệp theo ngôn ngữ tài liệu (English / Tiếng Việt). Mỗi luật chỉnh được mức Off / Hint / Info / Warning / Error trong Editor settings › Problems.
+
+| Luật | Mặc định | Báo khi |
+|---|---|---|
+| `syntax` | Error | Thiếu `end`/`)`, chuỗi chưa đóng, code sau `return`/`break` (Lua 5.1), `break` ngoài vòng lặp |
+| `undefined-global` | Warning | Tên toàn cục không được khai báo trong phạm vi (nói rõ nếu nó ở UI khác hoặc chỉ ở script đang tắt; hàm bị chặn trong sandbox như `require`) |
+| `unused-local` / `unused-function` | Hint | Biến / hàm cục bộ không được đọc (tên bắt đầu bằng `_` được bỏ qua) |
+| `unused-param` | Hint | Tham số / biến vòng lặp cuối danh sách không dùng |
+| `shadowing` | Warning | Biến cục bộ trùng tên che biến cục bộ khác, hoặc khai báo lại trong cùng khối |
+| `unreachable` | Warning | Code sau `return`, `break`, `error()`, `while true` không có `break` |
+| `arg-count` | Warning | Gọi hàm đã biết với thừa tham số, hoặc thiếu tham số bắt buộc (thư viện chuẩn; hàm có `---@param`) |
+| `undefined-field` | Warning | Trường không có trong thư viện Lua / chuỗi (`math.flor`, `s:lenght()`) |
+| `not-callable` | Warning | Gọi một số, chuỗi, boolean |
+| `duplicate-key` | Warning | Cùng một khóa hai lần trong `{ }` |
+
+Tên API Mini World (module, enum, `JSON`, `LoadLuaScript`...) luôn được coi là đã khai báo; thêm tên khác trong "Ignored globals". Tắt tại chỗ bằng chú thích như Lua Language Server: `---@diagnostic disable-next-line: unused-local`, `disable-line`, `disable` / `enable` (không ghi luật = mọi luật). Quick fix (Ctrl+.): thêm `_` trước tên không dùng, bỏ qua tên toàn cục, bỏ qua trên dòng, tắt luật.
+
+Tham chiếu: biến cục bộ theo phạm vi từ vựng, tên toàn cục trên mọi tệp cùng phạm vi, trường so theo kiểu suy luận (`Shop.buy`, `shop:buy()` của cùng bảng). Đổi tên (F2) sửa mọi tệp cùng phạm vi; tệp chưa mở thành "chưa lưu" (Ctrl+Alt+S lưu hết). CodeLens bật/tắt trong Editor settings › Code suggestions.
 
 ## Cấu trúc CSS
 
@@ -83,8 +118,10 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Explorer theo cấu trúc Mini World, bật/tắt nhóm và script, cô lập code giữa Công cụ sáng tạo và từng UI
 - [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
 - [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
-- [ ] Gợi ý API Mini World (từ `mini-world-api.json`) và ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
-- [ ] Cảnh báo hàm/biến không dùng
+- [x] API sự kiện Mini World (dữ liệu mã hóa): danh sách sự kiện, tham số, tài liệu en/vi, Ctrl+O chèn khung đăng ký
+- [x] Toàn bộ API Mini World (33 module, enum, ErrorCode, JSON, LoadLuaScript): gợi ý, chữ ký hàm, hover theo ngôn ngữ tài liệu
+- [ ] ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
+- [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems
 - [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 
 ## Bản quyền

@@ -6,7 +6,7 @@
  * - Tệp nằm ngoài hai thư mục trên (dự án cũ): chung một phạm vi "Other files".
  * Cấu trúc thư mục: creative/&lt;Nhóm&gt;/&lt;script&gt;.lua và ui/&lt;Tên UI&gt;/&lt;Nhóm&gt;/&lt;script&gt;.lua.
  * Script hoặc nhóm bị tắt (checkbox trong Explorer) không chạy trong game nên cũng không tính vào phạm vi.
- * Gắn vào Monaco: go to definition, find references cho Lua, chỉ trong cùng phạm vi (biến cục bộ lấy chính xác từ _intellisense.js).
+ * Gắn vào Monaco: go to definition, find references cho Lua, chỉ trong cùng phạm vi (chính xác từ _symbols.js, dò theo chữ khi không suy ra được).
  * Gợi ý code, signature help, hover nằm ở _intellisense.js.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -192,11 +192,19 @@
     installed = true;
     // Gợi ý, signature help, hover: _intellisense.js (phân tích phạm vi từ vựng + kiểu)
     if (S.intellisense) S.intellisense.install();
+    // Tham chiếu chính xác (tô sáng, đổi tên, CodeLens): _symbols.js; lỗi và cảnh báo: _diagnostics.js
+    if (S.symbols) S.symbols.install();
+    if (S.diagnostics) S.diagnostics.install();
+    if (S.folding) S.folding.install(); // thu gọn: --#region, khối ---, thân hàm/if/for (_folding.js)
+    if (S.mwEvents) S.mwEvents.install(); // API sự kiện Mini World (dữ liệu mã hóa, _mw-events.js)
 
     monaco.languages.registerDefinitionProvider('lua', {
       provideDefinition: function(model, pos){
         var path = pathOf(model), d = path && dottedAt(model, pos);
         if (!d) return null;
+        // Phân tích chính xác (biến cục bộ, toàn cục, trường theo kiểu): _symbols.js; không ra thì dò theo chữ như cũ
+        var defs = S.symbols && S.symbols.definitions(path, model.getOffsetAt(pos));
+        if (defs && defs.length) return defs.map(function(x){ return S.symbols.location(x.path, x.at, x.len); });
         // Biến cục bộ: theo đúng phạm vi từ vựng (parser của _lua-parse.js)
         var loc = !d.dotted && S.intellisense && S.intellisense.localAt(path, model.getOffsetAt({ lineNumber: pos.lineNumber, column: d.range.startColumn }));
         if (loc) return loc.decl == null ? null : location(path, loc.decl, d.word.length);
@@ -221,6 +229,8 @@
       provideReferences: function(model, pos){
         var path = pathOf(model), d = path && dottedAt(model, pos);
         if (!d) return [];
+        var refs = S.symbols && S.symbols.references(path, model.getOffsetAt(pos));
+        if (refs && refs.locs.length) return refs.locs.map(function(x){ return S.symbols.location(x.path, x.at, x.len); });
         var loc = !d.dotted && S.intellisense && S.intellisense.localAt(path, model.getOffsetAt({ lineNumber: pos.lineNumber, column: d.range.startColumn }));
         if (loc) return loc.refs.map(function(at){ return location(path, at, d.word.length); });
         var data = scan(path), base = d.full.split(/[.:]/)[0], files = [path];
@@ -255,6 +265,8 @@
   S.scopes = {
     LABEL: LABEL, scopeOf: scopeOf, peers: peers, scan: scan, install: install, textOf: textOf, pathOfModel: pathOf,
     /** <summary>Gắn workspace đang mở (null khi đóng dự án).</summary> */
-    attach: function(w){ ws = w; cache = {}; if (S.intellisense) S.intellisense.reset(); }
+    attach: function(w){ ws = w; cache = {}; if (S.intellisense) S.intellisense.reset(); if (S.diagnostics) S.diagnostics.reset(); },
+    /** <summary>Workspace đang mở (null nếu chưa mở dự án).</summary> */
+    workspace: function(){ return ws; }
   };
 })(window.Studio = window.Studio || {});

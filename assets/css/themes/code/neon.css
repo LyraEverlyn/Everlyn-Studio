@@ -1,12 +1,13 @@
 /**
  * <summary>
  * [Code colors] Neon – từ khóa vàng, chuỗi hồng, tương phản cao (cho nền tối).
- * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
  * </summary>
  */
 
 /* #region [Neon] */
 :root{
   --ed-fg:#F2F0FF; --ed-comment:#6F6A99; --ed-keyword:#FFD36B; --ed-string:#FF9FC8; --ed-number:#8FE3FF; --ed-func:#B6AAFF; --ed-global:#FF8A65; --ed-op:#D0CCF0;
+  --ed-mw-module:#5CFFB0; --ed-mw-method:#C6FF7A; --ed-mw-const:#FF8A65; --ed-mw-event:#B6AAFF;
 }
 /* #endregion */

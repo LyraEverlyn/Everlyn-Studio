@@ -1,8 +1,9 @@
 /**
  * <summary>
  * [Actions] Các hành động tạo/mở ở màn hình Get started (cũng dùng lại trong menu File của khung editor):
- * tạo dự án Mini World và script Lua (lưu trên máy người dùng qua File System Access API, trình duyệt không hỗ trợ thì lưu trong trình duyệt),
- * mở dự án/thư mục, mở tệp Lua, nhập/xuất .mwproj, mở lại một mục gần đây, chọn theme giao diện và theme code (hộp Themes).
+ * tạo dự án Mini World và script Lua (CHỈ lưu trên máy người dùng qua File System Access API; trình duyệt không hỗ trợ thì chặn và hướng dẫn cách bật),
+ * mở dự án/thư mục, mở tệp Lua, nhập/xuất .mwproj, mở lại một mục gần đây (xin lại quyền, tìm lại thư mục bị di chuyển),
+ * chuyển dự án cũ còn lưu trong trình duyệt ra ổ đĩa, chọn theme giao diện và theme code (hộp Themes).
  * Mọi hành động kết thúc bằng S.shell.open(bản ghi dự án).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -10,7 +11,7 @@
 (function(S){
   'use strict';
   var esc = S.ui.esc;
-  var hasFS = 'showDirectoryPicker' in window;
+  var hasFS = S.disk.supported;
   var PROJECT_FORMAT = 'everlyn-studio-project';
 
   //#region [Templates] Mẫu dự án mới
@@ -34,47 +35,132 @@
 
   //#region [Record]
   /**
-   * <summary>Lưu bản ghi (cập nhật thời điểm mở) rồi mở khung editor.</summary>
+   * <summary>Lưu bản ghi (cập nhật thời điểm mở) rồi mở khung editor. Lỗi (mất quyền, thư mục bị di chuyển/xóa…)
+   * thì hiện nguyên nhân + cách khắc phục và cho thử lại, tìm lại thư mục hoặc gỡ khỏi danh sách.</summary>
    * <param name="rec">Bản ghi dự án.</param>
    */
-  function launch(rec){
+  async function launch(rec){
     rec.openedAt = Date.now();
-    return S.store.put(rec).then(function(){ return S.shell.open(rec); }).catch(function(e){
+    try {
+      await S.store.put(rec);
+      await S.shell.open(rec);
+    } catch(e) {
       console.error(e);
-      S.ui.toast('Could not open “' + rec.name + '”: ' + (e && e.message || e), 'err');
-    });
+      if (S.recent) S.recent.refresh();
+      return recover(rec, e);
+    }
+  }
+
+  /** <summary>Hộp thoại khắc phục khi không mở được một mục; chạy hành động người dùng chọn.</summary> */
+  async function recover(rec, err){
+    if (err && err.name === 'BrowserStoredError') return migrate(rec);
+    var a = await S.disk.fixDialog(err, { op: 'open', name: rec.name, project: rec.kind !== 'file',
+      actions: err && err.name === 'NotAllowedError' ? ['allow', 'remove'] : ['retry', 'locate', 'remove'] });
+    if (a === 'allow' || a === 'retry') return openRecent(rec);
+    if (a === 'locate') return locate(rec);
+    if (a === 'remove') { await S.store.del(rec.id); S.recent.refresh(); S.ui.toast('Removed “' + rec.name + '” from the list. Nothing on your computer was deleted.'); }
+  }
+
+  /** <summary>Chọn lại thư mục/tệp đã bị di chuyển hoặc đổi tên, rồi gắn vào mục cũ (giữ ghim, bố cục tab).</summary> */
+  async function locate(rec){
+    var h;
+    try {
+      if (rec.kind === 'file') h = (await showOpenFilePicker({ id: 'studio-file', startIn: 'documents', types: [{ description: 'Lua scripts', accept: { 'text/plain': ['.lua', '.txt'] } }] }))[0];
+      else h = await showDirectoryPicker({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' });
+    } catch(e) { return; }
+    var dup = await findByHandle(h);
+    if (dup && dup.id !== rec.id) { await S.store.del(rec.id); return openRecent(dup); }
+    rec.handle = h;
+    rec.location = 'This computer › ' + h.name;
+    if (rec.kind === 'file') { rec.name = h.name; rec.openFirst = h.name; }
+    return openRecent(rec);
   }
 
   /** <summary>Tìm bản ghi đã có cùng handle (tránh trùng trong danh sách gần đây).</summary> */
   async function findByHandle(h){
     var list = await S.store.all();
-    for (var p of list) if (p.handle && p.handle.kind === h.kind && await p.handle.isSameEntry(h)) return p;
+    for (var p of list) if (p.handle && p.handle.kind === h.kind && await p.handle.isSameEntry(h).catch(function(){ return false; })) return p;
     return null;
   }
 
-  /** <summary>Xin quyền đọc/ghi cho handle đã lưu (trình duyệt hỏi người dùng nếu cần).</summary> */
-  async function ensurePermission(h){
-    var opt = { mode: 'readwrite' };
-    if (!h.queryPermission) return true;
-    if (await h.queryPermission(opt) === 'granted') return true;
-    return await h.requestPermission(opt) === 'granted';
-  }
+  /** <summary>Xin quyền đọc/ghi cho handle đã lưu (trình duyệt hỏi người dùng nếu cần). Trả true khi có quyền.</summary> */
+  async function ensurePermission(h){ return await S.disk.permission(h, true) === 'granted'; }
 
   /** <summary>Mở lại một mục trong danh sách gần đây.</summary> */
   async function openRecent(rec){
     if (!rec) return;
-    if (rec.handle) {
-      try {
-        if (!await ensurePermission(rec.handle)) { S.ui.toast('Permission to access “' + rec.name + '” was not granted.', 'err'); return; }
-      } catch(e) {
-        S.ui.toast('“' + rec.name + '” is no longer available on this computer. Remove it from the list or open it again.', 'err');
-        return;
-      }
-    } else if ((rec.kind === 'folder' || rec.kind === 'file') && !rec.files) {
-      S.ui.toast('This browser cannot reopen “' + rec.name + '”. Open it again from the computer.', 'err');
-      return;
+    if (!rec.handle) {
+      if (rec.files) return migrate(rec); // dự án cũ còn nằm trong trình duyệt: chuyển ra ổ đĩa trước
+      return S.ui.dialog({ title: 'Can’t reopen “' + rec.name + '”', html: '<p>This browser did not keep access to it. Open it again with <b>Open a project or folder</b> or <b>Open a Lua file</b>, then remove this entry.</p>' });
     }
+    if (!hasFS) return S.disk.blocked();
+    var st;
+    try { st = await S.disk.permission(rec.handle, true); } catch(e) { return recover(rec, e); }
+    if (st !== 'granted') { var ne = new Error('Permission was not granted.'); ne.name = 'NotAllowedError'; return recover(rec, ne); }
     return launch(rec);
+  }
+  //#endregion
+
+  //#region [Migrate] Dự án cũ còn lưu trong trình duyệt (bản trước của Studio) → thư mục trên máy
+  /** <summary>Số script .lua của bản ghi cũ.</summary> */
+  function luaCount(rec){ return Object.keys(rec.files || {}).filter(function(f){ return /\.lua$/i.test(f); }).length; }
+
+  /**
+   * <summary>Hộp thoại chuyển một dự án cũ (code nằm trong IndexedDB) ra ổ đĩa. Chỉ xóa bản trong trình duyệt
+   * SAU KHI đã ghi xong ra máy. Trình duyệt không ghi được ra máy thì vẫn tải được bản sao lưu .mwproj.</summary>
+   */
+  async function migrate(rec){
+    var n = Object.keys(rec.files || {}).length;
+    var a = await S.ui.dialog({
+      title: 'Move “' + rec.name + '” to your computer', wide: true,
+      html: '<div class="dk-cause"><i class="fa-solid fa-box-archive"></i><p>An older version of Everlyn Studio kept this ' + (rec.kind === 'file' ? 'script' : 'project') + ' (' + n + ' file' + (n === 1 ? '' : 's') + ') inside the browser. ' +
+          'Code is now saved only as real files on your computer, because the browser can delete its data at any time (clearing history, low disk space, private mode).</p></div>' +
+        (hasFS
+          ? '<p><b>Save to my computer</b> writes it ' + (rec.kind === 'file' ? 'as a .lua file you choose' : 'as a folder in your projects folder (Documents › ' + HOME_DIR + ')') + ' and then opens it. The browser copy is removed only after every file was written.</p>'
+          : S.disk.blockedHtml() + '<p>Until then, <b>Download backup</b> saves a .mwproj file you can import later in Chrome, Edge or Opera.</p>') +
+        '<div class="dk-acts">' + (hasFS ? '<button class="btn btn-primary" data-x="disk"><i class="fa-solid fa-hard-drive"></i> Save to my computer</button>' : '') +
+        '<button class="btn' + (hasFS ? '' : ' btn-primary') + '" data-x="backup"><i class="fa-solid fa-file-export"></i> Download backup (.mwproj)</button></div>'
+    });
+    if (a === 'backup') { exportData(rec.name, rec.files || {}, rec.dirs || [], rec.mw); return; }
+    if (a !== 'disk') return;
+    var moved;
+    try { moved = await migrateToDisk(rec); } catch(e) { console.error(e); return S.disk.fixDialog(e, { op: 'create', name: rec.name, project: rec.kind !== 'file', actions: ['retry'] }).then(function(x){ if (x === 'retry') return migrate(rec); }); }
+    if (!moved) return;
+    await S.store.put(moved); // ghi đè bản ghi cũ: nội dung code không còn trong trình duyệt
+    S.ui.toast('“' + rec.name + '” is now saved on your computer.', 'ok');
+    return launch(moved);
+  }
+
+  /** <summary>Ghi dự án cũ ra ổ đĩa. Trả bản ghi mới (có handle, không còn files) hoặc null nếu người dùng hủy.</summary> */
+  async function migrateToDisk(rec){
+    var base = { id: rec.id, kind: rec.kind, name: rec.name, pinned: rec.pinned, openedAt: rec.openedAt, note: 'Moved from the browser' };
+    if (rec.kind === 'file') {
+      var name = Object.keys(rec.files)[0] || rec.name, h;
+      try { h = await showSaveFilePicker({ id: 'studio-file', startIn: 'documents', suggestedName: S.Workspace.baseOf(name), types: [{ description: 'Lua script', accept: { 'text/plain': ['.lua'] } }] }); } catch(e) { return null; }
+      await S.disk.write(h, rec.files[name] || '');
+      return Object.assign(base, { name: h.name, location: 'This computer › ' + h.name, handle: h, openFirst: h.name });
+    }
+    var r = await writeProjectToDisk(rec.name, rec.files || {}, rec.dirs || [], rec.mw, null, true);
+    if (!r) return null;
+    return Object.assign(base, { kind: 'project', name: r.name, location: r.location, handle: r.dir });
+  }
+
+  /** <summary>Các dự án cũ còn lưu trong trình duyệt (để Get started nhắc chuyển ra máy).</summary> */
+  async function browserStored(){ return (await S.store.all()).filter(function(p){ return !p.handle && p.files; }); }
+
+  /** <summary>Chuyển lần lượt mọi dự án cũ ra ổ đĩa (nút trên Get started).</summary> */
+  async function migrateAll(){
+    var list = await browserStored(), done = 0;
+    if (!list.length) return;
+    if (!hasFS) { if (list.length === 1) return migrate(list[0]); for (var b of list) exportData(b.name, b.files || {}, b.dirs || [], b.mw); S.ui.toast('Downloaded ' + list.length + ' backups (.mwproj).', 'ok'); return; }
+    for (var rec of list) {
+      var moved;
+      try { moved = await migrateToDisk(rec); } catch(e) { console.error(e); await S.disk.fixDialog(e, { op: 'create', name: rec.name, project: true, actions: [] }); break; }
+      if (!moved) break;
+      await S.store.put(moved); done++;
+    }
+    S.recent.refresh();
+    if (done) S.ui.toast('Moved ' + done + ' of ' + list.length + ' to your computer.', 'ok');
   }
   //#endregion
 
@@ -98,13 +184,28 @@
 
   /** <summary>Cho người dùng chọn nơi đặt thư mục "Everlyn Studio" (hộp chọn mở ở Documents) và nhớ lại.</summary> */
   async function pickHome(){
-    S.ui.toast('Choose where your projects live. Documents is suggested: an “' + HOME_DIR + '” folder is created inside.');
-    var p;
-    try { p = await showDirectoryPicker({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' }); } catch(e) { return null; }
-    var inside = p.name === HOME_DIR, h = inside ? p : await p.getDirectoryHandle(HOME_DIR, { create: true });
-    var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: inside ? '' : p.name, handle: h, openedAt: 0 };
+    // Chrome/Edge/Brave chặn chọn thẳng Documents ("contains system files"): người dùng tạo/chọn thư mục Everlyn Studio BÊN TRONG Documents
+    var go = await S.ui.dialog({
+      title: 'Choose your projects folder', ok: 'Choose folder…',
+      html: '<p>Your browser does not let websites use the Documents folder itself (it says it “contains system files”), so Studio needs its own folder inside it:</p>' +
+        '<ol class="np-steps"><li>The folder picker opens in <b>Documents</b>.</li>' +
+        '<li>Click <b>New folder</b> and name it <b>' + HOME_DIR + '</b> (or open it if you already have one).</li>' +
+        '<li>Open that folder and click <b>Select folder</b>, then <b>Allow</b> (Edit files).</li></ol>' +
+        '<p>New projects are then created inside it without asking again. You can still pick another folder for a single project with the Change… button.</p>'
+    });
+    if (!go) return null;
+    var h;
+    try { h = await showDirectoryPicker({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' }); }
+    catch(e) { blockedHint(); return null; }
+    var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: '', handle: h, openedAt: 0 };
     await S.store.put(rec);
+    S.ui.toast('New projects will be saved in “' + h.name + '”.', 'ok');
     return rec;
+  }
+
+  /** <summary>Hộp chọn bị hủy hoặc bị chặn (Documents, Desktop, ổ đĩa gốc...): nhắc cách chọn đúng.</summary> */
+  function blockedHint(){
+    S.ui.toast('No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “' + HOME_DIR + '” in Documents, and pick that one.');
   }
 
   /** <summary>Thư mục dự án dùng được ngay (đã có quyền ghi); chưa chọn hoặc đã mất thì hỏi chọn lại.</summary> */
@@ -118,31 +219,33 @@
   //#endregion
 
   /**
-   * <summary>Tạo thư mục dự án tên name trong thư mục dự án (Documents › Everlyn Studio), ghi các tệp và tệp mô tả .everlyn/project.json.</summary>
+   * <summary>Tạo thư mục dự án tên name trong thư mục dự án (Documents › Everlyn Studio, hoặc thư mục target chọn riêng), ghi các tệp và tệp mô tả .everlyn/project.json.</summary>
    * <returns>{ dir, location }, hoặc null nếu người dùng hủy / thư mục đã có nội dung.</returns>
    */
-  async function writeProjectToDisk(name, files, dirs, mw){
-    var home = await homeReady();
+  async function writeProjectToDisk(name, files, dirs, mw, target, unique){
+    // target: thư mục người dùng chọn riêng cho dự án này trong hộp tạo dự án ({ handle, name, parent })
+    var home = target;
+    if (home) { try { if (!await ensurePermission(home.handle)) home = null; } catch(e) { home = null; } }
+    else home = await homeReady();
     if (!home) return null;
-    var parent = home.handle;
-    var dir = await parent.getDirectoryHandle(name, { create: true });
-    if (!(await dir.keys().next()).done) {
-      S.ui.toast('“' + homeLabel(home) + ' › ' + name + '” already exists and is not empty. Pick another name.', 'err');
-      return null;
+    var parent = home.handle, dir, base = name;
+    for (var k = 2; ; k++) {
+      dir = await parent.getDirectoryHandle(name, { create: true });
+      if ((await dir.keys().next()).done) break;
+      if (!unique) { S.ui.toast('“' + homeLabel(home) + ' › ' + name + '” already exists and is not empty. Pick another name.', 'err'); return null; }
+      name = base + ' (' + k + ')'; // chuyển dự án cũ: thêm số thay vì ghi đè thư mục đã có
     }
     async function sub(path){ var h = dir; if (path) for (var part of path.split('/')) h = await h.getDirectoryHandle(part, { create: true }); return h; }
     for (var d of dirs || []) await sub(d);
     for (var p in files) {
       var i = p.lastIndexOf('/'), fh = await (await sub(i < 0 ? '' : p.slice(0, i))).getFileHandle(p.slice(i + 1), { create: true });
-      var w = await fh.createWritable(); await w.write(files[p]); await w.close();
+      await S.disk.write(fh, String(files[p] == null ? '' : files[p]));
     }
     var mf = await (await dir.getDirectoryHandle(MANIFEST_DIR, { create: true })).getFileHandle(MANIFEST, { create: true });
-    var mwr = await mf.createWritable();
     var man = { format: 'everlyn-studio-manifest', version: 1, name: name, created: new Date().toISOString() };
     if (mw) man.mw = mw; // nhóm/script đang tắt
-    await mwr.write(JSON.stringify(man, null, 2));
-    await mwr.close();
-    return { dir: dir, location: 'This computer › ' + homeLabel(home) + ' › ' + name };
+    await S.disk.write(mf, JSON.stringify(man, null, 2));
+    return { dir: dir, name: name, location: 'This computer › ' + homeLabel(home) + ' › ' + name };
   }
 
   /** <summary>Đọc tên dự án trong .everlyn/project.json nếu thư mục là dự án Everlyn Studio.</summary> */
@@ -156,28 +259,46 @@
   //#endregion
 
   //#region [Create]
-  /** <summary>Hộp thoại tạo dự án Mini World mới. Có File System Access API thì lưu thành thư mục trên máy.</summary> */
+  /** <summary>Hộp thoại tạo dự án Mini World mới: một thư mục trên máy (trình duyệt không hỗ trợ thì chặn và hướng dẫn).</summary> */
   function newProject(){
+    if (!hasFS) return S.disk.blocked();
     var html =
-      (hasFS ? '<label class="field-lab">Location</label><p class="np-loc"><i class="fa-regular fa-folder-open"></i> <span id="npLoc"></span> <button type="button" class="btn btn-sm" id="npLocBtn">Change…</button></p>'
-             : '<p>This browser cannot write to your computer, so the project is kept in the browser. Export it anytime from File › Export project.</p>') +
       '<label class="field-lab" for="npName">Project name</label>' +
       '<div class="field"><input id="npName" value="My Mini World map" spellcheck="false" maxlength="80"></div>' +
       '<p class="field-err" id="npErr" hidden></p>' +
+      ('<label class="field-lab">Will be saved in</label>' +
+        '<div class="np-path"><i class="fa-solid fa-folder-open"></i><code id="npPath"></code><button type="button" class="btn btn-sm" id="npLocBtn"><i class="fa-regular fa-folder"></i> Change…</button></div>' +
+        '<p class="field-hint" id="npHint"></p>' +
+        '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef"> Use this folder for new projects from now on</label>') +
       '<label class="field-lab">Template</label>' +
       '<div class="choice">' + Object.keys(TEMPLATES).map(function(k, i){
         return '<label><input type="radio" name="npTpl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + esc(TEMPLATES[k].label) + '</b><small>' + esc(TEMPLATES[k].hint) + '</small></span></label>';
       }).join('') + '</div>';
 
-    /** <summary>Hiện nơi lưu trong hộp thoại; nút Change… chọn lại thư mục dự án.</summary> */
+    // Nơi lưu của lần tạo này: thư mục chọn riêng (picked) hoặc thư mục mặc định (home, Documents › Everlyn Studio)
+    var home = null, picked = null;
+
+    /** <summary>Hiện đường dẫn đầy đủ sẽ lưu, cập nhật theo tên đang gõ; Change… chọn thư mục khác cho dự án này.</summary> */
     function showLoc(d){
-      var loc = d.querySelector('#npLoc'), btn = d.querySelector('#npLocBtn');
-      if (!loc) return;
-      homeRec().then(function(r){
-        loc.textContent = r ? homeLabel(r) + ' › (project name)' : 'Documents › ' + HOME_DIR + ' (you will confirm the folder once)';
-        btn.textContent = r ? 'Change…' : 'Choose…';
-      });
-      btn.onclick = function(){ pickHome().then(function(){ showLoc(d); }); };
+      var path = d.querySelector('#npPath'), hint = d.querySelector('#npHint'), name = d.querySelector('#npName');
+      if (!path) return;
+      function draw(){
+        var base = picked ? homeLabel(picked) : home ? homeLabel(home) : 'Documents › ' + HOME_DIR;
+        path.textContent = base + ' › ' + (name.value.trim() || '…');
+        hint.textContent = picked ? 'A new folder with the project name is created inside “' + picked.name + '”. Browsers only show the folder name, not the full disk path.'
+          : home ? 'Your default projects folder. Click Change… to save this project somewhere else.'
+          : 'First time: when you click Create, you create or pick the “' + HOME_DIR + '” folder inside Documents once. New projects then go there automatically.';
+        d.querySelector('#npDefWrap').hidden = !picked;
+      }
+      name.addEventListener('input', draw);
+      homeRec().then(function(r){ home = r; draw(); });
+      draw();
+      d.querySelector('#npLocBtn').onclick = async function(){
+        var start = picked ? picked.handle : home ? home.handle : 'documents', h;
+        try { h = await showDirectoryPicker({ id: 'studio-parent', mode: 'readwrite', startIn: start }); } catch(e) { blockedHint(); return; }
+        picked = { handle: h, name: h.name, parent: '' };
+        draw();
+      };
     }
 
     return S.ui.dialog({
@@ -185,47 +306,36 @@
       onOk: function(d){
         var name = d.querySelector('#npName').value.trim(), e = d.querySelector('#npErr');
         if (badName(name)) { e.textContent = name ? 'A folder name cannot contain \\ / : * ? " < > | or end with a dot.' : 'Please enter a project name.'; e.hidden = false; return false; }
-        return { name: name, tpl: d.querySelector('[name=npTpl]:checked').value };
+        var def = d.querySelector('#npDef');
+        return { name: name, tpl: d.querySelector('[name=npTpl]:checked').value, def: !!(def && def.checked) };
       }
     }).then(async function(v){
       if (!v) return;
       var files = TEMPLATES[v.tpl].files, dirs = {};
       (TEMPLATES[v.tpl].dirs || []).forEach(function(d){ dirs[d] = 1; });
       Object.keys(files).forEach(function(p){ for (var d = S.Workspace.parentOf(p); d; d = S.Workspace.parentOf(d)) dirs[d] = 1; });
-      var first = Object.keys(files)[0];
-      if (hasFS) {
-        var r;
-        try { r = await writeProjectToDisk(v.name, files, Object.keys(dirs)); } catch(e) { S.ui.toast('Could not create the project: ' + e.message, 'err'); return; }
-        if (!r) return;
-        return launch({ id: S.store.uid(), kind: 'project', name: v.name, location: r.location, handle: r.dir, openFirst: first });
-      }
-      return launch({
-        id: S.store.uid(), kind: 'project', name: v.name, location: 'Browser › Projects › ' + v.name,
-        files: Object.assign({}, files), dirs: Object.keys(dirs), openFirst: first
-      });
+      var first = Object.keys(files)[0], r;
+      if (picked && v.def) await S.store.put({ id: HOME_ID, kind: 'home', name: picked.name, parent: '', handle: picked.handle, openedAt: 0 });
+      try { r = await writeProjectToDisk(v.name, files, Object.keys(dirs), null, picked); } catch(e) { S.disk.fixDialog(e, { op: 'create', name: v.name, project: true, actions: [] }); return; }
+      if (!r) return;
+      return launch({ id: S.store.uid(), kind: 'project', name: v.name, location: r.location, handle: r.dir, openFirst: first });
     });
   }
 
-  /** <summary>Tạo một script Lua trống: lưu thành tệp trên máy (hoặc trong trình duyệt nếu không hỗ trợ).</summary> */
+  /** <summary>Tạo một script Lua trống: lưu thành tệp trên máy.</summary> */
   async function newScript(){
-    if ('showSaveFilePicker' in window) {
-      var h;
-      try { h = await showSaveFilePicker({ id: 'studio-file', startIn: 'documents', suggestedName: 'script.lua', types: [{ description: 'Lua script', accept: { 'text/plain': ['.lua'] } }] }); } catch(e) { return; }
-      try { var w = await h.createWritable(); await w.write(''); await w.close(); } catch(e) { S.ui.toast('Could not create ' + h.name + ': ' + e.message, 'err'); return; }
-      var rec = await findByHandle(h) || { id: S.store.uid(), kind: 'file', name: h.name, location: 'This computer › ' + h.name, handle: h };
-      rec.openFirst = h.name;
-      return launch(rec);
-    }
-    var list = await S.store.all(), n = 1;
-    while (list.some(function(p){ return p.name === 'Untitled-' + n + '.lua'; })) n++;
-    var name = 'Untitled-' + n + '.lua', files = {};
-    files[name] = '';
-    return launch({ id: S.store.uid(), kind: 'file', name: name, location: 'Browser › Scripts', files: files, openFirst: name });
+    if (!hasFS) return S.disk.blocked();
+    var h;
+    try { h = await showSaveFilePicker({ id: 'studio-file', startIn: 'documents', suggestedName: 'script.lua', types: [{ description: 'Lua script', accept: { 'text/plain': ['.lua'] } }] }); } catch(e) { return; }
+    try { await S.disk.write(h, ''); } catch(e) { S.disk.fixDialog(e, { op: 'create', name: h.name, actions: [] }); return; }
+    var rec = await findByHandle(h) || { id: S.store.uid(), kind: 'file', name: h.name, location: 'This computer › ' + h.name, handle: h };
+    rec.openFirst = h.name;
+    return launch(rec);
   }
   //#endregion
 
   //#region [Open]
-  var filePicker = document.getElementById('filePicker'), dirPicker = document.getElementById('dirPicker');
+  var filePicker = document.getElementById('filePicker');
 
   /** <summary>Mở hộp chọn tệp kiểu cũ, trả FileList (rỗng nếu hủy).</summary> */
   function pickInput(input, accept){
@@ -239,6 +349,7 @@
 
   /** <summary>Nhập tệp .mwproj (bản xuất của Everlyn Studio): giải ra một thư mục trên máy.</summary> */
   async function importProject(){
+    if (!hasFS) return S.disk.blocked();
     var fl = await pickInput(filePicker, '.mwproj,.json');
     if (!fl || !fl.length) return;
     var data;
@@ -249,64 +360,51 @@
     }
     var name = String(data.name || fl[0].name.replace(/\.(mwproj|json)$/i, '')).replace(/[\\/:*?"<>|]/g, '_');
     var dirs = Array.isArray(data.dirs) ? data.dirs : [];
-    if (hasFS) {
-      var r;
-      try { r = await writeProjectToDisk(name, data.files, dirs, data.mw); } catch(e) { S.ui.toast('Could not import: ' + e.message, 'err'); return; }
-      if (!r) return;
-      return launch({ id: S.store.uid(), kind: 'project', name: name, location: r.location, note: 'Imported from ' + fl[0].name, handle: r.dir });
-    }
-    return launch({
-      id: S.store.uid(), kind: 'project', name: name, location: 'Browser › Projects › ' + name, note: 'Imported from ' + fl[0].name,
-      files: data.files, dirs: dirs, mw: data.mw
-    });
+    var r;
+    try { r = await writeProjectToDisk(name, data.files, dirs, data.mw, null, true); } catch(e) { S.disk.fixDialog(e, { op: 'create', name: name, project: true, actions: [] }); return; }
+    if (!r) return;
+    return launch({ id: S.store.uid(), kind: 'project', name: r.name, location: r.location, note: 'Imported from ' + fl[0].name, handle: r.dir });
   }
 
-  /** <summary>Mở dự án hoặc thư mục trên máy. Có .everlyn/project.json thì hiện là dự án. Không có File System Access API thì nhập một bản sao.</summary> */
+  /** <summary>Mở dự án hoặc thư mục trên máy. Có .everlyn/project.json thì hiện là dự án.</summary> */
   async function openFolder(){
-    if (hasFS) {
-      var h;
-      try { h = await showDirectoryPicker({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' }); } catch(e) { return; }
-      var m = await readManifest(h);
-      var rec = await findByHandle(h) || { id: S.store.uid(), kind: m ? 'project' : 'folder', name: m && m.name || h.name, location: 'This computer › ' + h.name, handle: h };
-      return launch(rec);
-    }
-    var fl = await pickInput(dirPicker);
-    if (!fl || !fl.length) return;
-    var root = (fl[0].webkitRelativePath || '').split('/')[0] || 'Folder';
-    var r = await S.readInputFiles(fl, true);
-    if (!Object.keys(r.files).length) { S.ui.toast('No .lua, .txt or .json files were found in “' + root + '”.', 'err'); return; }
-    return launch({
-      id: S.store.uid(), kind: 'folder', name: root, location: 'Browser copy › ' + root, note: 'changes stay in this browser',
-      files: r.files, dirs: r.dirs
-    });
+    if (!hasFS) return S.disk.blocked();
+    var h;
+    try { h = await showDirectoryPicker({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' }); }
+    catch(e) { if (e.name !== 'AbortError') blockedHint(); return; }
+    var m = await readManifest(h);
+    var rec = await findByHandle(h) || { id: S.store.uid(), kind: m ? 'project' : 'folder', name: m && m.name || h.name, location: 'This computer › ' + h.name, handle: h };
+    return launch(rec);
   }
 
   /** <summary>Mở một tệp Lua trên máy.</summary> */
   async function openFile(){
-    if ('showOpenFilePicker' in window) {
-      var hs;
-      try { hs = await showOpenFilePicker({ id: 'studio-file', startIn: 'documents', types: [{ description: 'Lua scripts', accept: { 'text/plain': ['.lua', '.txt'] } }] }); } catch(e) { return; }
-      var h = hs[0];
-      var rec = await findByHandle(h) || { id: S.store.uid(), kind: 'file', name: h.name, location: 'This computer › ' + h.name, handle: h };
-      rec.openFirst = h.name;
-      if (!await ensurePermission(h)) { S.ui.toast('Without write permission the file cannot be saved.', 'err'); return; }
-      return launch(rec);
-    }
-    var fl = await pickInput(filePicker, '.lua,.txt');
-    if (!fl || !fl.length) return;
-    var files = {};
-    files[fl[0].name] = await S.readText(fl[0]);
-    return launch({ id: S.store.uid(), kind: 'file', name: fl[0].name, location: 'Browser copy › ' + fl[0].name, note: 'changes stay in this browser', files: files, openFirst: fl[0].name });
+    if (!hasFS) return S.disk.blocked();
+    var hs;
+    try { hs = await showOpenFilePicker({ id: 'studio-file', startIn: 'documents', types: [{ description: 'Lua scripts', accept: { 'text/plain': ['.lua', '.txt'] } }] }); } catch(e) { return; }
+    var h = hs[0];
+    var rec = await findByHandle(h) || { id: S.store.uid(), kind: 'file', name: h.name, location: 'This computer › ' + h.name, handle: h };
+    rec.openFirst = h.name;
+    if (!await ensurePermission(h)) { var ne = new Error('Permission was not granted.'); ne.name = 'NotAllowedError'; return recover(rec, ne); }
+    return launch(rec);
   }
 
   /** <summary>Xuất dự án đang mở thành tệp .mwproj để sao lưu hoặc chuyển máy.</summary> */
   function exportProject(ws){
     var files = {};
-    Object.keys(ws.files).forEach(function(p){ files[p] = (ws.bom[p] ? '\uFEFF' : '') + ws.files[p]; }); // giữ BOM
-    var data = { format: PROJECT_FORMAT, version: 1, name: ws.rec.name, files: files, dirs: Object.keys(ws.dirs), mw: ws.metaJSON() };
+    Object.keys(ws.files).forEach(function(p){
+      var t = S.editors.textOf(p); // gồm cả nội dung chưa lưu đang mở trong editor
+      files[p] = (ws.bom[p] ? '\uFEFF' : '') + (t == null ? ws.files[p] : t); // giữ BOM
+    });
+    exportData(ws.rec.name, files, Object.keys(ws.dirs), ws.metaJSON());
+  }
+
+  /** <summary>Tải về tệp .mwproj từ dữ liệu dự án.</summary> */
+  function exportData(name, files, dirs, mw){
+    var data = { format: PROJECT_FORMAT, version: 1, name: name, files: files, dirs: dirs, mw: mw || { disabled: [] } };
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
-    a.download = ws.rec.name.replace(/[\\/:*?"<>|]+/g, '_') + '.mwproj';
+    a.download = name.replace(/[\\/:*?"<>|]+/g, '_') + '.mwproj';
     a.click();
     setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
   }
@@ -404,7 +502,7 @@
       title: 'December 2026 Feature Update',
       html: '<p>The first build of Everlyn Studio, a Lua IDE made only for Mini World.</p><ul>' +
         '<li><b>Get started</b>: recent projects grouped by date, search (Alt+S), pin and remove.</li>' +
-        '<li><b>Projects</b>: create in the browser, open a folder or a .lua file on this computer, import and export .mwproj.</li>' +
+        '<li><b>Projects</b>: real folders and .lua files on this computer (code is never kept inside the browser), import and export .mwproj.</li>' +
         '<li><b>Editor</b>: Monaco with Lua highlighting, tabs, explorer, search in project, Ctrl+S to save.</li>' +
         '<li><b>Split editors</b>: split right or down (Ctrl+\\), drag tabs between groups or to an edge, pin and preview tabs. Your layout comes back next time.</li>' +
         '<li><b>Editor settings</b> (Ctrl+,): 10 bundled code fonts or your own, font size steps, Ctrl + mouse wheel zoom, minimap on or off.</li>' +
@@ -414,7 +512,7 @@
   //#endregion
 
   S.actions = {
-    hasFS: hasFS, openRecent: openRecent, newProject: newProject, newScript: newScript,
+    hasFS: hasFS, openRecent: openRecent, migrate: migrate, migrateAll: migrateAll, browserStored: browserStored, luaCount: luaCount, newProject: newProject, newScript: newScript,
     importProject: importProject, openFolder: openFolder, openFile: openFile, exportProject: exportProject, news: news, appearance: appearance,
     /** <summary>Chạy hành động theo tên (data-act trong HTML).</summary> */
     run: function(name){

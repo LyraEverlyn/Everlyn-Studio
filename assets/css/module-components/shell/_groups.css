@@ -75,7 +75,11 @@
 /* #endregion */
 
 /* #region [Suggest] Khung gợi ý code của Monaco: chữ ký xuống dòng theo từ, không cắt giữa chữ (lặp .monaco-editor để thắng CSS Monaco nạp sau) */
-.monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .header > .type.auto-wrap{word-break:normal;overflow-wrap:anywhere}
+/* Mũi tên "xem tài liệu" (>) ở dòng đang chọn: Monaco đặt cố định 18px ở đỉnh, căn giữa theo chiều cao dòng (đổi theo cỡ chữ) */
+.monaco-editor.monaco-editor .suggest-widget .monaco-list .monaco-list-row>.contents>.main>.right>.readMore{top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center}
+.monaco-editor.monaco-editor .suggest-widget .monaco-list .monaco-list-row.focused.string-label>.contents>.main>.right>.readMore{display:inline-flex}
+/* Bỏ dòng kiểu fun(...) ở đầu phần tài liệu: chữ ký đầy đủ đã có ngay bên dưới */
+.monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .header > .type{display:none}
 .monaco-editor.monaco-editor .suggest-details > .monaco-scrollable-element > .body > .docs.markdown-docs .monaco-tokenized-source{white-space:pre-wrap;overflow-wrap:anywhere}
 /* Thanh cuộn của danh sách gợi ý và phần tài liệu luôn hiện khi nội dung dài hơn khung (Monaco mặc định chỉ hiện lúc rê chuột) */
 .monaco-editor.monaco-editor .suggest-widget .monaco-scrollable-element > .scrollbar.vertical.fade,
