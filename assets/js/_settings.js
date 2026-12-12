@@ -140,10 +140,11 @@
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Code suggestions</h4>' +
-        '<p class="fs-zoom">Language of the docs shown in suggestions, hovers and function signatures.</p>' +
-        '<div class="fs-steps">' + DOC_LANGS.map(function(l){ return '<button class="fs-step fs-lang' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</div>' +
-        '<div class="fs-toggles">' + toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) + '</div>';
+        '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Code suggestions</h4><div class="fs-toggles">' +
+          '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers and function signatures</small>' +
+            '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
+          toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) +
+        '</div>';
     }
     function toggle(k, label, note, on){
       return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
