@@ -1,9 +1,10 @@
 /**
  * <summary>
  * [MW events] API sự kiện Mini World cho Everlyn Studio:
- * - Dữ liệu (danh sách sự kiện, tham số, tài liệu en/vi) KHÔNG nằm dạng chữ trong repo: assets/data/protected/mw-events.bin
- *   đã mã hóa, khóa chỉ có trong Cloudflare Worker (secret). Trình duyệt xin token (POST /token), đổi token lấy bản mã hóa
- *   lại bằng khóa dùng 1 lần (POST /data), giải mã và giữ trong bộ nhớ (không lưu localStorage/IndexedDB).
+ * - Dữ liệu là mảnh "vi/events" / "en/events" của API Pack (assets/data/API Pack/): mỗi mảnh .bin mã hóa AES-GCM bằng khóa
+ *   ghép từ HAI phần: phần Worker (Cloudflare Worker trả về sau khi đổi token 1 lần, POST /token rồi POST /key) và phần gói
+ *   (pack.json). Thiếu một phần thì không giải mã được; khóa gốc DATA_KEY chỉ nằm trong secret của Worker.
+ *   Dữ liệu giải mã chỉ giữ trong bộ nhớ (không lưu localStorage/IndexedDB). Ngôn ngữ theo Editor settings › Code suggestions.
  * - Provider "mw-events" (S.intellisense.addProvider): toàn cục ScriptSupportEvent, CurEventParam; gợi ý tên sự kiện trong
  *   chuỗi của registerEvent(...); gợi ý trường của tham số hàm xử lý (e.eventobjid...).
  * - Hover tên sự kiện và trường của tham số hàm xử lý.
@@ -14,35 +15,53 @@
 (function(S){
   'use strict';
   //#region [Config]
-  /** <summary>Worker cấp token và dữ liệu (dùng chung với logo).</summary> */
+  /** <summary>Worker cấp token và phần khóa (dùng chung với logo).</summary> */
   var API = 'https://image.lyraeverlyn.workers.dev';
   var PAGE = '/Everlyn-Studio/';
-  var NAME = 'mw-events';
+  /** <summary>Thư mục API Pack trong repo (pack.json + vi/, en/).</summary> */
+  var PACK = 'assets/data/API%20Pack/';
+  /** <summary>Mảnh chứa sự kiện (theo ngôn ngữ: vi/events, en/events).</summary> */
+  var FRAG = 'events';
   /** <summary>Hàm nhận tên sự kiện ở tham số đầu.</summary> */
   var NAME_FNS = 'registerEvent|unregEvent|triggerEvent|dispatchEvent';
   //#endregion
 
-  //#region [Load]
-  var data = null, state = 'idle', loading = null, waiters = [];
+  //#region [Pack] Nạp và giải mã mảnh API Pack
+  var te = new TextEncoder(), packP = null;
 
-  function post(path, body, binary){
+  function post(path, body){
     return fetch(API + path, {
       method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'strict-origin',
       headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body)
-    }).then(function(r){
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      return binary ? r.arrayBuffer() : r.json();
+    }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  }
+  function get(url, bin){
+    return fetch(url, { cache: 'no-cache', credentials: 'omit' }).then(function(r){
+      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
+      return bin ? r.arrayBuffer() : r.json();
     });
   }
+  function unb64u(s){ return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), function(c){ return c.charCodeAt(0); }); }
 
-  /** <summary>Giải gói lượt xem [32 khóa][12 IV][AES-GCM] → "LYD1" + gzip(JSON) → đối tượng.</summary> */
-  function unpack(buf){
-    var all = new Uint8Array(buf);
-    if (all.length < 60) return Promise.reject(new Error('short'));
-    var raw = all.slice(0, 32), iv = all.slice(32, 44), ct = all.slice(44);
-    all.fill(0);
-    return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt'])
-      .then(function(key){ raw.fill(0); return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, ct); })
+  /** <summary>pack.json: { v, s: salt, f: { id: phần khóa của gói } } (nhớ lại, lỗi thì lần sau thử lại).</summary> */
+  function pack(){
+    return packP || (packP = get(PACK + 'pack.json').catch(function(e){ packP = null; throw e; }));
+  }
+
+  /**
+   * <summary>Giải mã một mảnh: khóa = HKDF(phần Worker || phần gói, salt, "LYAPI1|" + id), AES-GCM với AAD = id.</summary>
+   * <returns>Promise đối tượng JSON của mảnh.</returns>
+   */
+  function open(id, bin, wp, cp, salt){
+    var ikm = new Uint8Array(wp.length + cp.length);
+    ikm.set(wp, 0); ikm.set(cp, wp.length); wp.fill(0);
+    var all = new Uint8Array(bin);
+    return crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey'])
+      .then(function(k){
+        ikm.fill(0);
+        return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode(salt), info: te.encode('LYAPI1|' + id) }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+      })
+      .then(function(key){ return crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12), additionalData: te.encode(id) }, key, all.slice(12)); })
       .then(function(plain){
         var p = new Uint8Array(plain);
         if (new TextDecoder().decode(p.subarray(0, 4)) !== 'LYD1') throw new Error('format');
@@ -53,28 +72,97 @@
   }
 
   /**
-   * <summary>Nạp dữ liệu (một lần; lỗi thì lần gọi sau thử lại).</summary>
+   * <summary>Nạp các mảnh (vd ["vi/events"]): tải .bin + xin phần khóa của Worker (token dùng 1 lần), giải mã.</summary>
+   * <returns>Promise { id: mảnh }.</returns>
+   */
+  function fragments(ids){
+    return pack().then(function(pk){
+      ids = ids.filter(function(id){ return pk.f[id]; });
+      if (!ids.length) throw new Error('not in pack');
+      var bins = Promise.all(ids.map(function(id){ return get(PACK + id.split('/').map(encodeURIComponent).join('/') + '.bin', true); }));
+      var keys = post('/token', { p: PAGE }).then(function(r){ return post('/key', { t: r.t, p: PAGE, s: pk.s, i: ids }); });
+      return Promise.all([bins, keys]).then(function(r){
+        return Promise.all(ids.map(function(id, i){ return open(id, r[0][i], unb64u(r[1].k[id]), unb64u(pk.f[id]), pk.s); }));
+      }).then(function(list){ var o = {}; ids.forEach(function(id, i){ o[id] = list[i]; }); return o; });
+    });
+  }
+  //#endregion
+
+  //#region [Shape] Mảnh sự kiện → dạng gọn cho IntelliSense (một ngôn ngữ)
+  /**
+   * <summary>{ events, eventParams, modules.ScriptSupportEvent } → { g: nhóm, p: tham số, e: sự kiện, c: CurEventParam, s: ScriptSupportEvent }.</summary>
+   */
+  function shape(fr){
+    var o = { g: {}, p: {}, e: {}, c: { doc: '', f: {} }, s: { doc: '', f: {} } };
+    Object.keys(fr.events || {}).forEach(function(g){
+      var grp = fr.events[g];
+      o.g[g] = grp.desc || g;
+      Object.keys(grp.events || {}).forEach(function(n){
+        var ev = grp.events[n], all = ev.params || [];
+        var ps = all.filter(function(p){ return p.name !== '?'; });
+        ps.forEach(function(p){ if (!o.p[p.name]) o.p[p.name] = { t: p.type || 'any', d: p.desc || '', e: p.enum }; });
+        o.e[n] = { g: g, d: ev.desc || '', p: ps.map(function(p){ return p.name; }), u: all.length > ps.length };
+      });
+    });
+    var cur = (fr.eventParams && fr.eventParams.curEventParam) || {};
+    Object.keys(cur).forEach(function(k){ if (k === 'CurEventParam') o.c.doc = cur[k]; else o.c.f[k] = cur[k]; });
+    var sse = (fr.modules && fr.modules.ScriptSupportEvent) || { functions: {} };
+    o.s.doc = sse.desc || '';
+    Object.keys(sse.functions).forEach(function(k){
+      var f = sse.functions[k];
+      if (f.internal) return;
+      o.s.f[k] = { d: f.desc || '', p: (f.params || []).map(function(p){
+        return { n: p.name, t: p.type || (p.name === 'func' ? 'function' : p.name === 'eventname' ? 'string' : 'any'), o: p.optional ? 1 : 0, d: p.desc || '' };
+      }) };
+    });
+    return o;
+  }
+  //#endregion
+
+  //#region [Load] Dữ liệu theo ngôn ngữ tài liệu; đổi ngôn ngữ thì nạp bản kia
+  var byLang = {}, data = null, state = 'idle', loading = {};
+
+  function docLang(){ return S.settings && S.settings.get('docsLang') === 'vi' ? 'vi' : 'en'; }
+
+  /**
+   * <summary>Nạp dữ liệu sự kiện cho một ngôn ngữ (mặc định: ngôn ngữ tài liệu). Bản en chưa có trong gói thì dùng vi.</summary>
    * <returns>Promise dữ liệu.</returns>
    */
-  function load(){
-    if (data) return Promise.resolve(data);
-    if (loading) return loading;
-    state = 'loading';
-    loading = post('/token', { p: PAGE })
-      .then(function(r){ return post('/data', { t: r.t, p: PAGE, d: NAME }, true); })
-      .then(unpack)
-      .then(function(d){
-        data = d; state = 'ready'; loading = null;
-        S.intellisense.addProvider(provider); // dựng lại môi trường kiểu với ScriptSupportEvent, CurEventParam
-        if (S.diagnostics) S.diagnostics.schedule(0);
-        waiters.splice(0).forEach(function(fn){ fn(d); });
-        return d;
+  function load(lang){
+    lang = lang || docLang();
+    if (byLang[lang]) return Promise.resolve(use(lang));
+    if (loading[lang]) return loading[lang];
+    if (!data) state = 'loading';
+    var other = lang === 'vi' ? 'en' : 'vi';
+    loading[lang] = fragments([lang + '/' + FRAG])
+      .catch(function(e){ if (e.message === 'not in pack') return fragments([other + '/' + FRAG]); throw e; })
+      .then(function(o){
+        var id = Object.keys(o)[0];
+        byLang[lang] = shape(o[id]); delete loading[lang];
+        return use(lang);
       }, function(e){
-        state = 'failed'; loading = null;
+        delete loading[lang];
+        if (!data) state = 'failed';
         console.warn('[mw-events] could not load event data:', e && e.message);
         throw e;
       });
-    return loading;
+    return loading[lang];
+  }
+
+  /** <summary>Chuyển sang dữ liệu của một ngôn ngữ đã nạp, dựng lại môi trường kiểu.</summary> */
+  function use(lang){
+    if (data !== byLang[lang]) {
+      data = byLang[lang]; state = 'ready';
+      S.intellisense.addProvider(provider); // dựng lại ScriptSupportEvent, CurEventParam với tài liệu mới
+      if (S.diagnostics) S.diagnostics.schedule(0);
+    }
+    return data;
+  }
+
+  /** <summary>Ngôn ngữ tài liệu vừa đổi: nạp bản tương ứng ở nền (trong lúc đó vẫn dùng bản cũ).</summary> */
+  function sync(){
+    var l = docLang();
+    if (data && data !== byLang[l] && !loading[l]) load(l).catch(function(){});
   }
   //#endregion
 
@@ -124,7 +212,7 @@
     var cur = T.table('CurEventParam');
     cur.doc = data.c.doc;
     Object.keys(data.c.f).forEach(function(k){
-      var d = data.c.f[k], t = /^table\b/.test(d[0]) ? T.table() : T.ANY;
+      var d = data.c.f[k], t = /^table\b/.test(d) ? T.table() : T.ANY;
       cur.fields[k] = field(k, t, d);
     });
     return [
@@ -171,6 +259,7 @@
 
   //#region [Provider]
   function suggest(ctx){
+    sync();
     if (!data) return [];
     var K = monaco.languages.CompletionItemKind, pos = ctx.position;
     if (ctx.where === 'string') {
@@ -212,6 +301,7 @@
 
   //#region [Hover]
   function hover(model, pos){
+    sync();
     if (!data) return null;
     var line = model.getLineContent(pos.lineNumber), re = /(["'])([\w.]+)\1/g, m;
     while ((m = re.exec(line))) {
@@ -270,6 +360,12 @@
   function form(){
     var editor = S.editors.editor && S.editors.editor();
     if (!editor || !editor.getModel()) { S.ui.toast('Open a script first, then press Ctrl+O to add an event.', 'err'); return; }
+    // Chưa có bản đúng ngôn ngữ tài liệu: chờ nạp (lỗi thì dùng bản đang có, nếu có)
+    if (data && !byLang[docLang()] && !form._wait) {
+      form._wait = true;
+      load().then(function(){ form._wait = false; form(); }, function(){ form(); setTimeout(function(){ form._wait = false; }, 0); });
+      return;
+    }
     if (!data) {
       S.ui.toast(state === 'failed' ? 'Retrying to load Mini World events…' : 'Loading Mini World events…');
       load().then(form, function(){ S.ui.toast('Could not load the Mini World event list. Check your connection and try again.', 'err'); });

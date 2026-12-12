@@ -18,7 +18,7 @@ assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / 
 assets/css/components/_settings.css Hộp Editor settings: thẻ font, nấc cỡ chữ, công tắc minimap / wrap / ligature
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast, logo
 assets/img/protected/logo.bin       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo)
-assets/data/protected/mw-events.bin Dữ liệu API sự kiện Mini World đã mã hóa (khóa DATA_KEY nằm trong Worker, không có trong repo)
+assets/data/API Pack/               Dữ liệu API Mini World đã mã hóa, mỗi mảnh một .bin (vi/, en/) + pack.json; khóa ghép từ phần của Worker (DATA_KEY là secret, không có trong repo) và phần trong pack.json
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, nhóm editor chia màn hình, statusbar)
 assets/css/index.css                Bố cục trang, chuyển màn hình, responsive
@@ -36,7 +36,7 @@ assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khó
 assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
 assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
-assets/js/_mw-events.js             API sự kiện Mini World (nạp qua Worker, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; Ctrl+O chèn khung đăng ký sự kiện
+assets/js/_mw-events.js             API sự kiện Mini World (mảnh vi/en của API Pack, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; Ctrl+O chèn khung đăng ký sự kiện
 assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
 assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
 assets/js/_problems.js              Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
