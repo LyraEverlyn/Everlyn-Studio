@@ -127,6 +127,7 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
 - [x] API sự kiện Mini World (dữ liệu mã hóa): danh sách sự kiện, tham số, tài liệu en/vi, nút Event / Ctrl+Alt+E chèn khung đăng ký
 - [x] ID khối, vật phẩm, sinh vật: hộp Insert ID, chọn lại ID, hover tên, gợi ý theo tên (bật/tắt trong Features)
+- [x] Khôi phục phiên làm việc: mở lại dự án lần trước (thẻ Resume một chạm khi trình duyệt cần xin lại quyền), tab, chia màn hình, con trỏ, vùng chọn, vị trí cuộn, chỗ gập code, thư mục đang mở trong Explorer, ô tìm kiếm (chỉ lưu vị trí, không lưu code; bật/tắt trong Features › Session)
 - [x] Toàn bộ API Mini World (33 module, enum, ErrorCode, JSON, LoadLuaScript): gợi ý, chữ ký hàm, hover theo ngôn ngữ tài liệu
 - [ ] ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
 - [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems

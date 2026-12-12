@@ -1,7 +1,8 @@
 /**
  * <summary>
  * Script khởi động cho studio/index.html (nạp sau cùng):
- * nối các nút của màn hình Get started, phím tắt Alt+S, mở lại dự án theo địa chỉ "#p=&lt;id&gt;" khi tải lại trang.
+ * nối các nút của màn hình Get started, phím tắt Alt+S, mở lại dự án theo địa chỉ "#p=&lt;id&gt;" khi tải lại trang,
+ * hoặc dự án lần trước (S.prefs 'lastProject', cài đặt reopenLast) khi vào lại trang.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -39,27 +40,24 @@
   //#region [Boot]
   /**
    * <summary>
-   * Tải lại trang khi đang mở dự án ("#p=id"): mở lại luôn nếu không cần xin quyền,
-   * còn dự án trên máy cần quyền thì ở lại Get started (trình duyệt chỉ cho xin quyền khi người dùng bấm).
+   * Vào trang: mở lại dự án theo "#p=id" (tải lại trang) hoặc dự án lần trước (cài đặt reopenLast).
+   * Không cần xin quyền thì mở luôn; dự án trên máy cần xin lại quyền thì hiện thẻ Resume trên Get started
+   * (trình duyệt chỉ cho xin quyền sau một cú bấm của người dùng).
    * </summary>
    */
   async function boot(){
     await S.recent.refresh();
     if (await S.store.volatile()) S.ui.toast('This browser blocks storage here, so the recent list and settings will not be kept after you close the tab. Your code is still saved in your files.', 'err');
 
-    var m = /^#p=(.+)$/.exec(location.hash), rec = m && await S.store.get(decodeURIComponent(m[1]));
-    if (rec) {
+    var m = /^#p=(.+)$/.exec(location.hash);
+    var id = m ? decodeURIComponent(m[1]) : S.settings.get('reopenLast') ? S.prefs.get('lastProject', null) : null;
+    var rec = id && await S.store.get(id);
+    if (rec && (m || rec.handle)) { // dự án cũ còn trong trình duyệt: không tự bật hộp thoại chuyển khi chỉ vừa vào trang
       var st = 'granted';
       try { st = rec.handle ? await S.disk.permission(rec.handle, false) : 'legacy'; } catch(e) { st = 'error'; }
-      if (st === 'granted') return S.actions.openRecent(rec);
+      if (st === 'granted' || st === 'legacy') return S.actions.openRecent(rec);
       history.replaceState(null, '', location.pathname);
-      if (st === 'prompt' && S.disk.supported) {
-        // Trình duyệt chỉ cho xin quyền sau một cú bấm: hỏi bằng hộp thoại, nút "Allow access" là cú bấm đó
-        var go = await S.ui.dialog({ title: 'Continue with “' + rec.name + '”?', ok: 'Allow access',
-          html: '<p>The browser asks again for permission to edit this ' + (rec.kind === 'file' ? 'file' : 'folder') + ' after the page reloads or the browser restarts.</p>' +
-            '<p>Click <b>Allow access</b>, then choose <b>Allow on every visit</b> (or <b>Allow</b>) so you are asked less often.</p>' });
-        if (go) return S.actions.openRecent(rec);
-      }
+      if (st === 'prompt' && S.disk.supported) return S.recent.resume(rec);
     }
     S.recent.focusSearch();
   }

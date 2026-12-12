@@ -4,6 +4,7 @@
  * mỗi mục là một thẻ (tên, nhãn loại/nơi lưu/số script, ngày giờ, nút Open), xếp lưới 2 cột,
  * chia nhóm theo thời gian (Pinned, Today, Yesterday, This week, This month, Older), thu gọn nhóm,
  * lọc theo loại (All, Projects, Folders, Scripts), tìm kiếm (Alt+S), điều hướng bằng phím, ghim, xóa và menu chuột phải.
+ * Thẻ "Resume" trên đầu: mở lại dự án lần trước bằng một cú bấm khi trình duyệt cần xin lại quyền (index.js gọi S.recent.resume).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -239,5 +240,39 @@
   });
   //#endregion
 
-  S.recent = { refresh: refresh, focusSearch: function(){ search.focus(); search.select(); } };
+  //#region [Resume] Thẻ "Pick up where you left off"
+  var resumeEl = document.getElementById('stResume');
+
+  /** <summary>Số tab đang mở lần trước của dự án (đọc bố cục đã lưu, không mở tệp).</summary> */
+  function tabCount(id){
+    var seen = {};
+    (function walk(x){ if (!x) return; if (x.kids) x.kids.forEach(walk); else (x.tabs || []).forEach(function(t){ if (t && t.p) seen[t.p] = 1; }); })(S.prefs.get('layout.' + id, null));
+    return Object.keys(seen).length;
+  }
+
+  /**
+   * <summary>Hiện thẻ mở lại dự án lần trước. Nút Resume là cú bấm mà trình duyệt cần để cho xin lại quyền sửa thư mục.</summary>
+   * <param name="rec">Bản ghi dự án.</param>
+   */
+  function resume(rec){
+    var n = tabCount(rec.id), what = rec.kind === 'file' ? 'file' : 'folder';
+    resumeEl.innerHTML = '<span class="rs-ic"><i class="' + (KIND_IC[rec.kind] || KIND_IC.project) + '"></i></span>' +
+      '<div class="rs-txt"><small>Pick up where you left off</small><b>' + S.ui.esc(rec.name) + '</b>' +
+      '<span>' + (n ? n + ' open file' + (n > 1 ? 's' : '') + ', with your cursor and scroll position. ' : '') +
+      'The browser asks once more for permission to edit this ' + what + '. Choose <b>Allow on every visit</b> to skip this next time.</span></div>' +
+      '<button class="btn-pill btn-gold" data-rs="go"><span class="ic"><i class="fa-solid fa-clock-rotate-left"></i></span>Resume</button>' +
+      '<button class="rs-x" data-rs="x" title="Dismiss" aria-label="Dismiss"><i class="fa-solid fa-xmark"></i></button>';
+    resumeEl.hidden = false;
+    resumeEl.onclick = function(e){
+      var b = e.target.closest('[data-rs]');
+      if (!b) return;
+      hideResume();
+      if (b.dataset.rs === 'go') S.actions.openRecent(rec);
+    };
+    resumeEl.querySelector('[data-rs=go]').focus();
+  }
+  function hideResume(){ resumeEl.hidden = true; resumeEl.innerHTML = ''; }
+  //#endregion
+
+  S.recent = { refresh: refresh, resume: resume, hideResume: hideResume, focusSearch: function(){ search.focus(); search.select(); } };
 })(window.Studio = window.Studio || {});

@@ -1,0 +1,27 @@
+/**
+ * <summary>
+ * [Resume] Thẻ "Pick up where you left off" trên đầu danh sách gần đây: mở lại dự án lần trước bằng một cú bấm
+ * (trình duyệt cần cú bấm đó để cho Studio xin lại quyền sửa thư mục).
+ * </summary>
+ */
+
+/* #region [Card] */
+.st-resume{position:relative;display:flex;align-items:center;gap:14px;padding:14px 46px 14px 16px;border:1px solid var(--lav-d);border-radius:18px;background:var(--card);box-shadow:var(--card-shadow)}
+.st-resume[hidden]{display:none}
+.rs-ic{flex:none;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:var(--lav-s);color:var(--lav);font-size:19px}
+.rs-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.45}
+.rs-txt small{font:italic 600 15px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--lav-t)}
+.rs-txt>b{font-size:16px;font-weight:700;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-txt span{font-size:12.5px;color:var(--muted)}
+.rs-txt span b{font-weight:600;color:var(--text)}
+.st-resume .btn-pill{flex:none}
+.rs-x{position:absolute;top:8px;right:8px;display:grid;place-items:center;width:28px;height:28px;border:none;border-radius:999px;background:none;color:var(--muted);cursor:pointer}
+.rs-x:hover{background:var(--row);color:var(--text)}
+/* #endregion */
+
+/* #region [Responsive] */
+@media (max-width:640px){
+  .st-resume{flex-wrap:wrap}
+  .st-resume .btn-pill{width:100%;justify-content:center}
+}
+/* #endregion */
