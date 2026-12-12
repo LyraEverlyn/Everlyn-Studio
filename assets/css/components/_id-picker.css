@@ -11,7 +11,11 @@
 .idp-list{flex:1;min-height:0}
 .idp-ctx{margin:0;color:var(--sky);font-size:12.5px}
 .idp-ctx i{margin-right:4px}
-.idp-more{min-height:1em;margin:0;color:var(--faint);font-size:12px}
+.idp-pager{display:flex;align-items:center;justify-content:center;gap:12px}
+.idp-pager[hidden]{display:none}
+.idp-pager span{min-width:150px;color:var(--muted);font:12.5px 'Cascadia Code',Consolas,monospace;text-align:center}
+.idp-pg{width:34px;height:30px;padding:0;justify-content:center}
+.idp-pg:disabled{opacity:.35;cursor:default}
 .idp-opt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;cursor:pointer}
 .idp-opt code{font:12px 'Cascadia Code',Consolas,monospace;color:var(--text)}
 /* #endregion */

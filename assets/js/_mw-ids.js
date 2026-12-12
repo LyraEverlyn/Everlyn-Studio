@@ -25,8 +25,8 @@
     { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', param: /item(?!num|ix|cnt|count)|equipid/i },
     { id: 'creature', name: 'Creatures', one: 'Creature', icon: 'fa-solid fa-paw', file: 'creatures.json', param: /^(target)?actorid$|creature(?!s?group)|monster|mobid/i }
   ];
-  /** <summary>Hộp chọn hiện tối đa bấy nhiêu dòng (gõ thêm để thu hẹp).</summary> */
-  var MAX_ROWS = 300;
+  /** <summary>Số dòng mỗi trang của hộp chọn (nút mũi tên để sang trang).</summary> */
+  var PAGE = 200;
   //#endregion
 
   //#region [Data]
@@ -211,17 +211,21 @@
           '<div class="field search"><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name, ID or description"><i class="fa-solid fa-magnifying-glass"></i></div>' +
           (ctx ? '<p class="idp-ctx"><i class="fa-solid fa-location-crosshairs"></i> ' + esc('Here the code expects ' + cat(ctx.kind).name.toLowerCase() + ' (' + ctx.why + (ctx.fn ? ' of ' + ctx.fn : '') + ')') + '</p>' : '') +
           '<div class="evf-list idp-list" id="idpList" role="listbox" tabindex="-1"></div>' +
-          '<p class="idp-more" id="idpMore"></p>' +
+          '<div class="idp-pager" id="idpPager">' +
+            '<button class="btn idp-pg" data-pg="-1" title="Previous page (Alt+←)"><i class="fa-solid fa-chevron-left"></i></button>' +
+            '<span id="idpMore"></span>' +
+            '<button class="btn idp-pg" data-pg="1" title="Next page (Alt+→)"><i class="fa-solid fa-chevron-right"></i></button>' +
+          '</div>' +
           '<label class="idp-opt"><input type="checkbox" id="idpName"' + (S.prefs.get('idComment', false) ? ' checked' : '') + '> Add the name as a comment, like <code>12 --[[Name]]</code></label>' +
         '</div>' +
       '</div>';
 
-    var cur = null, shownList = [];
+    var cur = null, shownList = [], page = 0;
     S.ui.dialog({
       title: at ? 'Pick another ID' : 'Insert ID', html: html, ok: at ? 'Replace' : 'Insert', wide: true,
       onOpen: function(d){
         d.classList.add('idp-dlg');
-        var q = d.querySelector('#idpQ'), list = d.querySelector('#idpList'), more = d.querySelector('#idpMore');
+        var q = d.querySelector('#idpQ'), list = d.querySelector('#idpList'), more = d.querySelector('#idpMore'), pager = d.querySelector('#idpPager');
         function tab(k){
           kind = k; last.kind = k;
           d.querySelectorAll('[data-idk]').forEach(function(b){ var on = b.dataset.idk === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
@@ -229,27 +233,35 @@
           cur = pick != null && find(k, pick) ? pick : last.sel[k] || null;
           pick = null;
           if (!data[k]) {
-            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>'; more.textContent = '';
+            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>'; pager.hidden = true;
             load(k).then(function(){ if (kind === k) { counts(); render(); } }, function(){ if (kind === k) list.innerHTML = '<p class="evf-empty">Could not load the list. Check your connection and try again.</p>'; });
             return;
           }
           render();
         }
         function counts(){ CATS.forEach(function(c){ var s = d.querySelector('[data-cnt="' + c.id + '"]'); if (s && data[c.id]) s.textContent = data[c.id].rows.length.toLocaleString('en-US'); }); }
-        function render(){
+        /**
+         * <summary>Vẽ một trang kết quả. to: số trang muốn đến (bỏ trống = trang có dòng đang chọn).</summary>
+         */
+        function render(to){
           var dd = data[kind];
           if (!dd) return;
-          var res = search(dd, q.value);
-          // Giữ dòng đang chọn trong danh sách hiện ra (kể cả khi nằm ngoài MAX_ROWS)
-          shownList = res.list.slice(0, MAX_ROWS);
-          var r0 = cur != null ? dd.byId.get(cur) : null;
-          if (r0 && shownList.indexOf(r0) < 0 && res.list.indexOf(r0) >= 0) shownList.unshift(r0);
+          var res = search(dd, q.value), pages = Math.max(1, Math.ceil(res.total / PAGE));
+          var r0 = cur != null ? dd.byId.get(cur) : null, at = r0 ? res.list.indexOf(r0) : -1;
+          if (to != null) { page = Math.max(0, Math.min(pages - 1, to)); r0 = null; }
+          else page = at >= 0 ? Math.floor(at / PAGE) : 0;
+          shownList = res.list.slice(page * PAGE, page * PAGE + PAGE);
           if (!r0 || shownList.indexOf(r0) < 0) cur = shownList.length ? shownList[0][0] : null;
           list.innerHTML = shownList.length ? shownList.map(function(r){
             return '<div class="evf-item idp-item' + (r[0] === cur ? ' on' : '') + '" role="option" data-id="' + r[0] + '">' +
               '<em>' + r[0] + '</em><div><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</div></div>';
           }).join('') : '<p class="evf-empty">No ' + cat(kind).name.toLowerCase() + ' match.</p>';
-          more.textContent = res.total > shownList.length ? 'Showing ' + shownList.length + ' of ' + res.total.toLocaleString('en-US') + '. Type more to narrow the list.' : '';
+          // "201–400 of 2,040" + mũi tên trang trước / sau
+          pager.hidden = !res.total;
+          more.textContent = res.total ? (page * PAGE + 1).toLocaleString('en-US') + '–' + (page * PAGE + shownList.length).toLocaleString('en-US') + ' of ' + res.total.toLocaleString('en-US') : '';
+          pager.querySelector('[data-pg="-1"]').disabled = page === 0;
+          pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
+          if (to != null) list.scrollTop = 0;
           var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
         }
         function choose(id){ cur = id; last.sel[kind] = id; list.querySelectorAll('.idp-item').forEach(function(x){ x.classList.toggle('on', +x.dataset.id === id); }); }
@@ -261,9 +273,11 @@
         }
         d.querySelector('.side-tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-idk]'); if (b && b.dataset.idk !== kind) { tab(b.dataset.idk); q.focus(); } });
         q.addEventListener('input', function(){ last.q[kind] = q.value; cur = null; render(); });
+        pager.addEventListener('click', function(e){ var b = e.target.closest('[data-pg]'); if (b && !b.disabled) { render(page + +b.dataset.pg); q.focus(); } });
         q.addEventListener('keydown', function(e){
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); }
           else if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); move(e.key === 'PageDown' ? 8 : -8); }
+          else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); render(page + (e.key === 'ArrowRight' ? 1 : -1)); }
         });
         list.addEventListener('click', function(e){ var it = e.target.closest('.idp-item'); if (it) choose(+it.dataset.id); });
         list.addEventListener('dblclick', function(e){ if (e.target.closest('.idp-item')) d.querySelector('[data-x=ok]').click(); });
