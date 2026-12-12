@@ -33,8 +33,9 @@
   ];
 
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets' };
+  // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, codeLens: true };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', codeLens: 'edCodeLens' };
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
   var subs = [];
 
@@ -105,7 +106,7 @@
     return {
       fontFamily: family(), fontSize: size, lineHeight: Math.round(size * 1.5),
       fontLigatures: get('ligatures') && (!f || !!f.lig),
-      minimap: { enabled: get('minimap') }, wordWrap: get('wrap')
+      minimap: { enabled: get('minimap') }, wordWrap: get('wrap'), codeLens: get('codeLens')
     };
   }
   //#endregion
@@ -113,8 +114,11 @@
   //#region [Dialog]
   var SAMPLE = 'hp ~= 0 -- 0O 1lI =>';
 
-  /** <summary>Hộp "Editor settings": font, cỡ chữ, minimap, ngắt dòng, ligature. Đổi là áp ngay.</summary> */
-  function open(){
+  /**
+   * <summary>Hộp "Editor settings": font, cỡ chữ, minimap, ngắt dòng, ligature, gợi ý code, mục Problems. Đổi là áp ngay.</summary>
+   * <param name="section">Tùy chọn: cuộn tới mục này khi mở (vd 'problems').</param>
+   */
+  function open(section){
     FONTS.forEach(loadFont); // nạp hết để xem trước đúng font
 
     function pane(){
@@ -144,7 +148,9 @@
           '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers and function signatures</small>' +
             '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
           toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) +
-        '</div>';
+          toggle('codeLens', 'Reference counts', 'Show “N references” above functions and file-level variables', get('codeLens')) +
+        '</div>' +
+        (S.diagnostics ? S.diagnostics.settingsHtml() : '');
     }
     function toggle(k, label, note, on){
       return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
@@ -157,9 +163,12 @@
         var p = d.querySelector('#fsPane');
         function draw(){ var y = p.scrollTop; p.innerHTML = pane(); p.scrollTop = y; }
         draw();
+        var sec = typeof section === 'string' && p.querySelector('[data-sec="' + section + '"]');
+        if (sec) requestAnimationFrame(function(){ p.scrollTop += sec.getBoundingClientRect().top - p.getBoundingClientRect().top - 8; });
         d.addEventListener('click', function(e){
-          var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]');
-          if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
+          var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
+          if (dg) { S.diagnostics.setRule(dg.dataset.dgRule, dg.dataset.dgSev); draw(); }
+          else if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
           else if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }
           else if (s) { set('zoom', 0); set('fontSize', +s.dataset.size); draw(); }
           else if (c && !e.target.closest('input')) {
@@ -172,6 +181,7 @@
           if (o) set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked);
         });
         d.addEventListener('input', function(e){
+          if (e.target.id === 'dgIgnore') { S.diagnostics.setIgnore(e.target.value); return; }
           if (e.target.id !== 'fsCustom') return;
           var v = e.target.value;
           set('customFont', v.trim());

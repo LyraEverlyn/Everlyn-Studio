@@ -57,6 +57,18 @@
         'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
         'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d'),
         'minimap.background': cssVar('--ed-bg'),
+        // Lỗi / cảnh báo / thông tin (_diagnostics.js) và CodeLens "N references" (_symbols.js)
+        'editorError.foreground': hexColor(cssVar('--rose')), 'editorWarning.foreground': hexColor(cssVar('--gold')),
+        'editorInfo.foreground': hexColor(cssVar('--sky')), 'editorCodeLens.foreground': hexColor(cssVar('--ed-comment')),
+        'editorOverviewRuler.errorForeground': hexColor(cssVar('--rose')), 'editorOverviewRuler.warningForeground': hexColor(cssVar('--gold')),
+        // Khung xem nhanh (peek references / definition): cùng nền code và panel của theme
+        'peekView.border': hexColor(cssVar('--lav-d')), 'peekViewTitle.background': hexColor(cssVar('--panel')),
+        'peekViewTitleLabel.foreground': hexColor(cssVar('--text')), 'peekViewTitleDescription.foreground': hexColor(cssVar('--muted')),
+        'peekViewEditor.background': hexColor(cssVar('--ed-bg')), 'peekViewEditorGutter.background': hexColor(cssVar('--ed-bg')),
+        'peekViewResult.background': hexColor(cssVar('--panel')), 'peekViewResult.fileForeground': hexColor(cssVar('--text')),
+        'peekViewResult.lineForeground': hexColor(cssVar('--muted')), 'peekViewResult.selectionBackground': hexColor(cssVar('--row-on')),
+        'peekViewResult.selectionForeground': hexColor(cssVar('--text')),
+        'peekViewEditor.matchHighlightBackground': hexColor(cssVar('--gold-s')), 'peekViewResult.matchHighlightBackground': hexColor(cssVar('--gold-s')),
         // Thanh cuộn (vùng code, khung gợi ý, phần tài liệu, hover): cùng màu thanh cuộn của giao diện
         'scrollbarSlider.background': hexColor(cssVar('--scroll')), 'scrollbarSlider.hoverBackground': hexColor(cssVar('--scroll-h')),
         'scrollbarSlider.activeBackground': hexColor(cssVar('--scroll-h'))
@@ -142,6 +154,8 @@
   }
 
   function isDirty(path){ var e = models[path]; return !!e && e.model.getAlternativeVersionId() !== e.saved; }
+  /** <summary>Mọi tệp chưa lưu, kể cả tệp không mở tab (vd sửa qua "đổi tên" F2 trên nhiều tệp).</summary> */
+  function dirtyPaths(){ return Object.keys(models).filter(isDirty); }
   function openPaths(){ var s = {}; groups.forEach(function(g){ g.tabs.forEach(function(t){ s[t.p] = 1; }); }); return Object.keys(s); }
   function openIn(path){ return groups.filter(function(g){ return idx(g, path) >= 0; }); }
 
@@ -724,7 +738,7 @@
 
   async function saveAll(){
     var n = 0;
-    for (var p of openPaths()) if (isDirty(p) && await saveFile(p)) n++;
+    for (var p of dirtyPaths()) if (await saveFile(p)) n++;
     if (n) S.ui.toast('Saved ' + n + ' file' + (n > 1 ? 's' : '') + '.', 'ok');
   }
   //#endregion
@@ -788,7 +802,7 @@
 
   /** <summary>Hỏi lưu tệp chưa lưu rồi đóng hết. Trả true nếu được phép rời dự án.</summary> */
   async function leave(){
-    var dirty = openPaths().filter(isDirty);
+    var dirty = dirtyPaths();
     if (dirty.length) {
       var v = await S.ui.dialog({
         title: 'Save changes before closing?',
@@ -853,7 +867,7 @@
 
   S.editors = {
     hooks: hooks, dragFile: null, load: loadMonaco, attach: attach, leave: leave, open: openFile,
-    anyDirty: function(){ return openPaths().some(isDirty); }, openPaths: openPaths,
+    anyDirty: function(){ return dirtyPaths().length > 0; }, openPaths: openPaths,
     textOf: function(p){ return models[p] ? models[p].model.getValue() : null; },
     /** <summary>Model Monaco của tệp (tạo nếu chưa có), dùng cho definition/references sang tệp khác.</summary> */
     modelFor: function(p){ return modelOf(p).model; },

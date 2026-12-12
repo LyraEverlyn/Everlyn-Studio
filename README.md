@@ -35,7 +35,11 @@ assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khó
 assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
 assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
+assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
+assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
+assets/js/_problems.js              Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
 assets/js/_shell.js                 Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
+assets/css/module-components/shell/_problems.css  Panel Problems, nút đếm lỗi, mục Problems trong Editor settings
 assets/js/index.js                  Khởi động (nạp cuối)
 ```
 
@@ -50,6 +54,27 @@ ui/<Tên UI>/<Nhóm>/<script>.lua      UI Editor, vd ui/Login/Triggers/checkday.
 ```
 
 Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creative Tools (Công cụ sáng tạo) là một phạm vi (mọi nhóm dùng chung biến toàn cục), mỗi UI là một phạm vi riêng. Gợi ý, go to definition và find references chỉ tìm trong cùng phạm vi; script hoặc nhóm đang tắt không được tính. Dự án cũ: tệp nằm ngoài `creative/` và `ui/` hiện ở mục "Other files" (chung một phạm vi); chuột phải → "Move into Creative Tools" để chuyển.
+
+## Lỗi, cảnh báo và tham chiếu
+
+Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), bỏ qua script đang tắt; thông điệp theo ngôn ngữ tài liệu (English / Tiếng Việt). Mỗi luật chỉnh được mức Off / Hint / Info / Warning / Error trong Editor settings › Problems.
+
+| Luật | Mặc định | Báo khi |
+|---|---|---|
+| `syntax` | Error | Thiếu `end`/`)`, chuỗi chưa đóng, code sau `return`/`break` (Lua 5.1), `break` ngoài vòng lặp |
+| `undefined-global` | Warning | Tên toàn cục không được khai báo trong phạm vi (nói rõ nếu nó ở UI khác hoặc chỉ ở script đang tắt; hàm bị chặn trong sandbox như `require`) |
+| `unused-local` / `unused-function` | Warning | Biến / hàm cục bộ không được đọc (tên bắt đầu bằng `_` được bỏ qua) |
+| `unused-param` | Hint | Tham số / biến vòng lặp cuối danh sách không dùng |
+| `shadowing` | Warning | Biến cục bộ trùng tên che biến cục bộ khác, hoặc khai báo lại trong cùng khối |
+| `unreachable` | Warning | Code sau `return`, `break`, `error()`, `while true` không có `break` |
+| `arg-count` | Warning | Gọi hàm đã biết với thừa tham số, hoặc thiếu tham số bắt buộc (thư viện chuẩn; hàm có `---@param`) |
+| `undefined-field` | Warning | Trường không có trong thư viện Lua / chuỗi (`math.flor`, `s:lenght()`) |
+| `not-callable` | Warning | Gọi một số, chuỗi, boolean |
+| `duplicate-key` | Warning | Cùng một khóa hai lần trong `{ }` |
+
+Tên API Mini World (module, enum, `JSON`, `LoadLuaScript`...) luôn được coi là đã khai báo; thêm tên khác trong "Ignored globals". Tắt tại chỗ bằng chú thích như Lua Language Server: `---@diagnostic disable-next-line: unused-local`, `disable-line`, `disable` / `enable` (không ghi luật = mọi luật). Quick fix (Ctrl+.): thêm `_` trước tên không dùng, bỏ qua tên toàn cục, bỏ qua trên dòng, tắt luật.
+
+Tham chiếu: biến cục bộ theo phạm vi từ vựng, tên toàn cục trên mọi tệp cùng phạm vi, trường so theo kiểu suy luận (`Shop.buy`, `shop:buy()` của cùng bảng). Đổi tên (F2) sửa mọi tệp cùng phạm vi; tệp chưa mở thành "chưa lưu" (Ctrl+Alt+S lưu hết). CodeLens bật/tắt trong Editor settings › Code suggestions.
 
 ## Cấu trúc CSS
 
@@ -84,7 +109,7 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
 - [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
 - [ ] Gợi ý API Mini World (từ `mini-world-api.json`) và ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
-- [ ] Cảnh báo hàm/biến không dùng
+- [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems
 - [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 
 ## Bản quyền

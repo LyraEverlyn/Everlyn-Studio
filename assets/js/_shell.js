@@ -4,7 +4,7 @@
  * tìm trong dự án, phím tắt. Nhóm editor, tab và Monaco nằm ở _editors.js (S.editors);
  * cài đặt font, cỡ chữ, zoom, minimap ở _settings.js (S.settings).
  * Explorer theo cấu trúc Mini World: Công cụ sáng tạo / Chỉnh sửa UI › UI / nhóm / script, có checkbox bật/tắt; phạm vi code ở _scopes.js.
- * Gợi ý API Mini World, cảnh báo biến không dùng và theo dõi kiểu sẽ thêm ở các bước sau.
+ * Tham chiếu (_symbols.js), lỗi và cảnh báo (_diagnostics.js), panel Problems (_problems.js) nằm ở tệp riêng.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -21,6 +21,7 @@
   //#region [Editors] Nối S.editors với cây tệp và thanh trạng thái
   E.hooks.active = function(path){
     scopeStatus(path);
+    if (S.problems) S.problems.render(); // panel Problems: tệp đang mở lên đầu
     if (!path) return;
     selected = path; revealInTree(path); renderTree();
   };
@@ -98,6 +99,7 @@
   }
 
   function renderTree(){
+    if (S.diagnostics) S.diagnostics.schedule(); // tệp thêm/xóa/đổi tên, bật/tắt script: chẩn đoán lại
     if (!ws) {
       treeEl.innerHTML = '<div class="tr-empty">You have not yet opened a folder.<br>' +
         '<button class="btn btn-primary" data-act="open-folder">Open folder</button> <button class="btn" data-act="new-project">New project</button></div>';
@@ -477,6 +479,11 @@
       { label: 'Replace', icon: 'fa-solid fa-right-left', kbd: 'Ctrl+H', run: editorAction('editor.action.startFindReplaceAction') },
       { label: 'Find in project', icon: 'fa-solid fa-folder-tree', kbd: 'Ctrl+Shift+F', run: function(){ setView('search', true); } },
       '-',
+      { label: 'Go to definition', icon: 'fa-solid fa-arrow-right-to-bracket', kbd: 'F12', run: editorAction('editor.action.revealDefinition') },
+      { label: 'Peek references', icon: 'fa-solid fa-list-ul', kbd: 'Shift+F12', run: editorAction('editor.action.referenceSearch.trigger') },
+      { label: 'Rename symbol', icon: 'fa-solid fa-i-cursor', kbd: 'F2', run: editorAction('editor.action.rename') },
+      { label: 'Quick fix', icon: 'fa-regular fa-lightbulb', kbd: 'Ctrl+.', run: editorAction('editor.action.quickFix') },
+      '-',
       { label: 'Toggle line comment', icon: 'fa-solid fa-hashtag', kbd: 'Ctrl+/', run: editorAction('editor.action.commentLine') },
       { label: 'Command palette', icon: 'fa-solid fa-terminal', kbd: 'F1', run: editorAction('editor.action.quickCommand') }
     ]; },
@@ -484,6 +491,7 @@
       { label: 'Explorer', icon: 'fa-regular fa-copy', kbd: 'Ctrl+Shift+E', run: function(){ setView('explorer', true); } },
       { label: 'Search', icon: 'fa-solid fa-magnifying-glass', kbd: 'Ctrl+Shift+F', run: function(){ setView('search', true); } },
       { label: 'Toggle sidebar', icon: 'fa-solid fa-table-columns', kbd: 'Ctrl+B', run: toggleSidebar },
+      { label: 'Problems', icon: 'fa-solid fa-triangle-exclamation', kbd: 'Ctrl+Shift+M', run: function(){ S.problems.toggle(); } },
       '-',
       { label: 'Theme combos…', icon: 'fa-solid fa-swatchbook', run: function(){ S.actions.appearance('combo'); } },
       { label: 'Interface theme…', icon: 'fa-solid fa-display', run: function(){ S.actions.appearance('ui'); } },
@@ -517,7 +525,7 @@
   function toggleMinimap(){ S.settings.set('minimap', !S.settings.get('minimap')); }
 
   function shortcuts(){
-    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
+    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
     S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + r[0] + '</b> <kbd>' + r[1] + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
@@ -570,6 +578,7 @@
     else if (ctrl && !e.shiftKey && k === 'b') run = toggleSidebar;
     else if (ctrl && e.shiftKey && k === 'e') run = function(){ setView('explorer', true); };
     else if (ctrl && e.shiftKey && k === 'f') run = function(){ setView('search', true); };
+    else if (ctrl && e.shiftKey && k === 'm') run = function(){ S.problems.toggle(); };
     else if (ctrl && e.shiftKey && k === 'h') run = home;
     else if (e.altKey && !ctrl && k === 'n') run = newFile;
     else if (e.altKey && !ctrl && k === 'z') run = toggleWrap;

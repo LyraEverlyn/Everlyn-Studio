@@ -6,7 +6,7 @@
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
   CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
-  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_logo, _store, _ui, _workspace, _scopes, _lua-lib, _lua-parse, _lua-types, _intellisense, _recent, _actions, _settings, _editors, _shell, index.js nạp cuối).
+  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_logo, _store, _ui, _workspace, _scopes, _lua-lib, _lua-parse, _lua-types, _intellisense, _recent, _actions, _settings, _symbols, _diagnostics, _editors, _editorbar, _shell, _problems, index.js nạp cuối).
   Chỉ một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
   Mọi CSS/JS trong assets/ kèm "?v=..." (cùng một giá trị): đổi giá trị này mỗi lần cập nhật để trình duyệt không trộn tệp cũ với HTML mới.
   </summary>
@@ -36,27 +36,28 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="assets/css/themes/studio-night.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_base.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_button.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_field.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_dialog.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_menu.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_toast.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_logo.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/start/_header.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/start/_recent.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/start/_actions.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/shell/_menubar.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/shell/_activity.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/shell/_groups.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_theme-picker.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/components/_settings.css?v=20261212-4">
-<link rel="stylesheet" href="assets/css/index.css?v=20261212-4">
-<script src="assets/js/_theme.js?v=20261212-4"></script>
+<link rel="stylesheet" href="assets/css/themes/studio-night.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_base.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_button.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_field.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_dialog.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_menu.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_toast.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_logo.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/start/_header.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/start/_recent.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/start/_actions.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_menubar.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_activity.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_groups.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/module-components/shell/_problems.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_theme-picker.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/components/_settings.css?v=20261212-5">
+<link rel="stylesheet" href="assets/css/index.css?v=20261212-5">
+<script src="assets/js/_theme.js?v=20261212-5"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
@@ -164,6 +165,7 @@
     <div class="resizer" id="sbResizer" role="separator" aria-orientation="vertical"></div>
 
     <section class="workspace">
+      <div class="ws-main">
       <div class="editor-area" id="editorArea"></div>
       <div class="ws-empty" id="wsEmpty">
         <i class="fa-solid fa-moon"></i>
@@ -176,11 +178,37 @@
           <li><span>Get started</span><kbd>Ctrl+Shift+H</kbd></li>
         </ul>
       </div>
+      </div>
+
+      <!-- #region [Problems] Lỗi và cảnh báo của cả dự án (_problems.js) -->
+      <section class="problems" id="problems" aria-label="Problems" hidden>
+        <div class="pb-resizer" id="pbResizer" role="separator" aria-orientation="horizontal"></div>
+        <header class="pb-head">
+          <span class="pb-title"><i class="fa-solid fa-triangle-exclamation"></i> Problems <span class="pb-count" id="pbCount"></span></span>
+          <label class="field search pb-filter">
+            <input id="pbFilter" type="search" placeholder="Filter: text, file or rule" spellcheck="false" aria-label="Filter problems">
+            <i class="fa-solid fa-filter" aria-hidden="true"></i>
+          </label>
+          <span class="pb-sevs">
+            <button class="pb-sev pb-error" data-sev="error" title="Show errors"><i class="fa-solid fa-circle-xmark"></i></button>
+            <button class="pb-sev pb-warning" data-sev="warning" title="Show warnings"><i class="fa-solid fa-triangle-exclamation"></i></button>
+            <button class="pb-sev pb-info" data-sev="info" title="Show info"><i class="fa-solid fa-circle-info"></i></button>
+            <button class="pb-sev pb-hint" data-sev="hint" title="Show hints (unused parameters...)"><i class="fa-regular fa-lightbulb"></i></button>
+          </span>
+          <span class="pb-gap"></span>
+          <button class="icon-btn pb-tgl" data-pb="active" title="Only the file in the active editor"><i class="fa-regular fa-file-lines"></i></button>
+          <button class="icon-btn" data-pb="collapse" title="Collapse or expand all"><i class="fa-regular fa-square-minus"></i></button>
+          <button class="icon-btn" data-pb="settings" title="Problem settings: rules, ignored globals"><i class="fa-solid fa-gear"></i></button>
+          <button class="icon-btn" data-pb="close" title="Close (Ctrl+Shift+M)"><i class="fa-solid fa-xmark"></i></button>
+        </header>
+        <div class="pb-list" id="pbList" role="tree" tabindex="-1"></div>
+      </section>
+      <!-- #endregion -->
     </section>
   </div>
 
   <footer class="statusbar" id="statusbar">
-    <span class="sb-left"><span id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span><span class="st-scope" id="stScope" hidden></span></span>
+    <span class="sb-left"><span id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span><button class="st-btn st-problems" id="stProblems" hidden></button><span class="st-scope" id="stScope" hidden></span></span>
     <span class="sb-right">
       <button class="st-btn" id="stFont" title="Editor settings: font, size, minimap"><i class="fa-solid fa-font"></i></button>
       <span>Lua 5.1</span>
@@ -199,21 +227,24 @@
 <!-- #endregion -->
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
-<script src="assets/js/_logo.js?v=20261212-4" defer></script>
-<script src="assets/js/_store.js?v=20261212-4" defer></script>
-<script src="assets/js/_ui.js?v=20261212-4" defer></script>
-<script src="assets/js/_workspace.js?v=20261212-4" defer></script>
-<script src="assets/js/_scopes.js?v=20261212-4" defer></script>
-<script src="assets/js/_lua-lib.js?v=20261212-4" defer></script>
-<script src="assets/js/_lua-parse.js?v=20261212-4" defer></script>
-<script src="assets/js/_lua-types.js?v=20261212-4" defer></script>
-<script src="assets/js/_intellisense.js?v=20261212-4" defer></script>
-<script src="assets/js/_recent.js?v=20261212-4" defer></script>
-<script src="assets/js/_actions.js?v=20261212-4" defer></script>
-<script src="assets/js/_settings.js?v=20261212-4" defer></script>
-<script src="assets/js/_editors.js?v=20261212-4" defer></script>
-<script src="assets/js/_editorbar.js?v=20261212-4" defer></script>
-<script src="assets/js/_shell.js?v=20261212-4" defer></script>
-<script src="assets/js/index.js?v=20261212-4" defer></script>
+<script src="assets/js/_logo.js?v=20261212-5" defer></script>
+<script src="assets/js/_store.js?v=20261212-5" defer></script>
+<script src="assets/js/_ui.js?v=20261212-5" defer></script>
+<script src="assets/js/_workspace.js?v=20261212-5" defer></script>
+<script src="assets/js/_scopes.js?v=20261212-5" defer></script>
+<script src="assets/js/_lua-lib.js?v=20261212-5" defer></script>
+<script src="assets/js/_lua-parse.js?v=20261212-5" defer></script>
+<script src="assets/js/_lua-types.js?v=20261212-5" defer></script>
+<script src="assets/js/_intellisense.js?v=20261212-5" defer></script>
+<script src="assets/js/_recent.js?v=20261212-5" defer></script>
+<script src="assets/js/_actions.js?v=20261212-5" defer></script>
+<script src="assets/js/_settings.js?v=20261212-5" defer></script>
+<script src="assets/js/_symbols.js?v=20261212-5" defer></script>
+<script src="assets/js/_diagnostics.js?v=20261212-5" defer></script>
+<script src="assets/js/_editors.js?v=20261212-5" defer></script>
+<script src="assets/js/_editorbar.js?v=20261212-5" defer></script>
+<script src="assets/js/_shell.js?v=20261212-5" defer></script>
+<script src="assets/js/_problems.js?v=20261212-5" defer></script>
+<script src="assets/js/index.js?v=20261212-5" defer></script>
 </body>
 </html>
