@@ -18,6 +18,10 @@
   function parentOf(path){ var i = path.lastIndexOf('/'); return i < 0 ? '' : path.slice(0, i); }
   function baseOf(path){ return path.slice(path.lastIndexOf('/') + 1); }
 
+  /** <summary>Đọc tệp UTF-8, GIỮ ký tự BOM (\uFEFF) ở đầu nếu có, để biết tệp là "UTF-8 with BOM".</summary> */
+  async function readText(f){ return new TextDecoder('utf-8', { ignoreBOM: true }).decode(await f.arrayBuffer()); }
+  S.readText = readText;
+
   /** <summary>Đọc đệ quy thư mục trên máy: trả { files: {path: text}, dirs: [path] }.</summary> */
   async function readDir(dir){
     var files = {}, dirs = [], count = 0;
@@ -31,7 +35,7 @@
         } else if (TEXT_EXT.test(entry.name) && count < MAX_FILES) {
           var f = await entry.getFile();
           if (f.size > MAX_SIZE) continue;
-          files[path] = await f.text(); count++;
+          files[path] = await readText(f); count++;
         }
       }
     }
@@ -54,7 +58,7 @@
       var rel = f.webkitRelativePath || f.name;
       if (stripRoot) rel = rel.split('/').slice(1).join('/');
       if (!TEXT_EXT.test(rel) || f.size > MAX_SIZE || rel.split('/').some(function(p){ return SKIP_DIR.test(p); })) continue;
-      files[rel] = await f.text();
+      files[rel] = await readText(f);
       for (var d = parentOf(rel); d; d = parentOf(d)) dirs[d] = 1;
     }
     return { files: files, dirs: Object.keys(dirs) };
@@ -67,25 +71,31 @@
    * <param name="rec">Bản ghi dự án (xem _store.js).</param>
    */
   S.Workspace = async function(rec){
-    var ws = { rec: rec, files: {}, dirs: {}, mode: rec.handle ? 'disk' : 'browser' };
+    var ws = { rec: rec, files: {}, dirs: {}, bom: {}, mode: rec.handle ? 'disk' : 'browser' };
     var root = rec.handle;
 
     if (ws.mode === 'disk' && root.kind === 'directory') {
       var r = await readDir(root);
       ws.files = r.files; r.dirs.forEach(function(d){ ws.dirs[d] = 1; });
     } else if (ws.mode === 'disk') {
-      ws.files[root.name] = await (await root.getFile()).text();
+      ws.files[root.name] = await readText(await root.getFile());
     } else {
       ws.files = Object.assign({}, rec.files || {});
       (rec.dirs || []).forEach(function(d){ ws.dirs[d] = 1; });
     }
+
+    // ws.files không chứa BOM; tệp có BOM được đánh dấu ở ws.bom và ghi lại BOM khi lưu (thanh dưới editor: "UTF-8 with BOM")
+    var BOM = '\uFEFF';
+    Object.keys(ws.files).forEach(function(p){ if (ws.files[p].charAt(0) === BOM) { ws.files[p] = ws.files[p].slice(1); ws.bom[p] = 1; } });
+    function withBom(p, text){ return ws.bom[p] ? BOM + text : text; }
 
     // Thư mục cha của mọi tệp (bản ghi cũ hoặc tệp nhập có thể thiếu trong dirs)
     Object.keys(ws.files).forEach(function(p){ for (var d = parentOf(p); d; d = parentOf(d)) ws.dirs[d] = 1; });
 
     /** <summary>Ghi bản ghi "browser" xuống IndexedDB.</summary> */
     function persist(){
-      rec.files = Object.assign({}, ws.files);
+      rec.files = {};
+      Object.keys(ws.files).forEach(function(p){ rec.files[p] = withBom(p, ws.files[p]); });
       rec.dirs = Object.keys(ws.dirs);
       rec.mw = metaJSON();
       return S.store.put(rec);
@@ -147,7 +157,7 @@
       if (ws.mode === 'browser') { ws.files[path] = text; return persist(); }
       var fh = ws.single ? root : await (await dirHandle(root, parentOf(path), true)).getFileHandle(baseOf(path), { create: true });
       var w = await fh.createWritable();
-      await w.write(text); await w.close();
+      await w.write(withBom(path, text)); await w.close();
       ws.files[path] = text;
     };
 
@@ -162,7 +172,7 @@
     ws.remove = async function(path){
       var isDir = !!ws.dirs[path];
       if (ws.mode === 'disk') await (await dirHandle(root, parentOf(path))).removeEntry(baseOf(path), { recursive: true });
-      Object.keys(ws.files).forEach(function(p){ if (p === path || p.indexOf(path + '/') === 0) delete ws.files[p]; });
+      Object.keys(ws.files).forEach(function(p){ if (p === path || p.indexOf(path + '/') === 0) { delete ws.files[p]; delete ws.bom[p]; } });
       if (isDir) Object.keys(ws.dirs).forEach(function(d){ if (d === path || d.indexOf(path + '/') === 0) delete ws.dirs[d]; });
       var metaChanged = remapMeta(path, null);
       if (ws.mode === 'browser') return persist();
@@ -177,11 +187,11 @@
       Object.keys(ws.files).forEach(function(p){ if (p === from || p.indexOf(from + '/') === 0) moved[p] = to + p.slice(from.length); });
       if (ws.mode === 'disk') {
         // Ghi bản mới rồi xóa bản cũ: chạy được trên mọi trình duyệt có File System Access API
-        for (var p in moved) await ws.write(moved[p], ws.files[p]);
+        for (var p in moved) { if (ws.bom[p]) ws.bom[moved[p]] = 1; await ws.write(moved[p], ws.files[p]); }
         if (ws.dirs[from]) await ws.mkdir(to);
         await (await dirHandle(root, parentOf(from))).removeEntry(baseOf(from), { recursive: true });
       }
-      for (var q in moved) { ws.files[moved[q]] = ws.files[q]; delete ws.files[q]; }
+      for (var q in moved) { ws.files[moved[q]] = ws.files[q]; delete ws.files[q]; if (ws.bom[q]) { ws.bom[moved[q]] = 1; delete ws.bom[q]; } }
       if (ws.dirs[from]) Object.keys(ws.dirs).forEach(function(d){
         if (d === from || d.indexOf(from + '/') === 0) { delete ws.dirs[d]; ws.dirs[to + d.slice(from.length)] = 1; }
       });

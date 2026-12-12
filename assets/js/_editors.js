@@ -73,12 +73,15 @@
     o.theme = 'studio'; o.automaticLayout = true; o.tabSize = 4; o.insertSpaces = true; o.model = null;
     o.renderWhitespace = 'selection'; o.smoothScrolling = true; o.cursorBlinking = 'smooth'; o.bracketPairColorization = { enabled: true };
     o.mouseWheelZoom = false; // zoom do S.settings xử lý (theo nấc, lưu lại, áp cho mọi nhóm)
-    // Gợi ý theo chữ chỉ lấy từ tệp đang sửa: mặc định Monaco lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác (UI khác, Công cụ sáng tạo).
-    // Tên từ các tệp cùng phạm vi do S.scopes gợi ý.
-    o.wordBasedSuggestions = 'currentDocument';
+    // Tắt gợi ý theo chữ của Monaco (lấy từ mọi tệp đang mở, làm lộ biến của phạm vi khác).
+    // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
+    o.wordBasedSuggestions = 'off';
+    o.suggest = { showWords: false, preview: true };
     var ed = g.editor = monaco.editor.create(g.host, o);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
-    ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); });
+    ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
+    ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });
+    ed.onDidChangeModelOptions(function(){ if (hooks.foot) hooks.foot(g); });
     return ed;
   }
 
@@ -135,10 +138,12 @@
         '</div></div>' +
       '<div class="eg-body"><div class="eg-host"></div>' +
         '<div class="eg-empty"><i class="fa-solid fa-moon"></i><p>Drop a tab here, or open a file from the Explorer</p></div>' +
-        '<div class="eg-drop" hidden></div></div>';
-    g.tabsEl = el.querySelector('.tabs'); g.host = el.querySelector('.eg-host'); g.drop = el.querySelector('.eg-drop');
+        '<div class="eg-drop" hidden></div></div>' +
+      '<div class="eg-foot"></div>'; // thanh dưới của nhóm (zoom, lỗi, dọn code, Ln/Ch, thụt lề, xuống dòng, mã hóa): _editorbar.js
+    g.tabsEl = el.querySelector('.tabs'); g.host = el.querySelector('.eg-host'); g.drop = el.querySelector('.eg-drop'); g.foot = el.querySelector('.eg-foot');
     el._g = g;
     groups.push(g);
+    if (hooks.foot) hooks.foot(g);
     return g;
   }
 
@@ -814,7 +819,7 @@
 
   S.editors = {
     hooks: hooks, dragFile: null, load: loadMonaco, attach: attach, leave: leave, open: openFile,
-    isDirty: isDirty, anyDirty: function(){ return openPaths().some(isDirty); }, openPaths: openPaths,
+    anyDirty: function(){ return openPaths().some(isDirty); }, openPaths: openPaths,
     textOf: function(p){ return models[p] ? models[p].model.getValue() : null; },
     /** <summary>Model Monaco của tệp (tạo nếu chưa có), dùng cho definition/references sang tệp khác.</summary> */
     modelFor: function(p){ return modelOf(p).model; },
@@ -826,6 +831,11 @@
     moveActive: function(d){ if (cur) toNeighbor(cur, cur.active, d); },
     focusNth: focusNth, cycleTab: cycleTab, flip: function(){ flip(); }, even: function(){ evenSizes(); },
     groupCount: function(){ return groups.length; },
+    groups: function(){ return groups.slice(); },
+    workspace: function(){ return ws; },
+    /** <summary>Đường dẫn tệp của một model Monaco (null nếu không thuộc dự án).</summary> */
+    pathOf: function(model){ for (var p in models) if (models[p].model === model) return p; return null; },
+    isDirty: isDirty, markDirty: markDirty,
     toggleMax: function(){ if (cur && groups.length > 1) toggleMax(cur); }
   };
   //#endregion

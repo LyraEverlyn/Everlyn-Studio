@@ -37,6 +37,28 @@
 .eg:not(.cur):not(.solo) .tab.on{border-top-color:var(--faint)}
 /* #endregion */
 
+/* #region [Foot] Thanh dưới của nhóm (_editorbar.js): zoom, lỗi, dọn code, Ln/Ch, thụt lề, xuống dòng, mã hóa */
+.eg-foot{display:flex;align-items:center;gap:2px;flex:none;height:26px;padding:0 6px;border-top:1px solid var(--line-soft);background:var(--panel);color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden}
+.eg-foot[hidden],.eg.empty .eg-foot{display:none}
+.ef-btn{display:inline-flex;align-items:center;gap:6px;height:20px;padding:0 7px;border:none;border-radius:5px;background:none;color:inherit;font:inherit;cursor:pointer}
+.ef-btn:hover{background:var(--row);color:var(--text)}
+.ef-btn i{font-size:11px}
+.ef-zoom{min-width:74px;justify-content:space-between;border:1px solid var(--line-soft);border-radius:999px;padding:0 9px}
+.ef-zoom i{font-size:9px;color:var(--faint)}
+.ef-issues.ok i{color:var(--meadow)}
+.ef-issues.err i.fa-circle-xmark{color:var(--rose)}
+.ef-issues i.fa-triangle-exclamation{color:var(--gold)}
+.ef-nav{display:inline-flex}
+.ef-nav[hidden]{display:none}
+.ef-nav .ef-btn{padding:0 5px}
+.ef-sep{width:1px;height:14px;margin:0 4px;background:var(--line)}
+.ef-clean i{color:var(--gold)}
+.ef-gap{flex:1}
+.ef-pos{padding:0 8px}
+.ef-pos~.ef-btn{border-left:1px solid var(--line-soft);border-radius:0}
+.ef-pos~.ef-btn:hover{border-radius:5px}
+/* #endregion */
+
 /* #region [Drop] Vùng thả khi kéo tab vào thân nhóm */
 .eg-drop{position:absolute;z-index:5;border:2px dashed var(--lav);border-radius:8px;background:var(--lav-s);pointer-events:none;transition:inset .1s}
 .eg-drop.z-center{inset:6px}
