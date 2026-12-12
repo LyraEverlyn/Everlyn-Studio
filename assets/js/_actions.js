@@ -426,13 +426,13 @@
   }
 
   /**
-   * <summary>Hộp Themes. 4 tab: Combos (cả bộ), Interface, Background, Code colors (từng lớp riêng).</summary>
-   * <param name="tab">'combo' | 'ui' | 'bg' | 'code' – tab mở sẵn.</param>
+   * <summary>Hộp Themes. 5 tab: Combos (cả bộ), Interface, Background, Code colors (từng lớp riêng), Syntax colors (tự chỉnh từng loại chữ, _syntax.js).</summary>
+   * <param name="tab">'combo' | 'ui' | 'bg' | 'code' | 'syntax' – tab mở sẵn.</param>
    */
   function appearance(tab){
     var T = S.theme, L = T.layers;
-    tab = ['combo', 'ui', 'bg', 'code'].indexOf(tab) >= 0 ? tab : 'combo';
-    var TABS = [['combo', 'fa-solid fa-swatchbook', 'Combos'], ['ui', 'fa-solid fa-display', 'Interface'], ['bg', 'fa-solid fa-fill-drip', 'Background'], ['code', 'fa-solid fa-code', 'Code colors']];
+    tab = ['combo', 'ui', 'bg', 'code', 'syntax'].indexOf(tab) >= 0 ? tab : 'combo';
+    var TABS = [['combo', 'fa-solid fa-swatchbook', 'Combos'], ['ui', 'fa-solid fa-display', 'Interface'], ['bg', 'fa-solid fa-fill-drip', 'Background'], ['code', 'fa-solid fa-code', 'Code colors'], ['syntax', 'fa-solid fa-palette', 'Syntax colors']];
     var HINT = {
       combo: 'Pick a whole set at once: interface, code background and code colors. You can still change any part afterwards.',
       ui: 'Background, panels, cards and buttons of the whole app.',
@@ -442,6 +442,7 @@
 
     /** <summary>Vẽ lại nội dung tab (thẻ xem trước phụ thuộc lựa chọn hiện tại).</summary> */
     function pane(t){
+      if (t === 'syntax') return S.syntax.paneHtml();
       var ui = T.current('ui'), bg = T.find('bg', T.current('bg')), code = T.find('code', T.current('code'));
       var cards = '';
       if (t === 'combo') {
@@ -479,9 +480,14 @@
         function show(t){
           tab = t;
           d.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
+          var y = paneEl.scrollTop, same = paneEl.dataset.tab === t;
+          paneEl.dataset.tab = t;
           paneEl.innerHTML = pane(t);
+          if (same) paneEl.scrollTop = y;
         }
         show(tab);
+        // Tab Syntax colors: tự xử lý chọn màu / kiểu chữ / xuất nhập
+        S.syntax.bindPane(paneEl, function(){ show('syntax'); });
         d.addEventListener('click', function(e){
           var tb = e.target.closest('[data-tab]');
           if (tb) { show(tb.dataset.tab); return; }

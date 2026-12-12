@@ -57,7 +57,8 @@
     q('.ef-nav').hidden = !mk.length;
 
     var evb = q('.ef-event');
-    evb.hidden = !/\.lua$/i.test(path || '') || !S.mwEvents;
+    evb.hidden = !/\.lua$/i.test(path || '') || !S.mwEvents || S.settings.get('eventButton') === false;
+    q('.ef-clean').hidden = S.settings.get('cleanButton') === false;
     evb.title = 'Register a Mini World event (' + S.settings.get('eventKey') + ')';
 
     var pos = ed.getPosition() || { lineNumber: 1, column: 1 };
