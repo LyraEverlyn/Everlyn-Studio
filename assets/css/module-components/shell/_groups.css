@@ -85,3 +85,16 @@
 .monaco-editor.monaco-editor .suggest-widget .monaco-scrollable-element > .scrollbar.vertical.fade,
 .monaco-editor.monaco-editor .suggest-details .monaco-scrollable-element > .scrollbar.vertical.fade{opacity:1;visibility:visible}
 /* #endregion */
+
+/* #region [Popups] Cỡ chữ cố định cho hover, gợi ý tham số, tài liệu gợi ý (Editor settings › Code suggestions › Popup text size).
+   Monaco ghi cỡ chữ code thẳng vào style của khung nên cần !important; bề rộng tối đa theo cỡ chữ. */
+body.pop-fixed .monaco-editor .parameter-hints-widget,
+body.pop-fixed .monaco-hover .hover-contents,
+body.pop-fixed .monaco-hover .hover-row,
+body.pop-fixed .monaco-editor .suggest-details{font-size:var(--pop-fs)!important;line-height:1.5!important}
+body.pop-fixed .monaco-editor .parameter-hints-widget{max-width:calc(var(--pop-fs) * 44)!important}
+body.pop-fixed .monaco-hover{--vscode-hover-maxWidth:calc(var(--pop-fs) * 44)!important}
+body.pop-fixed .monaco-hover code,
+body.pop-fixed .monaco-hover .monaco-tokenized-source,
+body.pop-fixed .monaco-editor .suggest-details .monaco-tokenized-source{font-size:var(--pop-fs)!important}
+/* #endregion */
