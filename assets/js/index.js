@@ -25,6 +25,7 @@
     var b = e.target.closest('[data-act]');
     if (b) S.actions.run(b.dataset.act);
   });
+  document.querySelector('.st-theme').onclick = S.actions.appearance;
   document.getElementById('continueBtn').onclick = function(){ S.shell.open(null); };
   document.getElementById('newsBtn').onclick = S.actions.news;
 

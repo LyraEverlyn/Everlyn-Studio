@@ -50,13 +50,14 @@
    * Mở hộp thoại. Trả Promise: giá trị của onOk (khi nhấn nút chính hoặc Enter) hoặc null (Hủy, Esc, bấm ra ngoài).
    * </summary>
    * <param name="o">{ title, html, ok: nhãn nút chính (bỏ trống = chỉ có nút Close), cancel,
-   *   extra: { x, label } nút phụ bên trái (Promise trả về x khi nhấn),
+   *   extra: { x, label } nút phụ bên trái (Promise trả về x khi nhấn), wide: hộp rộng hơn,
    *   onOk(dlg): trả giá trị hoặc false để giữ hộp thoại mở, onOpen(dlg) }</param>
    */
   S.ui.dialog = function(o){
     if (closeDlg) closeDlg(null);
     return new Promise(function(res){
       var prev = document.activeElement;
+      dlg.classList.toggle('wide', !!o.wide);
       dlg.innerHTML = '<h3>' + esc(o.title) + '</h3>' + (o.html || '') +
         '<div class="dlg-acts">' +
           (o.extra ? '<button class="btn" data-x="' + esc(o.extra.x) + '">' + esc(o.extra.label) + '</button>' : '') +

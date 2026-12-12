@@ -27,7 +27,7 @@ body.on-start .shell,body.on-shell .start{display:none}
   .st-body{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}
   .st-actions{order:-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
   .st-col-title{display:none}
-  .st-more{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;margin-top:0}
+  .st-more{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;justify-content:center;margin-top:0}
   .act-txt small{display:none}
   .rc-open{display:none}
   .sidebar{--sb-w:200px}
@@ -36,5 +36,7 @@ body.on-start .shell,body.on-shell .start{display:none}
   .st-head{padding-left:14px;padding-right:14px}
   .st-body{padding:0 14px 14px}
   .mb-title{display:none}
+  .st-theme{padding:0 11px;font-size:0}
+  .st-theme i{font-size:14px}
 }
 /* #endregion */

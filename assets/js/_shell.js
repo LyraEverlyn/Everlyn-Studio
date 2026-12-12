@@ -25,6 +25,32 @@
   /** <summary>Đọc một biến màu trong theme (CSS) để Monaco dùng cùng bảng màu.</summary> */
   function cssVar(n){ return getComputedStyle(document.documentElement).getPropertyValue(n).trim(); }
 
+  /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
+  function defineTheme(){
+    var h = function(n){ return cssVar(n).replace('#', ''); };
+    monaco.editor.defineTheme('studio', {
+      base: cssVar('--ed-base') === 'light' ? 'vs' : 'vs-dark', inherit: true,
+      rules: [
+        { token: 'comment', foreground: h('--ed-comment'), fontStyle: 'italic' },
+        { token: 'keyword', foreground: h('--ed-keyword') },
+        { token: 'string', foreground: h('--ed-string') },
+        { token: 'number', foreground: h('--ed-number') },
+        { token: 'delimiter', foreground: h('--ed-op') },
+        { token: 'identifier', foreground: h('--ed-fg') }
+      ],
+      colors: {
+        'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
+        'editor.lineHighlightBackground': cssVar('--ed-line'), 'editor.selectionBackground': cssVar('--ed-sel'),
+        'editorLineNumber.foreground': cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
+        'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
+        'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d')
+      }
+    });
+    monaco.editor.setTheme('studio');
+  }
+  // Đổi theme trong hộp Appearance: dựng lại màu Monaco khi CSS mới đã nạp
+  document.addEventListener('studio-theme', function(){ if (window.monaco && editor) defineTheme(); });
+
   /** <summary>Nạp Monaco một lần, định nghĩa theme theo biến --ed-* và tạo editor.</summary> */
   function loadMonaco(){
     if (monacoP) return monacoP;
@@ -32,27 +58,9 @@
       if (!window.require || !require.config) { rej(new Error('Monaco loader is not available (offline?)')); return; }
       require.config({ paths: { vs: MONACO } });
       require(['vs/editor/editor.main'], function(){
-        var h = function(n){ return cssVar(n).replace('#', ''); };
-        monaco.editor.defineTheme('studio-night', {
-          base: 'vs-dark', inherit: true,
-          rules: [
-            { token: 'comment', foreground: h('--ed-comment'), fontStyle: 'italic' },
-            { token: 'keyword', foreground: h('--ed-keyword') },
-            { token: 'string', foreground: h('--ed-string') },
-            { token: 'number', foreground: h('--ed-number') },
-            { token: 'delimiter', foreground: h('--ed-op') },
-            { token: 'identifier', foreground: h('--ed-fg') }
-          ],
-          colors: {
-            'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
-            'editor.lineHighlightBackground': cssVar('--ed-line'), 'editor.selectionBackground': cssVar('--ed-sel'),
-            'editorLineNumber.foreground': cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
-            'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
-            'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d')
-          }
-        });
+        defineTheme();
         editor = monaco.editor.create(host, {
-          theme: 'studio-night', automaticLayout: true, fontSize: 14, tabSize: 4, insertSpaces: true,
+          theme: 'studio', automaticLayout: true, fontSize: 14, tabSize: 4, insertSpaces: true,
           fontFamily: "'Cascadia Code', Consolas, 'Courier New', monospace", fontLigatures: true,
           minimap: { enabled: S.prefs.get('minimap', true) }, wordWrap: S.prefs.get('wrap', 'off'),
           renderWhitespace: 'selection', smoothScrolling: true, cursorBlinking: 'smooth', bracketPairColorization: { enabled: true },
@@ -454,9 +462,9 @@
       { label: 'New project…', icon: 'fa-solid fa-cube', run: function(){ leave().then(function(ok){ if (ok) S.actions.newProject(); }); } },
       { label: 'New script…', icon: 'fa-regular fa-file-code', kbd: 'Alt+N', run: newFile },
       '-',
-      { label: 'Open folder…', icon: 'fa-regular fa-folder', run: function(){ leave().then(function(ok){ if (ok) S.actions.openFolder(); }); } },
+      { label: 'Open project or folder…', icon: 'fa-regular fa-folder-open', run: function(){ leave().then(function(ok){ if (ok) S.actions.openFolder(); }); } },
       { label: 'Open Lua file…', icon: 'fa-solid fa-moon', run: function(){ leave().then(function(ok){ if (ok) S.actions.openFile(); }); } },
-      { label: 'Open project…', icon: 'fa-regular fa-folder-open', run: function(){ leave().then(function(ok){ if (ok) S.actions.openProject(); }); } },
+      { label: 'Import .mwproj…', icon: 'fa-solid fa-file-import', run: function(){ leave().then(function(ok){ if (ok) S.actions.importProject(); }); } },
       '-',
       { label: 'Save', icon: 'fa-regular fa-floppy-disk', kbd: 'Ctrl+S', run: function(){ save(); } },
       { label: 'Save all', icon: '', kbd: 'Ctrl+Alt+S', run: saveAll },
@@ -480,6 +488,8 @@
       { label: 'Explorer', icon: 'fa-regular fa-copy', kbd: 'Ctrl+Shift+E', run: function(){ setView('explorer', true); } },
       { label: 'Search', icon: 'fa-solid fa-magnifying-glass', kbd: 'Ctrl+Shift+F', run: function(){ setView('search', true); } },
       { label: 'Toggle sidebar', icon: 'fa-solid fa-table-columns', kbd: 'Ctrl+B', run: toggleSidebar },
+      '-',
+      { label: 'Appearance…', icon: 'fa-solid fa-palette', run: S.actions.appearance },
       '-',
       { label: 'Word wrap', icon: 'fa-solid fa-paragraph', kbd: 'Alt+Z', run: toggleWrap },
       { label: 'Minimap', icon: 'fa-regular fa-map', run: toggleMinimap }
@@ -518,7 +528,7 @@
   //#endregion
 
   //#region [Commands]
-  var CMDS = { 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
+  var CMDS = { appearance: function(){ S.actions.appearance(); }, 'new-file': newFile, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
   document.getElementById('shell').addEventListener('click', function(e){
     var c = e.target.closest('[data-cmd]'), v = e.target.closest('[data-view]'), a = e.target.closest('[data-act]');
     if (c && CMDS[c.dataset.cmd]) CMDS[c.dataset.cmd]();

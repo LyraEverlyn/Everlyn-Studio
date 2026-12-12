@@ -6,6 +6,9 @@
 
 /* #region [Header] */
 .st-head{position:relative;z-index:1;padding:22px 28px 0}
+.st-theme{position:absolute;top:24px;right:28px;display:inline-flex;align-items:center;gap:8px;height:36px;padding:0 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font:600 13px 'Lora',Georgia,serif;box-shadow:var(--card-shadow);cursor:pointer}
+.st-theme i{color:var(--lav)}
+.st-theme:hover{border-color:var(--lav)}
 .st-brand{display:flex;align-items:center;gap:14px}
 .st-logo{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--gold);color:var(--on-gold);font-size:22px;box-shadow:0 3px 0 var(--gold-d)}
 .st-title{margin:0;font:italic 600 34px/1 'Cormorant Garamond',Georgia,serif;color:var(--lav-t)}
