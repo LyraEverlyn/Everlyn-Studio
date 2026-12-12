@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Deep teal – nền xanh ngọc tối cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Deep teal] */
+:root{
+  --ed-base:dark; --ed-bg:#0F1C22; --ed-line:#142830; --ed-sel:#26525A; --ed-gutter:#4F7270; --ed-gutter-on:#A8F3DF; --ed-cursor:#FFC94D;
+}
+/* #endregion */

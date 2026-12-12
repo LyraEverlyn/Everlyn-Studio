@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Code colors] Jade – từ khóa ngọc bích, chuỗi vàng (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op).
+ * </summary>
+ */
+
+/* #region [Jade] */
+:root{
+  --ed-fg:#E4F4F2; --ed-comment:#5F8A80; --ed-keyword:#6EE7C8; --ed-string:#FFD08A; --ed-number:#C3A6FF; --ed-func:#7CC8FF; --ed-global:#FF9FC8; --ed-op:#B7D3D0;
+}
+/* #endregion */

@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Code colors] Ink – chữ mực, từ khóa tím (cho nền sáng).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op).
+ * </summary>
+ */
+
+/* #region [Ink] */
+:root{
+  --ed-fg:#2B2A33; --ed-comment:#8C8F7A; --ed-keyword:#7A3FD8; --ed-string:#A35A12; --ed-number:#1F7A4D; --ed-func:#2F5BC8; --ed-global:#C2417F; --ed-op:#5E5A6E;
+}
+/* #endregion */

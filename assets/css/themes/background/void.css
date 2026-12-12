@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Void – nền đen sâu cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Void] */
+:root{
+  --ed-base:dark; --ed-bg:#0B0B16; --ed-line:#151528; --ed-sel:#3B3470; --ed-gutter:#4E4C7A; --ed-gutter-on:#FFD36B; --ed-cursor:#FFD36B;
+}
+/* #endregion */
