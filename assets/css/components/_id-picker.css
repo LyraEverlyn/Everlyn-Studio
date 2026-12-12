@@ -1,0 +1,31 @@
+/**
+ * <summary>
+ * [ID picker] Hộp "Insert ID" (_mw-ids.js): loại ID ở thanh dọc bên trái (khối, vật phẩm, sinh vật),
+ * ô tìm + danh sách ID bên phải. Dùng lại kiểu danh sách của hộp Register event (.evf-list, .evf-item).
+ * </summary>
+ */
+
+/* #region [Layout] */
+.idp .side-tabs button small{margin-left:auto;padding-left:8px;color:inherit;font:500 11px 'Cascadia Code',Consolas,monospace;opacity:.7}
+.idp-pane{display:flex;flex:1;flex-direction:column;gap:8px;min-width:0;height:min(64vh,560px)}
+.idp-list{flex:1;min-height:0}
+.idp-ctx{margin:0;color:var(--sky);font-size:12.5px}
+.idp-ctx i{margin-right:4px}
+.idp-more{min-height:1em;margin:0;color:var(--faint);font-size:12px}
+.idp-opt{display:flex;align-items:center;gap:8px;color:var(--muted);font-size:13px;cursor:pointer}
+.idp-opt code{font:12px 'Cascadia Code',Consolas,monospace;color:var(--text)}
+/* #endregion */
+
+/* #region [Item] */
+.idp-item b{font-family:inherit;font-size:13.5px}
+.idp-item b em{display:inline-block;min-width:56px;margin-right:6px;color:var(--sky);font:600 12.5px 'Cascadia Code',Consolas,monospace;font-style:normal}
+.idp-item span{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;padding-left:62px}
+/* #endregion */
+
+/* #region [Narrow] */
+@media (max-width:640px){
+  .idp-pane{height:auto}
+  .idp-list{max-height:300px}
+  .idp-item span{padding-left:0}
+}
+/* #endregion */
