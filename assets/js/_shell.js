@@ -25,19 +25,9 @@
     selected = path; revealInTree(path); renderTree();
   };
   E.hooks.dirty = function(path, d){ treeEl.querySelectorAll('.tr-row').forEach(function(r){ if (r.dataset.p === path) r.classList.toggle('dirty', d); }); };
-  E.hooks.pos = function(p){ $('stPos').textContent = p ? 'Ln ' + p.lineNumber + ', Col ' + p.column : ''; };
+  // Ln/Ch và zoom nằm ở thanh dưới của từng nhóm editor (_editorbar.js)
   E.hooks.reveal = function(p){ setView('explorer', true); revealInTree(p); selected = p; renderTree(); };
-  E.hooks.zoom = zoomStatus;
-
-  /** <summary>Ô zoom trên thanh trạng thái: hiện cỡ chữ khi đang zoom, bấm để về mặc định.</summary> */
-  function zoomStatus(){
-    var z = S.settings.get('zoom'), b = $('stZoom');
-    b.hidden = !z;
-    b.innerHTML = '<i class="fa-solid fa-magnifying-glass-' + (z > 0 ? 'plus' : 'minus') + '"></i> ' + S.settings.fontSize() + 'px';
-  }
-  $('stZoom').onclick = function(){ S.settings.zoom(0); };
   $('stFont').onclick = S.settings.open;
-  zoomStatus();
   //#endregion
 
   //#region [Tree] Explorer theo cấu trúc Mini World
@@ -634,7 +624,6 @@
     document.title = rec ? rec.name + ' – Everlyn Studio' : 'Everlyn Studio';
     $('sbProject').textContent = rec ? rec.name : 'No folder opened';
     $('stProject').querySelector('span').textContent = rec ? rec.name + (ws.mode === 'browser' ? ' (browser)' : '') : 'No project';
-    $('stPos').textContent = '';
     history.replaceState(null, '', rec ? '#p=' + encodeURIComponent(rec.id) : location.pathname);
 
     // Mục gốc, UI và nhóm mở sẵn cho dễ nhìn

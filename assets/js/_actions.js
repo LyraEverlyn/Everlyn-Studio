@@ -315,13 +315,15 @@
     var fl = await pickInput(filePicker, '.lua,.txt');
     if (!fl || !fl.length) return;
     var files = {};
-    files[fl[0].name] = await fl[0].text();
+    files[fl[0].name] = await S.readText(fl[0]);
     return launch({ id: S.store.uid(), kind: 'file', name: fl[0].name, location: 'Browser copy › ' + fl[0].name, note: 'changes stay in this browser', files: files, openFirst: fl[0].name });
   }
 
   /** <summary>Xuất dự án đang mở thành tệp .mwproj để sao lưu hoặc chuyển máy.</summary> */
   function exportProject(ws){
-    var data = { format: PROJECT_FORMAT, version: 1, name: ws.rec.name, files: ws.files, dirs: Object.keys(ws.dirs), mw: ws.metaJSON() };
+    var files = {};
+    Object.keys(ws.files).forEach(function(p){ files[p] = (ws.bom[p] ? '\uFEFF' : '') + ws.files[p]; }); // giữ BOM
+    var data = { format: PROJECT_FORMAT, version: 1, name: ws.rec.name, files: files, dirs: Object.keys(ws.dirs), mw: ws.metaJSON() };
     var a = document.createElement('a');
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = ws.rec.name.replace(/[\\/:*?"<>|]+/g, '_') + '.mwproj';
