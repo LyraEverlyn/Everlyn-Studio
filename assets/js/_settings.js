@@ -315,9 +315,9 @@
 
     S.ui.dialog({
       title: 'Editor settings', wide: true,
-      html: '<div class="th-tabs fs-tabs" id="fsTabs" role="tablist">' + TABS.map(function(t){
+      html: '<div class="side-dlg"><div class="th-tabs fs-tabs side-tabs" id="fsTabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(t){
           return '<button role="tab" data-fstab="' + t.id + '"><i class="' + t.icon + '"></i> ' + t.name + '</button>';
-        }).join('') + '</div><div class="fs-pane" id="fsPane" role="tabpanel"></div>',
+        }).join('') + '</div><div class="fs-pane" id="fsPane" role="tabpanel"></div></div>',
       onOpen: function(d){
         var p = d.querySelector('#fsPane');
         function draw(){ var y = p.scrollTop; p.innerHTML = pane(); filter(p); p.scrollTop = y; }
