@@ -116,10 +116,19 @@
 
   /**
    * <summary>Hộp "Editor settings": font, cỡ chữ, minimap, ngắt dòng, ligature, gợi ý code, mục Problems. Đổi là áp ngay.</summary>
-   * <param name="section">Tùy chọn: cuộn tới mục này khi mở (vd 'problems').</param>
+   * <param name="section">Tùy chọn: tab mở sẵn ('font' | 'editor' | 'suggest' | 'problems'); không ghi thì mở tab lần trước.</param>
    */
   function open(section){
     FONTS.forEach(loadFont); // nạp hết để xem trước đúng font
+    // Các nhóm cài đặt (tab); nhớ tab mở lần trước
+    var TABS = [
+      { id: 'font', name: 'Font and size', icon: 'fa-solid fa-font' },
+      { id: 'editor', name: 'Editor', icon: 'fa-solid fa-sliders' },
+      { id: 'suggest', name: 'Code suggestions', icon: 'fa-solid fa-wand-magic-sparkles' },
+      { id: 'problems', name: 'Problems', icon: 'fa-solid fa-triangle-exclamation' }
+    ];
+    var tab = typeof section === 'string' && TABS.some(function(t){ return t.id === section; }) ? section : S.prefs.get('settingsTab', 'font');
+    if (!TABS.some(function(t){ return t.id === tab; })) tab = 'font';
 
     function pane(){
       var cur = get('font'), base = get('fontSize'), z = get('zoom');
@@ -135,24 +144,28 @@
 
       var sizes = SIZES.map(function(s){ return '<button class="fs-step' + (s === base ? ' on' : '') + '" data-size="' + s + '">' + s + '</button>'; }).join('');
 
-      return '<h4 class="fs-h"><i class="fa-solid fa-font"></i> Font</h4><div class="th-grid fs-grid">' + cards + '</div>' +
+      if (tab === 'font') return '<h4 class="fs-h"><i class="fa-solid fa-font"></i> Font</h4><div class="th-grid fs-grid">' + cards + '</div>' +
         '<h4 class="fs-h"><i class="fa-solid fa-text-height"></i> Default size</h4><div class="fs-steps">' + sizes + '</div>' +
         '<p class="fs-zoom">Ctrl + mouse wheel, Ctrl+= and Ctrl+- zoom by one step. Ctrl+0 goes back to the default.' +
-          (z ? ' <b>Now zoomed to ' + fontSize() + 'px.</b> <button class="btn" data-zoom-reset>Reset zoom</button>' : '') + '</p>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-sliders"></i> Editor</h4><div class="fs-toggles">' +
+          (z ? ' <b>Now zoomed to ' + fontSize() + 'px.</b> <button class="btn" data-zoom-reset>Reset zoom</button>' : '') + '</p>';
+      if (tab === 'editor') return '<h4 class="fs-h"><i class="fa-solid fa-sliders"></i> View</h4><div class="fs-toggles">' +
           toggle('minimap', 'Minimap', 'A small map of the file on the right side', get('minimap')) +
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Code suggestions</h4><div class="fs-toggles">' +
-          '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers and function signatures</small>' +
+        '<h4 class="fs-h"><i class="fa-solid fa-diagram-project"></i> References</h4><div class="fs-toggles">' +
+          toggle('codeLens', 'Reference counts', 'Show “N references” above functions and file-level variables', get('codeLens')) +
+        '</div>';
+      if (tab === 'problems') return S.diagnostics ? S.diagnostics.settingsHtml() : '';
+      return '<h4 class="fs-h"><i class="fa-solid fa-language"></i> Language</h4><div class="fs-toggles">' +
+          '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers, function signatures and problem messages</small>' +
             '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
+        '</div>' +
+        '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Suggestion list</h4><div class="fs-toggles">' +
           toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) +
           toggle('callParens', 'Add parentheses to functions', 'Picking a function adds ( ) with its parameters to fill in', get('callParens')) +
           toggle('suggestDocs', 'Show docs beside suggestions', 'Off keeps the list compact. Ctrl+Space while the list is open shows or hides the docs', get('suggestDocs')) +
-          toggle('codeLens', 'Reference counts', 'Show “N references” above functions and file-level variables', get('codeLens')) +
-        '</div>' +
-        (S.diagnostics ? S.diagnostics.settingsHtml() : '');
+        '</div>';
     }
     function toggle(k, label, note, on){
       return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
@@ -160,14 +173,23 @@
 
     S.ui.dialog({
       title: 'Editor settings', wide: true,
-      html: '<div class="fs-pane" id="fsPane"></div>',
+      html: '<div class="th-tabs fs-tabs" id="fsTabs" role="tablist">' + TABS.map(function(t){
+          return '<button role="tab" data-fstab="' + t.id + '"><i class="' + t.icon + '"></i> ' + t.name + '</button>';
+        }).join('') + '</div><div class="fs-pane" id="fsPane" role="tabpanel"></div>',
       onOpen: function(d){
         var p = d.querySelector('#fsPane');
         function draw(){ var y = p.scrollTop; p.innerHTML = pane(); p.scrollTop = y; }
-        draw();
-        var sec = typeof section === 'string' && p.querySelector('[data-sec="' + section + '"]');
-        if (sec) requestAnimationFrame(function(){ p.scrollTop += sec.getBoundingClientRect().top - p.getBoundingClientRect().top - 8; });
+        function showTab(id){
+          tab = id; S.prefs.set('settingsTab', id);
+          d.querySelectorAll('[data-fstab]').forEach(function(b){ var on = b.dataset.fstab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+          p.innerHTML = pane(); p.scrollTop = 0;
+        }
+        showTab(tab);
+        // Hộp thoại tự focus ô nhập đầu tiên (làm cuộn xuống): đưa focus về tab đang mở
+        setTimeout(function(){ var b = d.querySelector('[data-fstab].on'); if (b) b.focus({ preventScroll: true }); p.scrollTop = 0; }, 0);
         d.addEventListener('click', function(e){
+          var tb = e.target.closest('[data-fstab]');
+          if (tb) { showTab(tb.dataset.fstab); return; }
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
           if (dg) { S.diagnostics.setRule(dg.dataset.dgRule, dg.dataset.dgSev); draw(); }
           else if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
