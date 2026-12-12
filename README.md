@@ -36,6 +36,7 @@ assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khó
 assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
 assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
+assets/js/_mw-api.js                Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ mảnh API Pack
 assets/js/_mw-events.js             API sự kiện Mini World (mảnh vi/en của API Pack, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; Ctrl+O chèn khung đăng ký sự kiện
 assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
 assets/js/_diagnostics.js           Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
@@ -112,7 +113,8 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
 - [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
 - [x] API sự kiện Mini World (dữ liệu mã hóa): danh sách sự kiện, tham số, tài liệu en/vi, Ctrl+O chèn khung đăng ký
-- [ ] Phần còn lại của API Mini World và ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
+- [x] Toàn bộ API Mini World (33 module, enum, ErrorCode, JSON, LoadLuaScript): gợi ý, chữ ký hàm, hover theo ngôn ngữ tài liệu
+- [ ] ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
 - [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems
 - [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 
