@@ -229,7 +229,7 @@
 
     var toks = an.tokens, k = P.tokenIndex(an, off - typed.length), prev = toks[k - 1];
     // Sau số (1.5) không gợi ý
-    if (prev && prev.t === 'num' && prev.e === off - typed.length) return { suggestions: [] };
+    if (prev && prev.t === 'num' && prev.e === off - typed.length) return { suggestions: extra.filter(function(x){ return x._afterNum; }) };
 
     // Sau dấu . hoặc : → trường của biểu thức phía trước
     if (isOp(prev, '.') || isOp(prev, ':')) {
@@ -389,11 +389,17 @@
     return toks[j] && toks[j].t === 'name' && isOp(toks[j - 1], 'function');
   }
 
-  function signature(model, pos){
+  /**
+   * <summary>Lời gọi hàm chứa vị trí pos: kiểu hàm, nhãn, danh sách tham số (đã chỉnh theo "." / ":") và tham số thứ mấy.
+   * Dùng cho signature help và cho _mw-ids.js (số ở tham số blockid/itemid...).</summary>
+   * <param name="inString">true: cho phép vị trí nằm trong chuỗi (bỏ qua kiểm tra chú thích/chuỗi).</param>
+   * <returns>{ fnT, label, params, index, colon } hoặc null</returns>
+   */
+  function callInfo(model, pos, inString){
     var path = pathOf(model);
     if (!path) return null;
     var an = analysis(path), off = model.getOffsetAt(pos);
-    if (P.inCommentOrString(an, off)) return null;
+    if (!inString && P.inCommentOrString(an, off)) return null;
     var c = callAt(an, off);
     if (!c || c.decl) return null;
     var toks = an.tokens, bf = toks[c.open - 1], env = envFor(path), fnT, colon = false, label;
@@ -414,10 +420,17 @@
     var params = fnT.params.slice();
     if (colon && !fnT.method) params = params.slice(1);
     if (!colon && fnT.method) params.unshift({ name: 'self', label: '' });
+    return { fnT: fnT, label: label, params: params, index: c.index, colon: colon };
+  }
+
+  function signature(model, pos){
+    var ci = callInfo(model, pos);
+    if (!ci) return null;
+    var fnT = ci.fnT, params = ci.params, label = ci.label;
     var plist = params.map(function(p){ return p.name + (p.opt ? '?' : '') + (p.label ? ': ' + p.label : (p.type && p.type.k !== 'any' ? ': ' + T.show(p.type, 2) : '')); });
     if (fnT.vararg) plist.push('...' + (fnT.varType && fnT.varType !== 'any' ? ': ' + fnT.varType : ''));
     var text = label + '(' + plist.join(', ') + ')' + T.retText(fnT);
-    var active = c.index;
+    var active = ci.index;
     if (active >= plist.length && fnT.vararg) active = plist.length - 1;
     return {
       value: {
@@ -523,7 +536,7 @@
   //#endregion
 
   S.intellisense = {
-    install: install, addProvider: addProvider, analysis: analysis, envFor: envFor, localAt: localAt,
+    install: install, addProvider: addProvider, analysis: analysis, envFor: envFor, localAt: localAt, callInfo: callInfo,
     /** <summary>Xóa bộ nhớ đệm (khi đóng/mở dự án hoặc bật/tắt script).</summary> */
     reset: function(){ anCache = {}; envCache = {}; },
     // Lộ ra để kiểm thử

@@ -40,6 +40,7 @@ assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmeta
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
 assets/js/_mw-api.js                Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ mảnh API Pack
 assets/js/_mw-events.js             API sự kiện Mini World (mảnh vi/en của API Pack, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; nút Event trên thanh dưới editor hoặc Ctrl+Alt+E (đổi được trong Editor settings) chèn khung đăng ký sự kiện
+assets/js/_mw-ids.js                ID khối, vật phẩm, sinh vật (assets/data/ids/*.json, tải khi cần): hộp Insert ID (nút # ID hoặc Ctrl+Alt+I, đổi được), chọn lại ID của số dưới con trỏ, hover tên, gợi ý theo tên ở tham số blockid/itemid/actorid
 assets/js/_mw-colors.js             Màu theo ý nghĩa (semantic tokens): API Mini World (module, hàm, hằng số, tên sự kiện) và tên trong code Lua (biến local, tham số, self, hàm khai báo / gọi, toàn cục, field, thư viện Lua)
 assets/js/_syntax.js                Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
 assets/js/_symbols.js               Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
@@ -125,6 +126,7 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
 - [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
 - [x] API sự kiện Mini World (dữ liệu mã hóa): danh sách sự kiện, tham số, tài liệu en/vi, nút Event / Ctrl+Alt+E chèn khung đăng ký
+- [x] ID khối, vật phẩm, sinh vật: hộp Insert ID, chọn lại ID, hover tên, gợi ý theo tên (bật/tắt trong Features)
 - [x] Toàn bộ API Mini World (33 module, enum, ErrorCode, JSON, LoadLuaScript): gợi ý, chữ ký hàm, hover theo ngôn ngữ tài liệu
 - [ ] ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
 - [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems

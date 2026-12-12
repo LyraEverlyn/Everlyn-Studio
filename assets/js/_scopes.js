@@ -197,6 +197,7 @@
     if (S.diagnostics) S.diagnostics.install();
     if (S.folding) S.folding.install(); // thu gọn: --#region, khối ---, thân hàm/if/for (_folding.js)
     if (S.mwEvents) S.mwEvents.install(); // API sự kiện Mini World (dữ liệu mã hóa, _mw-events.js)
+    if (S.mwIds) S.mwIds.install(); // ID khối, vật phẩm, sinh vật (_mw-ids.js)
 
     monaco.languages.registerDefinitionProvider('lua', {
       provideDefinition: function(model, pos){
