@@ -98,13 +98,28 @@
 
   /** <summary>Cho người dùng chọn nơi đặt thư mục "Everlyn Studio" (hộp chọn mở ở Documents) và nhớ lại.</summary> */
   async function pickHome(){
-    S.ui.toast('Choose where your projects live. Documents is suggested: an “' + HOME_DIR + '” folder is created inside.');
-    var p;
-    try { p = await showDirectoryPicker({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' }); } catch(e) { return null; }
-    var inside = p.name === HOME_DIR, h = inside ? p : await p.getDirectoryHandle(HOME_DIR, { create: true });
-    var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: inside ? '' : p.name, handle: h, openedAt: 0 };
+    // Chrome/Edge/Brave chặn chọn thẳng Documents ("contains system files"): người dùng tạo/chọn thư mục Everlyn Studio BÊN TRONG Documents
+    var go = await S.ui.dialog({
+      title: 'Choose your projects folder', ok: 'Choose folder…',
+      html: '<p>Your browser does not let websites use the Documents folder itself (it says it “contains system files”), so Studio needs its own folder inside it:</p>' +
+        '<ol class="np-steps"><li>The folder picker opens in <b>Documents</b>.</li>' +
+        '<li>Click <b>New folder</b> and name it <b>' + HOME_DIR + '</b> (or open it if you already have one).</li>' +
+        '<li>Open that folder and click <b>Select folder</b>, then <b>Allow</b> (Edit files).</li></ol>' +
+        '<p>New projects are then created inside it without asking again. You can still pick another folder for a single project with the Change… button.</p>'
+    });
+    if (!go) return null;
+    var h;
+    try { h = await showDirectoryPicker({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' }); }
+    catch(e) { blockedHint(); return null; }
+    var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: '', handle: h, openedAt: 0 };
     await S.store.put(rec);
+    S.ui.toast('New projects will be saved in “' + h.name + '”.', 'ok');
     return rec;
+  }
+
+  /** <summary>Hộp chọn bị hủy hoặc bị chặn (Documents, Desktop, ổ đĩa gốc...): nhắc cách chọn đúng.</summary> */
+  function blockedHint(){
+    S.ui.toast('No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “' + HOME_DIR + '” in Documents, and pick that one.');
   }
 
   /** <summary>Thư mục dự án dùng được ngay (đã có quyền ghi); chưa chọn hoặc đã mất thì hỏi chọn lại.</summary> */
@@ -201,7 +216,7 @@
         path.textContent = base + ' › ' + (name.value.trim() || '…');
         hint.textContent = picked ? 'A new folder with the project name is created inside “' + picked.name + '”. Browsers only show the folder name, not the full disk path.'
           : home ? 'Your default projects folder. Click Change… to save this project somewhere else.'
-          : 'First time: when you click Create, confirm the Documents folder once. New projects then go to Everlyn Studio automatically.';
+          : 'First time: when you click Create, you create or pick the “' + HOME_DIR + '” folder inside Documents once. New projects then go there automatically.';
         d.querySelector('#npDefWrap').hidden = !picked;
       }
       name.addEventListener('input', draw);
@@ -209,7 +224,7 @@
       draw();
       d.querySelector('#npLocBtn').onclick = async function(){
         var start = picked ? picked.handle : home ? home.handle : 'documents', h;
-        try { h = await showDirectoryPicker({ id: 'studio-parent', mode: 'readwrite', startIn: start }); } catch(e) { return; }
+        try { h = await showDirectoryPicker({ id: 'studio-parent', mode: 'readwrite', startIn: start }); } catch(e) { blockedHint(); return; }
         picked = { handle: h, name: h.name, parent: '' };
         draw();
       };
