@@ -5,7 +5,9 @@
  */
 
 /* #region [Base] */
-*{box-sizing:border-box}
+/* :where = độ ưu tiên 0: Monaco tự đặt box-sizing ở chỗ cần; ép border-box lên mọi phần tử của Monaco làm khung gợi ý tính sai chiều cao */
+:where(*){box-sizing:border-box}
+:where(.monaco-editor, .monaco-editor *){box-sizing:content-box}
 html,body{height:100%;margin:0;overflow:hidden}
 body{background:var(--page);color:var(--text);font:13px/1.45 'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit}

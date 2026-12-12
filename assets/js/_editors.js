@@ -77,7 +77,9 @@
     // Mọi gợi ý Lua do _intellisense.js đưa ra, đúng phạm vi Mini World và phạm vi từ vựng.
     o.wordBasedSuggestions = 'off';
     o.suggest = { showWords: false, preview: true };
+    o.fixedOverflowWidgets = true; // khung gợi ý/hover không bị cắt bởi mép nhóm editor
     var ed = g.editor = monaco.editor.create(g.host, o);
+    roomySuggest(ed);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });
@@ -85,10 +87,30 @@
     return ed;
   }
 
+  /**
+   * <summary>
+   * Khung gợi ý rộng và cao hơn mặc định của Monaco (430px, vài dòng), luôn mở phần tài liệu bên cạnh.
+   * Monaco không có tùy chọn công khai cho việc này: ghi thẳng vào kích thước nó tự nhớ (người dùng vẫn kéo mép để đổi được).
+   * Bề rộng theo cỡ chữ đang dùng để zoom lớn vẫn đọc được.
+   * </summary>
+   */
+  function roomySuggest(ed){
+    try {
+      var c = ed.getContribution('editor.contrib.suggestController'), w = c && c.widget && c.widget.value;
+      if (!w || !w._persistedSize) return;
+      var width = Math.max(Math.round(S.settings.fontSize() * 34), 480);
+      w._persistedSize.store({ width: width, height: 4000 });
+      if (w._setDetailsVisible) w._setDetailsVisible(true);
+      // Phần tài liệu bên cạnh: mặc định 330px, cho rộng theo cỡ chữ
+      var dw = w._details && w._details.widget;
+      if (dw && dw._size) dw._size = new dw._size.constructor(Math.max(Math.round(S.settings.fontSize() * 28), 380), dw._size.height);
+    } catch (e) { /* bản Monaco khác: giữ mặc định */ }
+  }
+
   // Cài đặt đổi (font, cỡ chữ, zoom, minimap...): áp cho mọi editor
   S.settings.on(function(k){
     var o = S.settings.monaco();
-    groups.forEach(function(g){ if (g.editor) g.editor.updateOptions(o); });
+    groups.forEach(function(g){ if (g.editor) { g.editor.updateOptions(o); roomySuggest(g.editor); } });
     if (window.monaco && (k === 'font' || k === 'customFont')) setTimeout(function(){ monaco.editor.remeasureFonts(); }, 60);
     hooks.zoom && hooks.zoom();
   });

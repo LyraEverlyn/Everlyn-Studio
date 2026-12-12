@@ -8,7 +8,6 @@
  * Script hoặc nhóm bị tắt (checkbox trong Explorer) không chạy trong game nên cũng không tính vào phạm vi.
  * Gắn vào Monaco: go to definition, find references cho Lua, chỉ trong cùng phạm vi (biến cục bộ lấy chính xác từ _intellisense.js).
  * Gợi ý code, signature help, hover nằm ở _intellisense.js.
- * Muốn giao tiếp giữa các phạm vi thì dùng ScriptSupportEvent (xem mini-world-patterns.md mục 3).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */

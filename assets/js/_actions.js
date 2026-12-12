@@ -19,29 +19,9 @@
   var TEMPLATES = {
     starter: {
       label: 'Mini World starter',
-      hint: 'Creative Tools: a main script that greets players and a config table. UI Editor: a “Login” UI with one script.',
+      hint: 'Creative Tools with an empty main.lua, and a “Login” UI with an empty login.lua.',
       dirs: ['creative', 'ui'],
-      files: {
-        'creative/Triggers/main.lua':
-          '-- main.lua: chạy khi bản đồ bắt đầu\n' +
-          '-- Tra API trong Mini World Data/mini-world-api.json (modules, events, enums)\n\n' +
-          '--- Gửi lời chào khi một người chơi vào phòng.\n' +
-          '--- @param e table Tham số sự kiện Game.AnyPlayer.EnterGame (eventobjid = uin người chơi)\n' +
-          'local function onEnterGame(e)\n' +
-          '    Chat:sendSystemMsg(Config.welcome, e.eventobjid)\n' +
-          'end\n\n' +
-          'ScriptSupportEvent:registerEvent("Game.AnyPlayer.EnterGame", onEnterGame)\n',
-        'creative/Triggers/config.lua':
-          '-- config.lua: hằng số dùng chung cho mọi script của Creative Tools\n' +
-          'Config = {\n' +
-          '    welcome = "Welcome to the map!",\n' +
-          '}\n',
-        'ui/Login/Triggers/login.lua':
-          '-- login.lua: script của UI "Login".\n' +
-          '-- Code của UI chạy riêng: không thấy Config của Creative Tools, cũng không thấy code của UI khác.\n' +
-          '-- Muốn gửi yêu cầu sang Creative Tools thì dùng sự kiện tùy chỉnh:\n' +
-          '-- ScriptSupportEvent:triggerCustomEvent("TênSựKiện", { ... })\n'
-      }
+      files: { 'creative/Triggers/main.lua': '', 'ui/Login/Triggers/login.lua': '' }
     },
     empty: {
       label: 'Empty project',
