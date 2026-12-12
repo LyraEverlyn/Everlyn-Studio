@@ -1,0 +1,186 @@
+/**
+ * <summary>
+ * [Settings] Cài đặt của vùng code: font chữ (vài font có sẵn nạp từ Google Fonts + font tự nhập),
+ * cỡ chữ mặc định theo nấc cố định, zoom (Ctrl + lăn chuột, Ctrl+= / Ctrl+- / Ctrl+0), minimap, ngắt dòng, ligature.
+ * Mọi cài đặt lưu trong localStorage (S.prefs) và áp ngay cho mọi editor qua S.settings.on(...).
+ * © Lyra Everlyn. Code theo giấy phép MIT.
+ * </summary>
+ */
+(function(S){
+  'use strict';
+  var esc = S.ui.esc;
+
+  //#region [Data]
+  /** <summary>Các nấc cỡ chữ (px). Cỡ mặc định và zoom đều đi theo các nấc này.</summary> */
+  var SIZES = [10, 11, 12, 13, 14, 15, 16, 17, 18, 20, 22, 24, 26, 28, 32, 36];
+
+  /**
+   * <summary>Font có sẵn. gf = tên trên Google Fonts (nạp lười khi được chọn), lig = font có ligature.</summary>
+   */
+  var FONTS = [
+    { id: 'system', name: 'System mono', note: 'Cascadia Code or Consolas on Windows, Menlo on Mac', css: "'Cascadia Code', Consolas, Menlo, 'Courier New', monospace", lig: true },
+    { id: 'jetbrains', name: 'JetBrains Mono', note: 'Tall letters, made for code', gf: 'JetBrains Mono', lig: true },
+    { id: 'fira', name: 'Fira Code', note: 'Popular, with arrow ligatures', gf: 'Fira Code', lig: true },
+    { id: 'source', name: 'Source Code Pro', note: 'Clean and calm, by Adobe', gf: 'Source Code Pro' },
+    { id: 'plex', name: 'IBM Plex Mono', note: 'Friendly curves', gf: 'IBM Plex Mono' },
+    { id: 'roboto', name: 'Roboto Mono', note: 'Round and compact', gf: 'Roboto Mono' },
+    { id: 'geist', name: 'Geist Mono', note: 'Modern and sharp', gf: 'Geist Mono' },
+    { id: 'redhat', name: 'Red Hat Mono', note: 'Wide and easy to read', gf: 'Red Hat Mono' },
+    { id: 'space', name: 'Space Mono', note: 'Retro, with character', gf: 'Space Mono' },
+    { id: 'ubuntu', name: 'Ubuntu Mono', note: 'Narrow, fits more on a line', gf: 'Ubuntu Mono' },
+    { id: 'inconsolata', name: 'Inconsolata', note: 'Light and slim', gf: 'Inconsolata' }
+  ];
+
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true };
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures' };
+  var subs = [];
+
+  function get(k){ return S.prefs.get(KEY[k], DEF[k]); }
+  function set(k, v){
+    S.prefs.set(KEY[k], v);
+    if (k === 'font' || k === 'customFont') loadFont(fontOf());
+    subs.forEach(function(f){ f(k, v); });
+  }
+  function fontOf(id){ id = id || get('font'); return FONTS.filter(function(f){ return f.id === id; })[0] || (id === 'custom' ? null : FONTS[0]); }
+  //#endregion
+
+  //#region [Font]
+  var loaded = {};
+
+  /** <summary>Chuỗi font-family cho Monaco theo lựa chọn hiện tại.</summary> */
+  function family(){
+    var f = fontOf(), fb = FONTS[0].css;
+    if (!f) { var c = get('customFont').trim(); return c ? '"' + c.replace(/["\\]/g, '') + '", ' + fb : fb; }
+    return f.gf ? '"' + f.gf + '", ' + fb : f.css;
+  }
+
+  /**
+   * <summary>Nạp CSS của một font Google (một lần), xong thì báo Monaco đo lại cỡ ký tự.</summary>
+   * <returns>Promise khi font đã sẵn sàng (hoặc lỗi mạng: vẫn resolve, dùng font dự phòng).</returns>
+   */
+  function loadFont(f){
+    if (!f || !f.gf) return Promise.resolve();
+    if (!loaded[f.id]) {
+      var l = document.createElement('link');
+      l.rel = 'stylesheet';
+      l.href = 'https://fonts.googleapis.com/css2?family=' + encodeURIComponent(f.gf).replace(/%20/g, '+') + ':wght@400;700&display=swap';
+      loaded[f.id] = new Promise(function(res){ l.onload = l.onerror = res; document.head.appendChild(l); })
+        .then(function(){ return document.fonts ? Promise.all([document.fonts.load('400 14px "' + f.gf + '"'), document.fonts.load('700 14px "' + f.gf + '"')]) : null; })
+        .catch(function(){})
+        .then(function(){ if (window.monaco) monaco.editor.remeasureFonts(); });
+    }
+    return loaded[f.id];
+  }
+  //#endregion
+
+  //#region [Size + zoom]
+  /** <summary>Vị trí gần nhất của một cỡ chữ trong SIZES.</summary> */
+  function stepOf(px){
+    var best = 0;
+    SIZES.forEach(function(s, i){ if (Math.abs(s - px) < Math.abs(SIZES[best] - px)) best = i; });
+    return best;
+  }
+
+  /** <summary>Cỡ chữ đang dùng = cỡ mặc định dịch đi "zoom" nấc.</summary> */
+  function fontSize(){
+    var i = Math.max(0, Math.min(SIZES.length - 1, stepOf(get('fontSize')) + get('zoom')));
+    return SIZES[i];
+  }
+
+  /** <summary>Zoom thêm/bớt một nấc (d = +1 | -1), hoặc 0 để về cỡ mặc định.</summary> */
+  function zoom(d){
+    var base = stepOf(get('fontSize')), z = d ? get('zoom') + d : 0;
+    z = Math.max(-base, Math.min(SIZES.length - 1 - base, z));
+    if (z !== get('zoom')) set('zoom', z);
+  }
+  //#endregion
+
+  //#region [Monaco]
+  /** <summary>Các tùy chọn Monaco phụ thuộc cài đặt (dùng khi tạo editor và khi cài đặt đổi).</summary> */
+  function monacoOptions(){
+    var f = fontOf(), size = fontSize();
+    return {
+      fontFamily: family(), fontSize: size, lineHeight: Math.round(size * 1.5),
+      fontLigatures: get('ligatures') && (!f || !!f.lig),
+      minimap: { enabled: get('minimap') }, wordWrap: get('wrap')
+    };
+  }
+  //#endregion
+
+  //#region [Dialog]
+  var SAMPLE = 'hp ~= 0 -- 0O 1lI =>';
+
+  /** <summary>Hộp "Editor settings": font, cỡ chữ, minimap, ngắt dòng, ligature. Đổi là áp ngay.</summary> */
+  function open(){
+    FONTS.forEach(loadFont); // nạp hết để xem trước đúng font
+
+    function pane(){
+      var cur = get('font'), base = get('fontSize'), z = get('zoom');
+      var cards = FONTS.map(function(f){
+        return '<button class="th-card fs-card' + (f.id === cur ? ' on' : '') + '" data-font="' + f.id + '">' +
+          '<span class="fs-sample" style="font-family:' + esc(f.gf ? '"' + f.gf + '", monospace' : f.css) + '">' + esc(SAMPLE) + '</span>' +
+          '<b>' + esc(f.name) + '</b><small>' + esc(f.note) + '</small></button>';
+      }).join('');
+      var cf = get('customFont');
+      cards += '<div class="th-card fs-card fs-custom' + (cur === 'custom' ? ' on' : '') + '" data-font="custom">' +
+        '<span class="fs-sample" style="font-family:' + esc(cf ? '"' + cf.replace(/["\\]/g, '') + '", monospace' : 'monospace') + '">' + esc(SAMPLE) + '</span>' +
+        '<b>Custom font</b><div class="field"><input id="fsCustom" spellcheck="false" placeholder="Name of a font on this computer" value="' + esc(cf) + '"></div></div>';
+
+      var sizes = SIZES.map(function(s){ return '<button class="fs-step' + (s === base ? ' on' : '') + '" data-size="' + s + '">' + s + '</button>'; }).join('');
+
+      return '<h4 class="fs-h"><i class="fa-solid fa-font"></i> Font</h4><div class="th-grid fs-grid">' + cards + '</div>' +
+        '<h4 class="fs-h"><i class="fa-solid fa-text-height"></i> Default size</h4><div class="fs-steps">' + sizes + '</div>' +
+        '<p class="fs-zoom">Ctrl + mouse wheel, Ctrl+= and Ctrl+- zoom by one step. Ctrl+0 goes back to the default.' +
+          (z ? ' <b>Now zoomed to ' + fontSize() + 'px.</b> <button class="btn" data-zoom-reset>Reset zoom</button>' : '') + '</p>' +
+        '<h4 class="fs-h"><i class="fa-solid fa-sliders"></i> Editor</h4><div class="fs-toggles">' +
+          toggle('minimap', 'Minimap', 'A small map of the file on the right side', get('minimap')) +
+          toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
+          toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
+        '</div>';
+    }
+    function toggle(k, label, note, on){
+      return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
+    }
+
+    S.ui.dialog({
+      title: 'Editor settings', wide: true,
+      html: '<div class="fs-pane" id="fsPane"></div>',
+      onOpen: function(d){
+        var p = d.querySelector('#fsPane');
+        function draw(){ var y = p.scrollTop; p.innerHTML = pane(); p.scrollTop = y; }
+        draw();
+        d.addEventListener('click', function(e){
+          var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]');
+          if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }
+          else if (s) { set('zoom', 0); set('fontSize', +s.dataset.size); draw(); }
+          else if (c && !e.target.closest('input')) {
+            if (c.dataset.font === 'custom' && !get('customFont').trim()) { d.querySelector('#fsCustom').focus(); return; }
+            set('font', c.dataset.font); draw();
+          }
+        });
+        d.addEventListener('change', function(e){
+          var o = e.target.dataset.opt;
+          if (o) set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked);
+        });
+        d.addEventListener('input', function(e){
+          if (e.target.id !== 'fsCustom') return;
+          var v = e.target.value;
+          set('customFont', v.trim());
+          if (v.trim()) set('font', 'custom');
+          var card = e.target.closest('.fs-card');
+          d.querySelectorAll('.fs-card').forEach(function(x){ x.classList.toggle('on', x === card && !!v.trim()); });
+          card.querySelector('.fs-sample').style.fontFamily = v.trim() ? '"' + v.trim().replace(/["\\]/g, '') + '", monospace' : 'monospace';
+        });
+      }
+    });
+  }
+  //#endregion
+
+  loadFont(fontOf());
+
+  S.settings = {
+    SIZES: SIZES, FONTS: FONTS, get: get, set: set, fontSize: fontSize, zoom: zoom, monaco: monacoOptions, open: open,
+    /** <summary>Đăng ký hàm chạy khi một cài đặt đổi: fn(key, value).</summary> */
+    on: function(fn){ subs.push(fn); }
+  };
+})(window.Studio = window.Studio || {});

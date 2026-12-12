@@ -368,7 +368,9 @@
         '<li><b>Get started</b>: recent projects grouped by date, search (Alt+S), pin and remove.</li>' +
         '<li><b>Projects</b>: create in the browser, open a folder or a .lua file on this computer, import and export .mwproj.</li>' +
         '<li><b>Editor</b>: Monaco with Lua highlighting, tabs, explorer, search in project, Ctrl+S to save.</li>' +
-        '</ul><p>Coming next: split editors, Mini World API completion, go to definition, find references, unused variable warnings and type tracking.</p>'
+        '<li><b>Split editors</b>: split right or down (Ctrl+\\), drag tabs between groups or to an edge, pin and preview tabs. Your layout comes back next time.</li>' +
+        '<li><b>Editor settings</b> (Ctrl+,): 10 bundled code fonts or your own, font size steps, Ctrl + mouse wheel zoom, minimap on or off.</li>' +
+        '</ul><p>Coming next: Mini World API completion, go to definition, find references, unused variable warnings and type tracking.</p>'
     });
   }
   //#endregion

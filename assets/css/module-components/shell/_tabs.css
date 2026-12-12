@@ -1,11 +1,11 @@
 /**
  * <summary>
- * [Tabs] Thanh tab tệp đang mở, vùng editor Monaco và trạng thái trống.
+ * [Tabs] Thanh tab của mỗi nhóm editor (thường, xem trước, ghim, chưa lưu, chỗ thả khi kéo) và trạng thái trống của vùng editor.
  * </summary>
  */
 
 /* #region [Tabs] */
-.tabs{display:flex;height:35px;flex:none;overflow-x:auto;overflow-y:hidden;background:var(--panel);scrollbar-width:none}
+.tabs{display:flex;flex:1;min-width:0;height:35px;overflow-x:auto;overflow-y:hidden;background:var(--panel);scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
 .tab{display:flex;align-items:center;gap:7px;min-width:110px;max-width:220px;padding:0 6px 0 12px;border:none;border-right:1px solid var(--line-soft);border-top:2px solid transparent;background:var(--panel);color:var(--muted);white-space:nowrap;cursor:pointer}
 .tab:hover{color:var(--text)}
@@ -16,16 +16,28 @@
 .tab.dirty .x{visibility:visible}
 .tab.dirty .x i::before{content:"\f111";font-size:8px;color:var(--gold)}
 .tab.dirty .x:hover i::before{content:"\f00d";font-size:inherit;color:inherit}
+.tab .dir{max-width:90px;overflow:hidden;text-overflow:ellipsis;color:var(--faint);font-size:11px}
+/* Tab xem trước: chữ nghiêng, bị thay khi mở tệp khác */
+.tab.preview .nm{font-style:italic}
+/* Tab ghim: hẹp hơn, nút ghim luôn hiện */
+.tab.pin{min-width:0;max-width:170px}
+.tab.pin .x{visibility:visible}
+.tab.pin .x i{font-size:11px;transform:rotate(45deg)}
+.tab.pin.dirty .x i::before{content:"\f08d";font-size:11px;color:var(--gold)}
+/* Kéo thả */
+.tab.dragging{opacity:.45}
+.tab.drop-before{box-shadow:inset 2px 0 0 var(--lav)}
+.tab.drop-after{box-shadow:inset -2px 0 0 var(--lav)}
+.tabs.drop-end{box-shadow:inset 2px 0 0 var(--lav);background:var(--lav-s)}
 /* #endregion */
 
 /* #region [Editor] */
 .workspace{position:relative;display:flex;flex-direction:column;flex:1;min-width:0;background:var(--ed-bg)}
-.editor-host{flex:1;min-height:0}
-.ws-empty{position:absolute;inset:35px 0 0;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--ed-gutter);text-align:center}
+.ws-empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;gap:8px;color:var(--ed-gutter);text-align:center}
 .ws-empty>i{font-size:64px;color:var(--ed-sel)}
 .ws-empty p{margin:4px 0 8px;font-size:14px}
 .ws-empty ul{display:grid;gap:8px;margin:0;padding:0;list-style:none}
 .ws-empty li{display:flex;justify-content:space-between;gap:28px}
 .workspace.has-tab .ws-empty{display:none}
-.workspace:not(.has-tab) .editor-host{visibility:hidden}
+.workspace:not(.has-tab) .editor-area{visibility:hidden}
 /* #endregion */

@@ -6,7 +6,7 @@
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
   CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
-  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_store, _ui, _workspace, _recent, _actions, _shell, index.js nạp cuối).
+  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_store, _ui, _workspace, _recent, _actions, _settings, _editors, _shell, index.js nạp cuối).
   Chỉ một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
   </summary>
 -->
@@ -49,8 +49,10 @@
 <link rel="stylesheet" href="assets/css/module-components/shell/_activity.css">
 <link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css">
 <link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css">
+<link rel="stylesheet" href="assets/css/module-components/shell/_groups.css">
 <link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css">
 <link rel="stylesheet" href="assets/css/components/_theme-picker.css">
+<link rel="stylesheet" href="assets/css/components/_settings.css">
 <link rel="stylesheet" href="assets/css/index.css">
 <script src="assets/js/_theme.js"></script>
 <!-- #endregion -->
@@ -136,6 +138,7 @@
       <button class="ac-item" data-view="search" title="Search (Ctrl+Shift+F)"><i class="fa-solid fa-magnifying-glass"></i></button>
       <div class="ac-bottom">
         <button class="ac-item" data-cmd="appearance" title="Themes"><i class="fa-solid fa-palette"></i></button>
+        <button class="ac-item" data-cmd="settings" title="Editor settings: font, size, minimap (Ctrl+,)"><i class="fa-solid fa-gear"></i></button>
         <button class="ac-item" data-cmd="home" title="Get started"><i class="fa-solid fa-house"></i></button>
       </div>
     </div>
@@ -159,14 +162,15 @@
     <div class="resizer" id="sbResizer" role="separator" aria-orientation="vertical"></div>
 
     <section class="workspace">
-      <div class="tabs" id="tabs" role="tablist"></div>
-      <div class="editor-host" id="editorHost"></div>
+      <div class="editor-area" id="editorArea"></div>
       <div class="ws-empty" id="wsEmpty">
         <i class="fa-solid fa-moon"></i>
         <p>No file is open</p>
         <ul>
           <li><span>New script</span><kbd>Alt+N</kbd></li>
           <li><span>Save</span><kbd>Ctrl+S</kbd></li>
+          <li><span>Split editor</span><kbd>Ctrl+\</kbd></li>
+          <li><span>Editor settings</span><kbd>Ctrl+,</kbd></li>
           <li><span>Get started</span><kbd>Ctrl+Shift+H</kbd></li>
         </ul>
       </div>
@@ -176,7 +180,9 @@
   <footer class="statusbar" id="statusbar">
     <span class="sb-left" id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span>
     <span class="sb-right">
+      <button class="st-btn" id="stZoom" title="Zoomed. Click to go back to the default size (Ctrl+0)" hidden></button>
       <span id="stPos"></span>
+      <button class="st-btn" id="stFont" title="Editor settings: font, size, minimap"><i class="fa-solid fa-font"></i></button>
       <span>Lua 5.1</span>
       <span>Mini World</span>
     </span>
@@ -198,6 +204,8 @@
 <script src="assets/js/_workspace.js" defer></script>
 <script src="assets/js/_recent.js" defer></script>
 <script src="assets/js/_actions.js" defer></script>
+<script src="assets/js/_settings.js" defer></script>
+<script src="assets/js/_editors.js" defer></script>
 <script src="assets/js/_shell.js" defer></script>
 <script src="assets/js/index.js" defer></script>
 </body>
