@@ -16,11 +16,13 @@ assets/css/themes/background/<ten>.css  Nền vùng code (void, aurora, meadow, 
 assets/css/themes/code/<ten>.css    Màu chữ code (jade, neon, garden, violet, ink)
 assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / Background / Code colors
 assets/css/components/_settings.css Hộp Editor settings: thẻ font, nấc cỡ chữ, công tắc minimap / wrap / ligature
-assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast
+assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast, logo
+assets/img/protected/logo.bin       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo)
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, nhóm editor chia màn hình, statusbar)
 assets/css/index.css                Bố cục trang, chuyển màn hình, responsive
 assets/js/_theme.js                 Danh sách lớp theme + Combo, áp lựa chọn đã lưu (nạp đồng bộ trong <head> để không nháy màu)
+assets/js/_logo.js                  Lấy logo mã hóa qua Worker, vẽ lên canvas[data-logo] + favicon; lỗi thì giữ icon mặt trăng
 assets/js/_store.js                 IndexedDB: danh sách gần đây, dự án lưu trong trình duyệt, handle thư mục/tệp
 assets/js/_workspace.js             Hệ thống tệp ảo: "browser" (IndexedDB) hoặc "disk" (File System Access API)
 assets/js/_ui.js                    Toast, dialog, menu nổi
@@ -49,6 +51,10 @@ File CSS/JS cùng tên với file HTML mà nó thuộc về (`index.html` → `i
 - JS: `//#region [Tabs]` … `//#endregion`
 - CSS: `/* #region [Card] */` … `/* #endregion */`
 - HTML: `<!-- #region [Start] -->` … `<!-- #endregion -->`
+
+## Logo mã hóa
+
+Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `_logo.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (cùng định dạng mảnh WebP xáo trộn) và vẽ lên canvas. Worker cần: cho phép trang `/Everlyn-Studio/` với ảnh `logo`, tải `logo.bin` từ repo Everlyn-Studio và giải mã bằng `env.LOGO_KEY`. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
 
 ## Lộ trình
 

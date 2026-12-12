@@ -6,7 +6,7 @@
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
   CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
-  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_store, _ui, _workspace, _recent, _actions, _settings, _editors, _shell, index.js nạp cuối).
+  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_logo, _store, _ui, _workspace, _recent, _actions, _settings, _editors, _shell, index.js nạp cuối).
   Chỉ một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
   </summary>
 -->
@@ -42,6 +42,7 @@
 <link rel="stylesheet" href="assets/css/components/_dialog.css">
 <link rel="stylesheet" href="assets/css/components/_menu.css">
 <link rel="stylesheet" href="assets/css/components/_toast.css">
+<link rel="stylesheet" href="assets/css/components/_logo.css">
 <link rel="stylesheet" href="assets/css/module-components/start/_header.css">
 <link rel="stylesheet" href="assets/css/module-components/start/_recent.css">
 <link rel="stylesheet" href="assets/css/module-components/start/_actions.css">
@@ -64,7 +65,7 @@
   <div class="st-stars" id="stars" aria-hidden="true"></div>
   <header class="st-head">
     <div class="st-brand">
-      <span class="st-logo"><i class="fa-solid fa-moon"></i></span>
+      <span class="st-logo"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="96" height="96" role="img" aria-label="Everlyn Studio logo"></canvas></span>
       <div>
         <h1 class="st-title">Everlyn Studio</h1>
         <span class="st-tag">Mini World Lua IDE</span>
@@ -122,7 +123,7 @@
 <!-- #region [Shell] Khung editor -->
 <div class="shell" id="shell">
   <nav class="menubar" id="menubar" aria-label="Main menu">
-    <button class="mb-logo" data-cmd="home" title="Back to Get started"><i class="fa-solid fa-moon"></i></button>
+    <button class="mb-logo" data-cmd="home" title="Back to Get started"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="44" height="44" role="img" aria-label="Everlyn Studio logo"></canvas></button>
     <div class="mb-items">
       <button class="mb-item" data-menu="file">File</button>
       <button class="mb-item" data-menu="edit">Edit</button>
@@ -199,6 +200,7 @@
 <!-- #endregion -->
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
+<script src="assets/js/_logo.js" defer></script>
 <script src="assets/js/_store.js" defer></script>
 <script src="assets/js/_ui.js" defer></script>
 <script src="assets/js/_workspace.js" defer></script>

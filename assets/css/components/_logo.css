@@ -1,0 +1,15 @@
+/**
+ * <summary>
+ * [Logo] Logo Everlyn Studio (canvas[data-logo], _logo.js vẽ). Khi chưa có logo (html chưa có .has-logo)
+ * thì canvas ẩn và icon mặt trăng hiện như cũ.
+ * </summary>
+ */
+
+/* #region [Logo] */
+.logo-cv{display:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.has-logo .logo-cv{display:block}
+.has-logo .logo-fb{display:none}
+.st-logo .logo-cv{width:48px;height:48px}
+.has-logo .st-logo{background:none;box-shadow:none;border-radius:0}
+.mb-logo .logo-cv{width:22px;height:22px;margin:auto}
+/* #endregion */
