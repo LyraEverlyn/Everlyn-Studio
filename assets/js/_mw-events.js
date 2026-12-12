@@ -5,7 +5,8 @@
  *   ghép từ HAI phần: phần Worker (Cloudflare Worker trả về sau khi đổi token 1 lần, POST /token rồi POST /key) và phần gói
  *   (pack.json). Thiếu một phần thì không giải mã được; khóa gốc DATA_KEY chỉ nằm trong secret của Worker.
  *   Dữ liệu giải mã chỉ giữ trong bộ nhớ (không lưu localStorage/IndexedDB). Ngôn ngữ theo Editor settings › Code suggestions.
- * - Provider "mw-events" (S.intellisense.addProvider): toàn cục ScriptSupportEvent, CurEventParam; gợi ý tên sự kiện trong
+ * - Nạp một lần mọi mảnh của ngôn ngữ (sự kiện + module + enum + core); module/enum/JSON... dựng kiểu bằng _mw-api.js.
+ * - Provider "mw-events" (S.intellisense.addProvider): toàn cục ScriptSupportEvent, CurEventParam, mọi module và enum; gợi ý tên sự kiện trong
  *   chuỗi của registerEvent(...); gợi ý trường của tham số hàm xử lý (e.eventobjid...).
  * - Hover tên sự kiện và trường của tham số hàm xử lý.
  * - Ctrl+O: hộp "Register event" chọn sự kiện, chèn khung ScriptSupportEvent:registerEvent(...) đúng tham số.
@@ -20,7 +21,7 @@
   var PAGE = '/Everlyn-Studio/';
   /** <summary>Thư mục API Pack trong repo (pack.json + vi/, en/).</summary> */
   var PACK = 'assets/data/API%20Pack/';
-  /** <summary>Mảnh chứa sự kiện (theo ngôn ngữ: vi/events, en/events).</summary> */
+  /** <summary>Mảnh chứa sự kiện (theo ngôn ngữ: vi/events, en/events). Các mảnh còn lại (module, enum, core) dựng kiểu qua _mw-api.js.</summary> */
   var FRAG = 'events';
   /** <summary>Hàm nhận tên sự kiện ở tham số đầu.</summary> */
   var NAME_FNS = 'registerEvent|unregEvent|triggerEvent|dispatchEvent';
@@ -133,12 +134,18 @@
     if (byLang[lang]) return Promise.resolve(use(lang));
     if (loading[lang]) return loading[lang];
     if (!data) state = 'loading';
-    var other = lang === 'vi' ? 'en' : 'vi';
-    loading[lang] = fragments([lang + '/' + FRAG])
-      .catch(function(e){ if (e.message === 'not in pack') return fragments([other + '/' + FRAG]); throw e; })
-      .then(function(o){
-        var id = Object.keys(o)[0];
-        byLang[lang] = shape(o[id]); delete loading[lang];
+    loading[lang] = pack().then(function(pk){
+      // Mọi mảnh của ngôn ngữ này (trừ internal); bản en chưa có trong gói thì dùng vi
+      function ids(l){ return Object.keys(pk.f).filter(function(id){ return id.indexOf(l + '/') === 0 && id !== l + '/internal'; }); }
+      var list = ids(lang);
+      if (list.indexOf(lang + '/' + FRAG) < 0) list = ids(lang === 'vi' ? 'en' : 'vi');
+      return fragments(list);
+    }).then(function(o){
+        var evId = Object.keys(o).filter(function(id){ return /\/events$/.test(id); })[0];
+        var d = shape(o[evId] || {});
+        delete o[evId];
+        d.api = S.mwApi ? S.mwApi.build(o, { ScriptSupportEvent: 1, CurEventParam: 1 }) : [];
+        byLang[lang] = d; delete loading[lang];
         return use(lang);
       }, function(e){
         delete loading[lang];
@@ -218,7 +225,7 @@
     return [
       { name: 'ScriptSupportEvent', type: sse, doc: sse.doc, kind: 'lib', source: 'Mini World' },
       { name: 'CurEventParam', type: cur, doc: cur.doc, kind: 'lib', source: 'Mini World' }
-    ];
+    ].concat(data.api || []);
   }
   //#endregion
 
