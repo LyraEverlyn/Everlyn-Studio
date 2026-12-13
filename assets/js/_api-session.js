@@ -19,7 +19,7 @@
   var SITE_KEY = '0x4AAAAAAGt9C492Yv7xHtoz';
   var TURNSTILE_JS = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   var DEVICE_LS = 'everlyn.device';
-  var MAX_BATCH = 16, TIMEOUT = 20000;
+  var MAX_BATCH = 16, TIMEOUT = 30000, TS_TRIES = 3;
   //#endregion
 
   var t = S.i18n.t, te = new TextEncoder(), td = new TextDecoder();
@@ -89,12 +89,16 @@
         if (!box) { box = document.createElement('div'); box.id = 'apiTs'; box.className = 'api-ts'; document.body.appendChild(box); }
         if (widget != null) { try { ts.remove(widget); } catch (e) {} widget = null; }
         box.innerHTML = '';
-        var timer = setTimeout(function(){ rej(err('turnstile_timeout')); }, TIMEOUT);
+        // Hết giờ chỉ tính khi đang tự kiểm tra; lúc chờ người dùng bấm thì không. Lỗi lẻ (hay gặp ở lần vào đầu tiên)
+        // thì để Turnstile tự thử lại, quá TS_TRIES lần mới báo lỗi.
+        var timer = 0, fails = 0;
+        function arm(){ clearTimeout(timer); timer = setTimeout(function(){ done(); rej(err('turnstile_timeout')); }, TIMEOUT); }
+        arm();
         function done(){ clearTimeout(timer); box.classList.remove('ask'); setTimeout(function(){ if (widget != null) { try { ts.remove(widget); } catch (e) {} widget = null; } }, 0); }
         // Widget Managed + appearance interaction-only: thường tự qua, không hiện gì; chỉ khi Cloudflare chưa chắc
         // mới hiện ô "Tôi là người" để bấm. Lúc đó chờ người dùng, không tính hết giờ.
         widget = ts.render(box, {
-          sitekey: SITE_KEY, action: 'session', 'refresh-expired': 'never', appearance: 'interaction-only',
+          sitekey: SITE_KEY, action: 'session', 'refresh-expired': 'never', appearance: 'interaction-only', retry: 'never',
           language: S.settings && S.settings.get('uiLang') === 'vi' ? 'vi' : 'en',
           'before-interactive-callback': function(){
             clearTimeout(timer); box.classList.add('ask');
@@ -102,7 +106,11 @@
             else S.ui.toast(t('Tick the box to keep the Mini World docs loading.'));
           },
           callback: function(tok){ done(); res(tok); },
-          'error-callback': function(){ done(); rej(err('turnstile')); return true; },
+          'error-callback': function(code){
+            console.warn('[api-session] turnstile error', code);
+            if (++fails < TS_TRIES) { box.classList.remove('ask'); arm(); setTimeout(function(){ try { ts.reset(widget); } catch (e) {} }, 1500); return true; }
+            done(); rej(err('turnstile', { tsCode: code })); return true;
+          },
           'unsupported-callback': function(){ done(); rej(err('turnstile_unsupported')); }
         });
       });
@@ -245,9 +253,9 @@
   };
   function message(e){
     var c = e && e.code;
-    if (MSG[c]) return t(MSG[c]);
+    if (MSG[c]) return t(MSG[c]) + (e.tsCode ? ' (' + e.tsCode + ')' : '');
     if (c === 'lang_cooldown') return t('You switched docs language recently. Try again in {0}.', clock(e.retryAfter || 0));
-    return t('Could not load the Mini World docs. Check your connection and try again.');
+    return t('Could not load the Mini World docs. Check your connection and try again.') + (c ? ' (' + c + ')' : '');
   }
 
   var gateDone = false;
