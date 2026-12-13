@@ -59,9 +59,12 @@
     (f.params || []).forEach(function(p){
       if (p.name === '...') { fn.vararg = true; fn.varType = p.type || 'any'; return; }
       var label = (p.type || '') + (p.enum ? (p.type ? ' ' : '') + '(' + p.enum + ')' : '');
+      // objid: ghi đậm loại đối tượng hàm này thật sự nhận, thay câu chung chung
+      var w = who(owner, name, p.name), d = p.desc || '';
+      if (w) d = '**' + whoText(w, docLang()) + '**' + (genericObj(d) ? '' : ' — ' + d);
       fn.params.push({
         name: p.name, type: T.parseType(p.type), label: label, opt: !!(p.optional || p['default'] != null),
-        desc: (p.desc || '') + (p['default'] != null ? ' (default: ' + p['default'] + ')' : '')
+        desc: d + (p['default'] != null ? ' (default: ' + p['default'] + ')' : '')
       });
     });
     if (Array.isArray(f.returns)) {
@@ -71,6 +74,44 @@
     } else fn.retCount = null;
     return fn;
   }
+  //#endregion
+
+  //#region [Who] objid ở mỗi hàm thực sự nhận đối tượng gì
+  /**
+   * <summary>Mô tả objid trong dữ liệu là câu chung ("ID đối tượng trong thế giới (người chơi, sinh vật, vật rơi, đạn)…") làm người dùng
+   * tưởng hàm nào cũng nhận mọi loại. Bảng dưới ghi rõ từng chỗ: Player chỉ nhận người chơi, Actor nhận người chơi và sinh vật,
+   * Creature chỉ nhận sinh vật... Khóa: "Module" hoặc "Module:hàm" (hàm ghi đè module).</summary>
+   */
+  var WHO = {
+    Player: 'player', Backpack: 'player', Customui: 'player', DisPlayBoard: 'player', Valuegroup: 'player', VarLib2: 'player', CloudSever: 'player', Team: 'player', PlayerGroup: 'player',
+    Actor: 'actor', Buff: 'actor', Graphics: 'actor', ListenParam: 'actor',
+    Creature: 'creature', CreatureGroup: 'creature', 'Customui:getMonsterObjIcon': 'creature', 'World:despawnCreature': 'creature', 'World:despawnActor': 'creature',
+    Item: 'drop', 'World:despawnItemByObjid': 'drop',
+    Area: 'any'
+  };
+  var WHO_TEXT = {
+    player: ['Player only (uin)', 'Chỉ người chơi (uin)'],
+    actor: ['Player or creature', 'Người chơi hoặc sinh vật'],
+    creature: ['Creature only (objid of one creature)', 'Chỉ sinh vật (objid của một con)'],
+    drop: ['Dropped item only (objid of the item on the ground)', 'Chỉ vật phẩm rơi (objid của vật trên mặt đất)'],
+    any: ['Any object: player, creature, dropped item or projectile', 'Mọi đối tượng: người chơi, sinh vật, vật rơi hoặc đạn']
+  };
+  /** <summary>Tham số chứa ID một đối tượng cụ thể (không phải ID loại như actorid/itemid).</summary> */
+  var OBJ_PARAM = /^(objid|objid[AB]|self_objid|target_objid|cobjid|playerid|uin)$/;
+  /**
+   * <summary>Loại đối tượng mà tham số p của Module:hàm nhận: 'player' | 'actor' | 'creature' | 'drop' | 'any' | null.</summary>
+   */
+  function who(mod, fn, pname){
+    if (!OBJ_PARAM.test(pname || '')) return null;
+    if (pname === 'playerid' || pname === 'uin') return 'player';
+    if (pname === 'cobjid') return 'creature';
+    return WHO[mod + ':' + fn] || WHO[mod] || null;
+  }
+  /** <summary>Câu mô tả ngắn của loại, theo ngôn ngữ tài liệu (lang = 'vi' | 'en').</summary> */
+  function whoText(k, lang){ var t = WHO_TEXT[k]; return t ? t[lang === 'vi' ? 1 : 0] : ''; }
+  /** <summary>Câu mô tả chung của objid trong dữ liệu (cả hai ngôn ngữ).</summary> */
+  function genericObj(d){ return /^(ID of an object in the world|ID đối tượng trong thế giới)/.test(d || ''); }
+  function docLang(){ return S.settings && S.settings.get('docsLang') === 'vi' ? 'vi' : 'en'; }
   //#endregion
 
   //#region [Build]
@@ -185,5 +226,5 @@
   }
   //#endregion
 
-  S.mwApi = { build: build };
+  S.mwApi = { build: build, who: who, whoText: whoText, genericObj: genericObj };
 })(window.Studio = window.Studio || {});
