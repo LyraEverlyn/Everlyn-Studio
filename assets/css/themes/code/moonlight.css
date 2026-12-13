@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Moonlight – chữ xanh đêm, từ khóa xanh lam (cho nền sáng).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Moonlight] */
+:root{
+  --ed-fg:#1E2A44; --ed-comment:#7A8A82; --ed-keyword:#3E58C0; --ed-string:#A0561A; --ed-number:#1F7A4D; --ed-func:#8A3FC8; --ed-global:#C2417F; --ed-op:#56647F;
+  --ed-mw-module:#00838F; --ed-mw-method:#C2417F; --ed-mw-const:#7A6A00; --ed-mw-event:#8A3FC8;
+}
+/* #endregion */

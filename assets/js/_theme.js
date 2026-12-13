@@ -18,15 +18,27 @@
     ui: { pref: 'uiTheme', def: 'studio-night', dir: '', items: [
       { id: 'studio-night', name: 'Studio Night', note: 'Night sky, lavender and gold', sw: ['#14162E', '#1D2044', '#B6AAFF', '#FFC94D'] },
       { id: 'lyra-dawn', name: 'Lyra Dawn', note: 'Light lavender, for daytime', sw: ['#F4F2FD', '#FFFFFF', '#7C6CE0', '#FFC94D'] },
-      { id: 'aurora', name: 'Aurora', note: 'Dark teal with northern lights', sw: ['#0F1C22', '#182D35', '#6EE7C8', '#FFC94D'] }
+      { id: 'aurora', name: 'Aurora', note: 'Dark teal with northern lights', sw: ['#0F1C22', '#182D35', '#6EE7C8', '#FFC94D'] },
+      { id: 'rose-nebula', name: 'Rose Nebula', note: 'Deep plum with pink starlight', sw: ['#1E1424', '#2A1D33', '#FF9EC7', '#FFC94D'] },
+      { id: 'deep-ocean', name: 'Deep Ocean', note: 'Night sea, sea glass and coral', sw: ['#0D1A2B', '#152840', '#7FDBFF', '#FF8F7A'] },
+      { id: 'ember-hearth', name: 'Ember Hearth', note: 'Warm charcoal, amber glow', sw: ['#1C1613', '#29201B', '#FFB86B', '#FFC94D'] },
+      { id: 'twilight', name: 'Twilight', note: 'Violet dusk with peach light', sw: ['#1B1630', '#262042', '#FFB199', '#B6AAFF'] },
+      { id: 'sakura-morning', name: 'Sakura Morning', note: 'Light cherry blossom, plum text', sw: ['#FCF3F6', '#FFFFFF', '#D2559A', '#FFC94D'] },
+      { id: 'moon-mist', name: 'Moon Mist', note: 'Light silver blue, night ink', sw: ['#F1F4F9', '#FFFFFF', '#4F6BD8', '#FFC94D'] }
     ] },
     bg: { pref: 'bgTheme', def: 'night', dir: 'background/', items: [
       { id: 'night', name: 'Night sky', tone: 'dark', c: '#14162E' },
       { id: 'void', name: 'Void', tone: 'dark', c: '#0B0B16' },
       { id: 'aurora', name: 'Deep teal', tone: 'dark', c: '#0F1C22' },
       { id: 'meadow', name: 'Forest', tone: 'dark', c: '#14201A' },
+      { id: 'nebula', name: 'Nebula', tone: 'dark', c: '#1A1220' },
+      { id: 'abyss', name: 'Abyss', tone: 'dark', c: '#0B1726' },
+      { id: 'hearth', name: 'Hearth', tone: 'dark', c: '#1A1411' },
+      { id: 'dusk', name: 'Dusk', tone: 'dark', c: '#191429' },
       { id: 'dawn', name: 'White', tone: 'light', c: '#FFFFFF' },
-      { id: 'paper', name: 'Paper', tone: 'light', c: '#FBF8F1' }
+      { id: 'paper', name: 'Paper', tone: 'light', c: '#FBF8F1' },
+      { id: 'blossom', name: 'Blossom', tone: 'light', c: '#FFF9FB' },
+      { id: 'mist', name: 'Mist', tone: 'light', c: '#F8FAFD' }
     ] },
     // pv: [chữ, từ khóa, chuỗi, số, chú thích]
     code: { pref: 'codeTheme', def: 'lavender', dir: 'code/', items: [
@@ -34,8 +46,14 @@
       { id: 'jade', name: 'Jade', tone: 'dark', pv: ['#E4F4F2', '#6EE7C8', '#FFD08A', '#C3A6FF', '#5F8A80'] },
       { id: 'neon', name: 'Neon', tone: 'dark', pv: ['#F2F0FF', '#FFD36B', '#FF9FC8', '#8FE3FF', '#6F6A99'] },
       { id: 'garden', name: 'Garden', tone: 'dark', pv: ['#DDEBDD', '#9BE36E', '#F2C287', '#8FD3FF', '#6C8C76'] },
+      { id: 'rose', name: 'Rose', tone: 'dark', pv: ['#F6E8F0', '#FF9EC7', '#FFD59A', '#A8E6CF', '#8E7389'] },
+      { id: 'coral', name: 'Coral', tone: 'dark', pv: ['#E2EEFA', '#7FDBFF', '#FFB59A', '#C3A6FF', '#5F8296'] },
+      { id: 'amber', name: 'Amber', tone: 'dark', pv: ['#F5EADF', '#FFB86B', '#C8E08A', '#B6AAFF', '#8C7C68'] },
+      { id: 'dusk', name: 'Dusk', tone: 'dark', pv: ['#EEE8FA', '#C9A6FF', '#FFB199', '#8FE3C8', '#7E7A9E'] },
       { id: 'violet', name: 'Violet ink', tone: 'light', pv: ['#24224F', '#6A3FD8', '#B4651B', '#1E8A5A', '#6F8F76'] },
-      { id: 'ink', name: 'Ink', tone: 'light', pv: ['#2B2A33', '#7A3FD8', '#A35A12', '#1F7A4D', '#8C8F7A'] }
+      { id: 'ink', name: 'Ink', tone: 'light', pv: ['#2B2A33', '#7A3FD8', '#A35A12', '#1F7A4D', '#8C8F7A'] },
+      { id: 'plum', name: 'Plum', tone: 'light', pv: ['#3A1F35', '#B2337A', '#A0561A', '#1F7A6A', '#8A7F8E'] },
+      { id: 'moonlight', name: 'Moonlight', tone: 'light', pv: ['#1E2A44', '#3E58C0', '#A0561A', '#1F7A4D', '#7A8A82'] }
     ] }
   };
   var COMBOS = [
@@ -44,7 +62,13 @@
     { id: 'aurora', name: 'Aurora', ui: 'aurora', bg: 'aurora', code: 'jade' },
     { id: 'starfall', name: 'Starfall', ui: 'studio-night', bg: 'void', code: 'neon' },
     { id: 'meadow', name: 'Meadow', ui: 'aurora', bg: 'meadow', code: 'garden' },
-    { id: 'paper', name: 'Paper Day', ui: 'lyra-dawn', bg: 'paper', code: 'ink' }
+    { id: 'paper', name: 'Paper Day', ui: 'lyra-dawn', bg: 'paper', code: 'ink' },
+    { id: 'rose-nebula', name: 'Rose Nebula', ui: 'rose-nebula', bg: 'nebula', code: 'rose' },
+    { id: 'deep-ocean', name: 'Deep Ocean', ui: 'deep-ocean', bg: 'abyss', code: 'coral' },
+    { id: 'ember-hearth', name: 'Ember Hearth', ui: 'ember-hearth', bg: 'hearth', code: 'amber' },
+    { id: 'twilight', name: 'Twilight', ui: 'twilight', bg: 'dusk', code: 'dusk' },
+    { id: 'sakura-morning', name: 'Sakura Morning', ui: 'sakura-morning', bg: 'blossom', code: 'plum' },
+    { id: 'moon-mist', name: 'Moon Mist', ui: 'moon-mist', bg: 'mist', code: 'moonlight' }
   ];
   //#endregion
 

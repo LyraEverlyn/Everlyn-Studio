@@ -1,0 +1,23 @@
+/**
+ * <summary>
+ * [Theme] Moon Mist – giao diện sáng bạc xanh như sương dưới ánh trăng, chữ xanh đêm.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Moon Mist] */
+:root{
+  color-scheme:light;
+  --page:#F1F4F9; --panel:#E8EDF5; --surface:#FFFFFF; --row:#E1E8F3; --row-on:#D2DDEE; --input:#FFFFFF;
+  --text:#1E2A44; --muted:#56647F; --faint:#8692AA; --line:#D8E0EC; --line-soft:#E4E9F2;
+  --lav:#4F6BD8; --lav-d:#3E58C0; --lav-s:#E4EAFF; --lav-t:#2C3E99;
+  --sky:#2A8AB8; --sky-s:#DDF1FA; --gold:#FFC94D; --gold-s:#FFF3D1; --meadow:#2E9B5F; --rose:#D64560;
+  --on-accent:#FFFFFF; --gold-d:#D9981C; --on-gold:#4A3200; --gold-ic:#C98A12; --grp:#9A6A08; --btn-lav-d:#C3CEF2;
+  --start-bg:linear-gradient(160deg,#E4EBF8 0%,#ECE8FF 55%,#FDF6E3 100%);
+  --star:rgba(79,107,216,.3);
+  --ic-project:#4F6BD8; --ic-folder:#D9981C; --ic-lua:#2A8AB8; --ic-json:#C98A12; --ic-file:#56647F;
+  --card:#FFFFFF; --card-h:#F7F9FD; --card-shadow:0 4px 0 #D8E0EC; --rose-s:#FFE3E8;
+  --overlay:rgba(30,42,68,.35); --drop:0 12px 32px rgba(40,60,120,.16); --scroll:rgba(79,107,216,.25); --scroll-h:rgba(79,107,216,.45);
+  --status:#3E58C0; --on-status:#FFFFFF;
+}
+/* #endregion */

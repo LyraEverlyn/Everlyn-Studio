@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Hearth – nền nâu than ấm cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Hearth] */
+:root{
+  --ed-base:dark; --ed-bg:#1A1411; --ed-line:#241B16; --ed-sel:#4A3526; --ed-gutter:#7A6452; --ed-gutter-on:#FFD3A1; --ed-cursor:#FFB86B;
+}
+/* #endregion */

@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Rose – từ khóa hồng phấn, chuỗi vàng mơ (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Rose] */
+:root{
+  --ed-fg:#F6E8F0; --ed-comment:#8E7389; --ed-keyword:#FF9EC7; --ed-string:#FFD59A; --ed-number:#A8E6CF; --ed-func:#B6AAFF; --ed-global:#8FD3FF; --ed-op:#D9C2D0;
+  --ed-mw-module:#6EE7C8; --ed-mw-method:#8FD3FF; --ed-mw-const:#FFB27A; --ed-mw-event:#B6AAFF;
+}
+/* #endregion */

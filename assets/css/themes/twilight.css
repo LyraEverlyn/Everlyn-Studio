@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Twilight – giao diện tối tím than như trời hoàng hôn, nhấn cam đào và oải hương.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Twilight] */
+:root{
+  --page:#1B1630; --panel:#201A38; --surface:#262042; --row:#302852; --row-on:#3B3163; --input:#151127;
+  --text:#EEE8FA; --muted:#ADA2CC; --faint:#7B7199; --line:#342C55; --line-soft:#2A2346;
+  --lav:#FFB199; --lav-d:#F08A6E; --lav-s:rgba(255,177,153,.14); --lav-t:#FFCFBF;
+  --sky:#B6AAFF; --sky-s:rgba(182,170,255,.14); --meadow:#8FE0B0; --rose:#FF8A9A;
+  --on-accent:#1B1630; --btn-lav-d:#A04E3A;
+  --start-bg:radial-gradient(900px 440px at 82% 0%,rgba(255,160,130,.18),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(150,110,255,.14),transparent 70%),#17122B;
+  --ic-project:#FFB199; --ic-lua:#B6AAFF; --ic-file:#ADA2CC;
+  --card:#262042; --card-h:#302852; --card-shadow:0 3px 0 #0D0A1C; --rose-s:rgba(255,138,154,.14);
+  --scroll:rgba(255,177,153,.18); --scroll-h:rgba(255,177,153,.32);
+  --status:#4A2F7A; --on-status:#FFF2EE;
+}
+/* #endregion */

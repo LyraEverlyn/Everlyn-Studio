@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Rose Nebula – giao diện tối mận đậm như tinh vân hồng, nhấn hồng phấn và vàng.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Rose Nebula] */
+:root{
+  --page:#1E1424; --panel:#23182A; --surface:#2A1D33; --row:#36243F; --row-on:#432C4E; --input:#170F1C;
+  --text:#F6E8F0; --muted:#C29DB4; --faint:#8E6E84; --line:#3A2843; --line-soft:#2E2036;
+  --lav:#FF9EC7; --lav-d:#E07AAA; --lav-s:rgba(255,158,199,.14); --lav-t:#FFC4DD;
+  --sky:#B6AAFF; --sky-s:rgba(182,170,255,.14); --meadow:#8FE0B0; --rose:#FF7A8A;
+  --on-accent:#1E1424; --btn-lav-d:#A0406E;
+  --start-bg:radial-gradient(900px 440px at 82% 0%,rgba(255,140,200,.17),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(160,120,255,.13),transparent 70%),#1A1120;
+  --ic-project:#FF9EC7; --ic-lua:#B6AAFF; --ic-file:#C29DB4;
+  --card:#2A1D33; --card-h:#36243F; --card-shadow:0 3px 0 #0E0811; --rose-s:rgba(255,122,138,.14);
+  --overlay:rgba(16,8,18,.66); --scroll:rgba(255,158,199,.18); --scroll-h:rgba(255,158,199,.32);
+  --status:#6B2A55; --on-status:#FFF0F7;
+}
+/* #endregion */

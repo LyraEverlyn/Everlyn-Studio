@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Nebula – nền mận đậm cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Nebula] */
+:root{
+  --ed-base:dark; --ed-bg:#1A1220; --ed-line:#24182B; --ed-sel:#4A2E55; --ed-gutter:#7A5C70; --ed-gutter-on:#FFC4DD; --ed-cursor:#FFC94D;
+}
+/* #endregion */

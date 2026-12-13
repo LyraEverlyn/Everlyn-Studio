@@ -36,7 +36,7 @@
 .tr-row.k-sec .chev{color:var(--text)}
 .tr-row.k-ui .nm{color:var(--sky)}
 .tr-row.k-ui .chev{color:var(--sky)}
-.tr-row.k-grp .nm{color:var(--gold)}
+.tr-row.k-grp .nm{color:var(--grp,var(--gold))}
 .tr-row.k-grp .chev{color:var(--gold-ic)}
 .tr-row.k-scr .nm{color:var(--ic-lua)}
 .tr-row.off .nm,.tr-row.off-in .nm{opacity:.5}

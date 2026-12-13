@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Dusk – nền tím than hoàng hôn cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Dusk] */
+:root{
+  --ed-base:dark; --ed-bg:#191429; --ed-line:#211B36; --ed-sel:#463A72; --ed-gutter:#6E6492; --ed-gutter-on:#FFCFBF; --ed-cursor:#FFB199;
+}
+/* #endregion */
