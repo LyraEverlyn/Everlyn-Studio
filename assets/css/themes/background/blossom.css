@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Blossom – nền trắng hồng nhạt cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Blossom] */
+:root{
+  --ed-base:light; --ed-bg:#FEFAFB; --ed-line:#F9F0F3; --ed-sel:#F0D8E3; --ed-gutter:#BDA5B2; --ed-gutter-on:#8B3E68; --ed-cursor:#C06698;
+}
+/* #endregion */

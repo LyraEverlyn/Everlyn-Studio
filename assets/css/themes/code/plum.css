@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Plum – chữ tím mận, từ khóa hồng đậm (cho nền sáng).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Plum] */
+:root{
+  --ed-fg:#362333; --ed-comment:#89818C; --ed-keyword:#A04578; --ed-string:#8D582D; --ed-number:#2C6D62; --ed-func:#5C64B6; --ed-global:#7F54C3; --ed-op:#6A5866;
+  --ed-mw-module:#14727B; --ed-mw-method:#7F54C3; --ed-mw-const:#695D11; --ed-mw-event:#5C64B6;
+}
+/* #endregion */

@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Coral – từ khóa xanh ngọc nhạt, chuỗi san hô (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Coral] */
+:root{
+  --ed-fg:#E5EEF7; --ed-comment:#67808E; --ed-keyword:#91D3ED; --ed-string:#F1BCA8; --ed-number:#C7B2F3; --ed-func:#9BD7C4; --ed-global:#F2ACCA; --ed-op:#B8C6D5;
+  --ed-mw-module:#EAC080; --ed-mw-method:#F2ACCA; --ed-mw-const:#D8DF8B; --ed-mw-event:#9BD7C4;
+}
+/* #endregion */

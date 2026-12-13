@@ -1,0 +1,23 @@
+/**
+ * <summary>
+ * [Theme] Sakura Morning – giao diện sáng trắng hồng như hoa anh đào buổi sáng, chữ tím mận.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Sakura Morning] */
+:root{
+  color-scheme:light;
+  --page:#FBF4F6; --panel:#F5EBEF; --surface:#FFFFFF; --row:#F3E4EA; --row-on:#EBD4DE; --input:#FFFFFF;
+  --text:#362333; --muted:#755B6E; --faint:#A38A98; --line:#ECDCE3; --line-soft:#F3E8EC;
+  --lav:#C06698; --lav-d:#AB5485; --lav-s:#F9E7EF; --lav-t:#8B3E68;
+  --sky:#6D78C6; --sky-s:#EAECFB; --gold:#FFC94D; --gold-s:#FFF3D1; --meadow:#3D8C61; --rose:#C2596D;
+  --on-accent:#FFFFFF; --gold-d:#D9981C; --on-gold:#4A3200; --gold-ic:#C98A12; --grp:#9A6A08; --btn-lav-d:#EBC9D9;
+  --start-bg:linear-gradient(160deg,#FBEAF1 0%,#F3EAFB 55%,#FAF0DF 100%);
+  --star:rgba(192,102,152,.32);
+  --ic-project:#C06698; --ic-folder:#D9981C; --ic-lua:#6D78C6; --ic-json:#C98A12; --ic-file:#755B6E;
+  --card:#FFFFFF; --card-h:#FEF8FA; --card-shadow:0 4px 0 #ECDCE3; --rose-s:#FBE7EB;
+  --overlay:rgba(54,35,51,.35); --drop:0 12px 32px rgba(127,63,99,.16); --scroll:rgba(192,102,152,.25); --scroll-h:rgba(192,102,152,.45);
+  --status:#B15B8A; --on-status:#FFFFFF;
+}
+/* #endregion */

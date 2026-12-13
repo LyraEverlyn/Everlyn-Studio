@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Abyss – nền xanh navy sâu cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Abyss] */
+:root{
+  --ed-base:dark; --ed-bg:#0F1722; --ed-line:#162333; --ed-sel:#2E4761; --ed-gutter:#566A81; --ed-gutter-on:#BFE6F5; --ed-cursor:#ECA78D;
+}
+/* #endregion */

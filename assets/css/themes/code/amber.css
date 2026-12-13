@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Amber – từ khóa hổ phách, chuỗi xanh xô thơm (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Amber] */
+:root{
+  --ed-fg:#F2EAE2; --ed-comment:#877B6D; --ed-keyword:#EAB780; --ed-string:#C3D496; --ed-number:#BFB6F3; --ed-func:#9FCDEF; --ed-global:#F2ACB9; --ed-op:#D1C4B7;
+  --ed-mw-module:#7DCDC4; --ed-mw-method:#F2ACB9; --ed-mw-const:#DFD87E; --ed-mw-event:#9FCDEF;
+}
+/* #endregion */

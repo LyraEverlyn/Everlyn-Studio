@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Dusk – từ khóa oải hương, chuỗi cam đào (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Dusk] */
+:root{
+  --ed-fg:#EFEBF7; --ed-comment:#827F99; --ed-keyword:#CCB2F3; --ed-string:#F1B9A7; --ed-number:#9BD7C4; --ed-func:#9FC8EF; --ed-global:#F2ACCA; --ed-op:#CEC7E1;
+  --ed-mw-module:#7FD6C0; --ed-mw-method:#F2ACCA; --ed-mw-const:#DFD87E; --ed-mw-event:#9FC8EF;
+}
+/* #endregion */

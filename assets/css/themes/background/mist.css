@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Mist – nền bạc xanh nhạt cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * </summary>
+ */
+
+/* #region [Mist] */
+:root{
+  --ed-base:light; --ed-bg:#F8FAFD; --ed-line:#EEF2F8; --ed-sel:#D3DEF2; --ed-gutter:#9AA6BC; --ed-gutter-on:#2C3E99; --ed-cursor:#4F6BD8;
+}
+/* #endregion */
