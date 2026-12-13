@@ -430,6 +430,10 @@
     var ci = callInfo(model, pos);
     if (!ci) return null;
     var fnT = ci.fnT, params = ci.params, label = ci.label;
+    // Tham số ẩn (ignore: ngoài tài liệu chính thức) chỉ hiện khi con trỏ đã gõ tới vị trí của nó
+    var firstHidden = -1;
+    params.forEach(function(p, i){ if (p.hidden && firstHidden < 0) firstHidden = i; });
+    if (firstHidden >= 0 && ci.index < firstHidden) params = params.filter(function(p){ return !p.hidden; });
     var plist = params.map(function(p){ return p.name + (p.opt ? '?' : '') + (p.label ? ': ' + p.label : (p.type && p.type.k !== 'any' ? ': ' + T.show(p.type, 2) : '')); });
     if (fnT.vararg) plist.push('...' + (fnT.varType && fnT.varType !== 'any' ? ': ' + fnT.varType : ''));
     var text = label + '(' + plist.join(', ') + ')' + T.retText(fnT);

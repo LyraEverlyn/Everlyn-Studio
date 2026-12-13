@@ -101,7 +101,7 @@
    */
   var cache = { lang: null, data: null, rows: null, groups: null };
 
-  function sigShort(params){ return '(' + params.map(function(p){ return p.n + (p.opt ? '?' : ''); }).join(', ') + ')'; }
+  function sigShort(params){ return '(' + params.filter(function(p){ return !p.ig; }).map(function(p){ return p.n + (p.opt ? '?' : ''); }).join(', ') + ')'; }
 
   /** <summary>Hàm của module trong dữ liệu gốc → dòng.</summary> */
   function fnRow(k, owner, sep, name, f, gl){
@@ -109,7 +109,8 @@
       // objid: loại đối tượng thật sự nhận (badge nổi bật); câu mô tả chung chung thì bỏ
       var w = S.mwApi && S.mwApi.who(owner, name, p.name), d = p.desc || '';
       if (w && S.mwApi.genericObj(d)) d = '';
-      return { n: p.name, t: p.type || '', opt: !!(p.optional || p['default'] != null), d: d + (p['default'] != null ? ' (default: ' + p['default'] + ')' : ''), e: p.enum, w: w };
+      if (p.ignore) d = (d ? d + ' — ' : '') + L('Not in the official docs: exists in the engine and can be left out.', 'Không có trong tài liệu chính thức: engine có nhận nhưng bỏ qua được.');
+      return { n: p.name, t: p.type || '', opt: !!(p.optional || p.ignore || p['default'] != null), ig: !!p.ignore, d: d + (p['default'] != null ? ' (default: ' + p['default'] + ')' : ''), e: p.enum, w: w };
     });
     var rets = Array.isArray(f.returns) ? f.returns.map(function(r){ return { n: r.name, t: r.type || '', d: r.desc || '' }; }) : [];
     var full = owner + sep + name;
