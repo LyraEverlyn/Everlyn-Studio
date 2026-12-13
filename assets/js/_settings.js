@@ -35,8 +35,8 @@
 
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
-  // opSymbols: vẽ == ~= <= >= .. ... :: thành ký hiệu (chỉ hiển thị); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', bracketPairs: true, nameColors: true,
+  // opSymbols: vẽ == ~= <= >= :: thành ký hiệu (chỉ hiển thị); opDots: vẽ thêm .. ... thành chấm giữa dòng (mặc định tắt, người dùng không thích); fixOps: gõ => / =< tự thành >= / <=
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, folding: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
     cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
@@ -47,7 +47,7 @@
     mwEventColor: false,
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
     restoreSession: true, reopenLast: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
@@ -100,6 +100,7 @@
       { k: 'showUnused', name: 'Fade unused code', note: 'Unused variables, parameters and functions look faded' },
       { k: 'ligatures', name: 'Font ligatures', note: 'Join symbols like => and != when the font supports it' },
       { k: 'opSymbols', name: 'Operator symbols', note: 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. The file keeps the real text' },
+      { k: 'opDots', name: 'Centered dots for ..', note: 'With Operator symbols on, also draw .. and ... as dots in the middle of the line (··). Off keeps normal dots' },
       { k: 'colorCodes', name: 'Mini World color codes', note: 'A color swatch before #R #G #B #W #K #Y and #cFF8800 inside strings. Click it to pick a color, hover to see what #L #n #b mean' }
     ] },
     { g: 'Typing', icon: 'fa-solid fa-keyboard', items: [
@@ -263,6 +264,7 @@
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
           toggle('opSymbols', 'Operator symbols', 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. Only the look changes, the file keeps the real text', get('opSymbols')) +
+          toggle('opDots', 'Centered dots for ..', 'Also draw .. and ... as dots in the middle of the line (··). Off keeps normal dots', get('opDots')) +
         '</div>' +
         '<h4 class="fs-h"><i class="fa-solid fa-keyboard"></i> Typing</h4><div class="fs-toggles">' +
           toggle('fixOps', 'Fix reversed operators', 'Typing => becomes >= and =< becomes <=. Ctrl+Z undoes the fix', get('fixOps')) +
