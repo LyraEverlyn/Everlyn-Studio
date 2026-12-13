@@ -67,7 +67,7 @@
   //#endregion
 
   //#region [Turnstile]
-  var tsP = null;
+  var tsP = null, widget = null;
   function turnstileLib(){
     return tsP || (tsP = new Promise(function(res, rej){
       if (window.turnstile) return res(window.turnstile);
@@ -83,16 +83,27 @@
   function turnstileToken(){
     return turnstileLib().then(function(ts){
       return new Promise(function(res, rej){
-        var box = document.getElementById('apiTs');
+        // Màn hình load còn hiện: ô kiểm tra nằm ngay trên đó; đã vào app (xin lại phiên): ô nổi ở góc phải dưới
+        var onGate = !gateDone && document.getElementById('agTs');
+        var box = onGate || document.getElementById('apiTs');
         if (!box) { box = document.createElement('div'); box.id = 'apiTs'; box.className = 'api-ts'; document.body.appendChild(box); }
+        if (widget != null) { try { ts.remove(widget); } catch (e) {} widget = null; }
         box.innerHTML = '';
         var timer = setTimeout(function(){ rej(err('turnstile_timeout')); }, TIMEOUT);
-        ts.render(box, {
-          sitekey: SITE_KEY, action: 'session', 'refresh-expired': 'never',
+        function done(){ clearTimeout(timer); box.classList.remove('ask'); setTimeout(function(){ if (widget != null) { try { ts.remove(widget); } catch (e) {} widget = null; } }, 0); }
+        // Widget Managed + appearance interaction-only: thường tự qua, không hiện gì; chỉ khi Cloudflare chưa chắc
+        // mới hiện ô "Tôi là người" để bấm. Lúc đó chờ người dùng, không tính hết giờ.
+        widget = ts.render(box, {
+          sitekey: SITE_KEY, action: 'session', 'refresh-expired': 'never', appearance: 'interaction-only',
           language: S.settings && S.settings.get('uiLang') === 'vi' ? 'vi' : 'en',
-          callback: function(tok){ clearTimeout(timer); res(tok); },
-          'error-callback': function(){ clearTimeout(timer); rej(err('turnstile')); return true; },
-          'unsupported-callback': function(){ clearTimeout(timer); rej(err('turnstile_unsupported')); }
+          'before-interactive-callback': function(){
+            clearTimeout(timer); box.classList.add('ask');
+            if (onGate) { var m = document.querySelector('#apiGate .ag-msg'); if (m) m.textContent = t('Tick the box below to continue.'); var sp = document.querySelector('#apiGate .ag-spin'); if (sp) sp.hidden = true; }
+            else S.ui.toast(t('Tick the box to keep the Mini World docs loading.'));
+          },
+          callback: function(tok){ done(); res(tok); },
+          'error-callback': function(){ done(); rej(err('turnstile')); return true; },
+          'unsupported-callback': function(){ done(); rej(err('turnstile_unsupported')); }
         });
       });
     });
@@ -229,14 +240,14 @@
     turnstile_timeout: 'The security check took too long. Check your connection and try again.',
     turnstile_unsupported: 'This browser cannot run the security check. Try an up-to-date Chrome, Edge or Brave.',
     fingerprint: 'Your browser sent mismatched details (often a user-agent switcher extension). Turn it off and try again.',
-    origin: 'This copy of Everlyn Studio is not allowed to use the API.',
+    origin: 'This copy of Everlyn Studio cannot load the Mini World docs.',
     quota: 'This session reached its docs limit. Reload Studio later to get a new one.'
   };
   function message(e){
     var c = e && e.code;
     if (MSG[c]) return t(MSG[c]);
     if (c === 'lang_cooldown') return t('You switched docs language recently. Try again in {0}.', clock(e.retryAfter || 0));
-    return t('Could not connect to the Everlyn API. Check your connection and try again.');
+    return t('Could not load the Mini World docs. Check your connection and try again.');
   }
 
   var gateDone = false;
@@ -250,7 +261,7 @@
       return;
     }
     g.hidden = false; g.classList.remove('out');
-    g.querySelector('.ag-msg').textContent = mode === 'busy' ? t('Connecting to the Everlyn API…') : message(e);
+    g.querySelector('.ag-msg').textContent = mode === 'busy' ? t('Loading Studio…') : message(e);
     g.querySelector('.ag-spin').hidden = mode !== 'busy';
     g.querySelector('.ag-btns').hidden = mode !== 'fail';
     g.classList.toggle('fail', mode === 'fail');
