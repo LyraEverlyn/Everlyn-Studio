@@ -556,6 +556,17 @@
         }
         function detail(){
           var r = rowByName(cur);
+          // Module ít dùng chỉ mới có tên hàm: tải tài liệu của nó rồi vẽ lại
+          if (r && r.k === 'mod' && S.mwEvents.isStub && S.mwEvents.isStub(r.grp)) {
+            det.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> ' + esc(tr('Loading…')) + '</p>';
+            var want = cur;
+            S.mwEvents.need(r.grp).then(function(ok){
+              if (cur !== want) return;
+              if (ok) { fill(); return; }
+              det.innerHTML = '<p class="evf-empty">' + esc(tr('The docs for this module are not available in this session. Reload Studio later to get them.')) + '</p>';
+            });
+            return;
+          }
           det.innerHTML = detailHtml(r, opts); det.scrollTop = 0;
           // Chỉ "Replace" khi mục đang chọn cùng loại với tên dưới con trỏ (vd hàm thay hàm); loại khác thì chèn mới
           var okb = d.querySelector('[data-x=ok]');
