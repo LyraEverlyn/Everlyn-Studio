@@ -6,7 +6,7 @@
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
   CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
-  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_logo, _store, _ui, _workspace, _scopes, _lua-lib, _lua-parse, _lua-types, _intellisense, _mw-api, _mw-events, _mw-colors, _recent, _actions, _settings, _symbols, _diagnostics, _folding, _op-symbols, _color-codes, _editors, _editorbar, _shell, _problems, index.js nạp cuối).
+  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_logo, _store, _ui, _workspace, _scopes, _lua-lib, _lua-parse, _lua-types, _intellisense, _mw-api, _mw-events, _mw-ids, _mw-ref, _mw-colors, _recent, _actions, _settings, _symbols, _diagnostics, _folding, _op-symbols, _color-codes, _editors, _editorbar, _shell, _problems, index.js nạp cuối).
   Chỉ một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
   Mọi CSS/JS trong assets/ kèm "?v=..." (cùng một giá trị): đổi giá trị này mỗi lần cập nhật để trình duyệt không trộn tệp cũ với HTML mới.
   </summary>
@@ -36,35 +36,37 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="assets/css/themes/studio-night.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_base.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_button.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_field.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_dialog.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_menu.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_toast.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_logo.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/start/_header.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/start/_recent.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/start/_actions.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/start/_resume.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_menubar.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_activity.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_groups.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_op-symbols.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_color-codes.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/module-components/shell/_problems.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_theme-picker.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_settings.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_syntax.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_event-form.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_id-picker.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/components/_disk.css?v=20261213-33">
-<link rel="stylesheet" href="assets/css/index.css?v=20261213-33">
-<script src="assets/js/_theme.js?v=20261213-33"></script>
+<link rel="stylesheet" href="assets/css/themes/studio-night.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_base.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_button.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_field.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_dialog.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_menu.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_toast.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_logo.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/start/_header.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/start/_recent.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/start/_actions.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/start/_resume.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_menubar.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_activity.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_groups.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_op-symbols.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_color-codes.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/module-components/shell/_problems.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_theme-picker.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_settings.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_settings-dialog.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_syntax.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_event-form.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_id-picker.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_api-ref.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/components/_disk.css?v=20261213-37">
+<link rel="stylesheet" href="assets/css/index.css?v=20261213-37">
+<script src="assets/js/_theme.js?v=20261213-37"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
@@ -140,6 +142,7 @@
       <button class="mb-item" data-menu="file">File</button>
       <button class="mb-item" data-menu="edit">Edit</button>
       <button class="mb-item" data-menu="view">View</button>
+      <button class="mb-item" data-menu="api">API</button>
       <button class="mb-item" data-menu="help">Help</button>
     </div>
     <div class="mb-title" id="shellTitle"></div>
@@ -236,33 +239,35 @@
 <!-- #endregion -->
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
-<script src="assets/js/_logo.js?v=20261213-33" defer></script>
-<script src="assets/js/_store.js?v=20261213-33" defer></script>
-<script src="assets/js/_ui.js?v=20261213-33" defer></script>
-<script src="assets/js/_disk.js?v=20261213-33" defer></script>
-<script src="assets/js/_workspace.js?v=20261213-33" defer></script>
-<script src="assets/js/_scopes.js?v=20261213-33" defer></script>
-<script src="assets/js/_lua-lib.js?v=20261213-33" defer></script>
-<script src="assets/js/_lua-parse.js?v=20261213-33" defer></script>
-<script src="assets/js/_lua-types.js?v=20261213-33" defer></script>
-<script src="assets/js/_intellisense.js?v=20261213-33" defer></script>
-<script src="assets/js/_mw-api.js?v=20261213-33" defer></script>
-<script src="assets/js/_mw-events.js?v=20261213-33" defer></script>
-<script src="assets/js/_mw-ids.js?v=20261213-33" defer></script>
-<script src="assets/js/_mw-colors.js?v=20261213-33" defer></script>
-<script src="assets/js/_syntax.js?v=20261213-33" defer></script>
-<script src="assets/js/_recent.js?v=20261213-33" defer></script>
-<script src="assets/js/_actions.js?v=20261213-33" defer></script>
-<script src="assets/js/_settings.js?v=20261213-33" defer></script>
-<script src="assets/js/_symbols.js?v=20261213-33" defer></script>
-<script src="assets/js/_diagnostics.js?v=20261213-33" defer></script>
-<script src="assets/js/_folding.js?v=20261213-33" defer></script>
-<script src="assets/js/_op-symbols.js?v=20261213-33" defer></script>
-<script src="assets/js/_color-codes.js?v=20261213-33" defer></script>
-<script src="assets/js/_editors.js?v=20261213-33" defer></script>
-<script src="assets/js/_editorbar.js?v=20261213-33" defer></script>
-<script src="assets/js/_shell.js?v=20261213-33" defer></script>
-<script src="assets/js/_problems.js?v=20261213-33" defer></script>
-<script src="assets/js/index.js?v=20261213-33" defer></script>
+<script src="assets/js/_logo.js?v=20261213-37" defer></script>
+<script src="assets/js/_store.js?v=20261213-37" defer></script>
+<script src="assets/js/_ui.js?v=20261213-37" defer></script>
+<script src="assets/js/_settings-dialog.js?v=20261213-37" defer></script>
+<script src="assets/js/_disk.js?v=20261213-37" defer></script>
+<script src="assets/js/_workspace.js?v=20261213-37" defer></script>
+<script src="assets/js/_scopes.js?v=20261213-37" defer></script>
+<script src="assets/js/_lua-lib.js?v=20261213-37" defer></script>
+<script src="assets/js/_lua-parse.js?v=20261213-37" defer></script>
+<script src="assets/js/_lua-types.js?v=20261213-37" defer></script>
+<script src="assets/js/_intellisense.js?v=20261213-37" defer></script>
+<script src="assets/js/_mw-api.js?v=20261213-37" defer></script>
+<script src="assets/js/_mw-events.js?v=20261213-37" defer></script>
+<script src="assets/js/_mw-ids.js?v=20261213-37" defer></script>
+<script src="assets/js/_mw-ref.js?v=20261213-37" defer></script>
+<script src="assets/js/_mw-colors.js?v=20261213-37" defer></script>
+<script src="assets/js/_syntax.js?v=20261213-37" defer></script>
+<script src="assets/js/_recent.js?v=20261213-37" defer></script>
+<script src="assets/js/_actions.js?v=20261213-37" defer></script>
+<script src="assets/js/_settings.js?v=20261213-37" defer></script>
+<script src="assets/js/_symbols.js?v=20261213-37" defer></script>
+<script src="assets/js/_diagnostics.js?v=20261213-37" defer></script>
+<script src="assets/js/_folding.js?v=20261213-37" defer></script>
+<script src="assets/js/_op-symbols.js?v=20261213-37" defer></script>
+<script src="assets/js/_color-codes.js?v=20261213-37" defer></script>
+<script src="assets/js/_editors.js?v=20261213-37" defer></script>
+<script src="assets/js/_editorbar.js?v=20261213-37" defer></script>
+<script src="assets/js/_shell.js?v=20261213-37" defer></script>
+<script src="assets/js/_problems.js?v=20261213-37" defer></script>
+<script src="assets/js/index.js?v=20261213-37" defer></script>
 </body>
 </html>

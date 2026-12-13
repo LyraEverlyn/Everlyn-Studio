@@ -143,6 +143,7 @@
     }).then(function(o){
         var evId = Object.keys(o).filter(function(id){ return /\/events$/.test(id); })[0];
         var d = shape(o[evId] || {});
+        d.raw = merge(o); // bản gộp mọi mảnh (chỉ trong bộ nhớ) cho hộp tra cứu API (_mw-ref.js)
         delete o[evId];
         d.api = S.mwApi ? S.mwApi.build(o, { ScriptSupportEvent: 1, CurEventParam: 1 }) : [];
         byLang[lang] = d; delete loading[lang];
@@ -154,6 +155,20 @@
         throw e;
       });
     return loading[lang];
+  }
+
+  /** <summary>Gộp các mảnh theo khóa gốc (modules của nhiều mảnh gộp thành một bảng).</summary> */
+  function merge(o){
+    var all = {};
+    Object.keys(o).forEach(function(id){
+      var fr = o[id];
+      Object.keys(fr).forEach(function(k){
+        var v = fr[k];
+        if (all[k] && typeof all[k] === 'object' && !Array.isArray(all[k]) && v && typeof v === 'object' && !Array.isArray(v)) all[k] = Object.assign({}, all[k], v);
+        else all[k] = v;
+      });
+    });
+    return all;
   }
 
   /** <summary>Chuyển sang dữ liệu của một ngôn ngữ đã nạp, dựng lại môi trường kiểu.</summary> */
@@ -513,6 +528,12 @@
     state: function(){ return state; },
     /** <summary>Số sự kiện đã nạp (0 = chưa nạp).</summary> */
     count: function(){ return data ? Object.keys(data.e).length : 0; },
+    /** <summary>Dữ liệu đã nạp của ngôn ngữ tài liệu hiện tại (null = chưa nạp): { g, p, e, c, s, raw: mọi mảnh gộp lại }.</summary> */
+    data: function(){ return data; },
+    /** <summary>Ngôn ngữ của dữ liệu đang dùng ('en' | 'vi', null = chưa nạp).</summary> */
+    lang: function(){ for (var l in byLang) if (byLang[l] === data) return l; return null; },
+    /** <summary>Chèn một khung đăng ký sự kiện như hộp Register event (o: { arg, locals, named, fn }).</summary> */
+    insert: function(editor, ev, o){ insert(editor, build(ev, o)); },
     /** <summary>Bảng sự kiện đã nạp { tên: {...} } (null = chưa nạp).</summary> */
     events: function(){ return data ? data.e : null; },
     /**

@@ -74,8 +74,9 @@
 
   //#region [Apply]
   var base = (document.currentScript && document.currentScript.src || '').replace(/js\/_theme\.js.*$/, 'css/themes/');
-  function read(k){ try { var v = localStorage.getItem('studio.' + k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
-  function write(k, v){ try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch(e){} }
+  // Đi qua S.prefs khi đã có (_store.js nạp sau): hộp Themes giữ lựa chọn trong bản nháp tới khi bấm Save
+  function read(k){ if (S.prefs) return S.prefs.get(k, null); try { var v = localStorage.getItem('studio.' + k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
+  function write(k, v){ if (S.prefs) return S.prefs.set(k, v); try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch(e){} }
   function find(layer, id){ return LAYERS[layer].items.filter(function(t){ return t.id === id; })[0]; }
   function link(layer){
     var id = layer + 'Theme', l = document.getElementById(id);

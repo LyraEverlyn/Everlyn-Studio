@@ -1,0 +1,589 @@
+/**
+ * <summary>
+ * [MW reference] Hộp "API reference" (menu API trên thanh menu, phím tắt mặc định Ctrl+Alt+R, đổi trong Editor settings):
+ * tra cứu mọi thứ của Mini World rồi chèn vào editor.
+ * - Thanh dọc bên trái: All API, Modules, Events, Enums, Globals, Trigger (nội bộ), Lua library, rồi Blocks / Items / Creatures và Color codes.
+ * - Tìm không cần dấu theo tên hoặc mô tả, lọc theo nhóm (module, nhóm sự kiện, nhóm hằng...), chia trang, cột thẳng hàng.
+ * - Bên phải: tài liệu (theo ngôn ngữ tài liệu, đổi nhanh EN / VI ngay trong hộp), tham số, giá trị trả về, xem trước code.
+ * - Mở trên một tên đã biết: nút chính thành Replace (thay tên đó bằng mục cùng loại); mục loại khác thì vẫn Insert.
+ * - Insert: chèn đoạn code có ô điền (Actor:getPosition(objid)), sự kiện thì chèn khung ScriptSupportEvent:registerEvent(...).
+ *   Không có editor đang mở thì vẫn tra cứu được, nút chính thành Copy.
+ * - Mở khi con trỏ đứng trên một tên đã biết (Actor:getPosition, GROUP.NAME, tên sự kiện trong chuỗi): hộp mở sẵn mục đó.
+ * Dữ liệu API lấy từ API Pack đã giải mã trong bộ nhớ (_mw-events.js); không ghi ra đĩa hay bộ nhớ trình duyệt.
+ * © Lyra Everlyn. Code theo giấy phép MIT; dữ liệu API bảo lưu mọi quyền.
+ * </summary>
+ */
+(function(S){
+  'use strict';
+
+  //#region [Config]
+  /** <summary>Các tab. api = dữ liệu từ API Pack; id = danh sách ID của _mw-ids.js.</summary> */
+  var TABS = [
+    { id: 'all', name: 'All API', icon: 'fa-solid fa-layer-group', api: true },
+    { id: 'mod', name: 'Modules', icon: 'fa-solid fa-cubes', api: true, one: 'Function', grp: 'All modules' },
+    { id: 'ev', name: 'Events', icon: 'fa-solid fa-bolt', api: true, one: 'Event', grp: 'All event groups' },
+    { id: 'enum', name: 'Enums', icon: 'fa-solid fa-list-ol', api: true, one: 'Constant', grp: 'All enums' },
+    { id: 'glob', name: 'Globals', icon: 'fa-solid fa-globe', api: true, one: 'Global', grp: 'All globals' },
+    { id: 'trig', name: 'Trigger', icon: 'fa-solid fa-gears', api: true, one: 'Internal', grp: 'All internal classes' },
+    { id: 'lua', name: 'Lua library', icon: 'fa-solid fa-moon', one: 'Lua', grp: 'All Lua libraries' },
+    '-',
+    { id: 'block', name: 'Blocks', icon: 'fa-solid fa-cube', ids: true, one: 'Block' },
+    { id: 'item', name: 'Items', icon: 'fa-solid fa-gem', ids: true, one: 'Item' },
+    { id: 'creature', name: 'Creatures', icon: 'fa-solid fa-paw', ids: true, one: 'Creature' },
+    { id: 'color', name: 'Color codes', icon: 'fa-solid fa-palette', one: 'Color code' }
+  ];
+  /** <summary>Số dòng mỗi trang.</summary> */
+  var PAGE = 200;
+  //#endregion
+
+  //#region [Helpers]
+  function esc(s){ return S.ui.esc(s); }
+  function vi(){ return S.settings.get('docsLang') === 'vi'; }
+  function L(en, v){ return vi() ? v : en; }
+  function txt(d){ return S.luaTypes.text(d); }
+  function tabOf(id){ return TABS.filter(function(t){ return t.id === id; })[0] || null; }
+  /** <summary>Bỏ dấu + chữ thường (tìm "lay vi tri" ra "Lấy vị trí").</summary> */
+  function fold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase(); }
+  /** <summary>Dòng đầu của mô tả (cho danh sách).</summary> */
+  function firstLine(s){ return String(s || '').split('\n')[0]; }
+  function isId(s){ return /^[A-Za-z_]\w*$/.test(s); }
+  /** <summary>Thoát ký tự đặc biệt của snippet Monaco ($ } \).</summary> */
+  function snipEsc(s){ return String(s).replace(/[\\$}]/g, '\\$&'); }
+
+  /**
+   * <summary>Đoạn gọi hàm có ô điền: prefix(a, b). Chỉ tham số bắt buộc; params = [{ n, opt }].</summary>
+   */
+  function callSnip(prefix, params){
+    var i = 0, req = params.filter(function(p){ return !p.opt && p.n !== '...'; });
+    return prefix + '(' + req.map(function(p){ return '${' + (++i) + ':' + snipEsc(p.n) + '}'; }).join(', ') + ')';
+  }
+
+  /** <summary>"local a, b = " từ tên giá trị trả về (tên lạ hoặc trùng → r1, r2...).</summary> */
+  function localsOf(rets){
+    var seen = {}, names = (rets || []).map(function(r, i){
+      var n = String(r.n || '').replace(/[^\w]/g, '');
+      if (!isId(n) || seen[n] || S.luaLib.KEYWORDS[n]) n = 'r' + (i + 1);
+      seen[n] = 1;
+      return n;
+    });
+    return names.length ? 'local ' + names.join(', ') + ' = ' : '';
+  }
+
+  /**
+   * <summary>Chữ ký gọn "(a:number, b?:string) -> x" hoặc "(second=0) | mô tả" → { params: [{ n, t, opt, d }], rets: [{ n, t }], doc }.</summary>
+   */
+  function parseLoose(s){
+    s = String(s || '');
+    var i = s.indexOf(' | '), sig = (i < 0 ? s : s.slice(0, i)).trim(), doc = i < 0 ? '' : s.slice(i + 3).trim();
+    var m = /^[^(]*\((.*?)\)\s*(?:->\s*(.+))?$/.exec(sig), out = { params: [], rets: [], doc: doc };
+    if (!m) return out;
+    m[1].split(',').forEach(function(a){
+      a = a.trim();
+      if (!a) return;
+      var p = /^(\.\.\.|[A-Za-z_]\w*)(\?)?\s*(?::\s*([^=]+?))?\s*(?:=\s*(.*))?$/.exec(a);
+      if (!p) return;
+      out.params.push({ n: p[1], t: (p[3] || '').trim(), opt: !!(p[2] || p[4] != null), d: p[4] != null ? '(default: ' + p[4] + ')' : '' });
+    });
+    if (m[2]) out.rets = m[2].split(',').map(function(t){ return { n: '', t: t.trim() }; });
+    return out;
+  }
+  //#endregion
+
+  //#region [Rows] Dựng các dòng tra cứu từ dữ liệu
+  /**
+   * <summary>Một dòng: { k: tab, name, right: cột phải, desc, grp: giá trị lọc nhóm, gl: nhãn nhóm,
+   * params: [{ n, t, opt, d, e }], rets: [{ n, t, d }], doc: mô tả đầy đủ, snip(o): đoạn chèn, note, internal }.</summary>
+   */
+  var cache = { lang: null, data: null, rows: null, groups: null };
+
+  function sigShort(params){ return '(' + params.map(function(p){ return p.n + (p.opt ? '?' : ''); }).join(', ') + ')'; }
+
+  /** <summary>Hàm của module trong dữ liệu gốc → dòng.</summary> */
+  function fnRow(k, owner, sep, name, f, gl){
+    var params = (f.params || []).map(function(p){
+      return { n: p.name, t: p.type || '', opt: !!(p.optional || p['default'] != null), d: (p.desc || '') + (p['default'] != null ? ' (default: ' + p['default'] + ')' : ''), e: p.enum };
+    });
+    var rets = Array.isArray(f.returns) ? f.returns.map(function(r){ return { n: r.name, t: r.type || '', d: r.desc || '' }; }) : [];
+    var full = owner + sep + name;
+    return {
+      k: k, name: full, right: sigShort(params), desc: firstLine(f.desc), doc: f.desc || '', grp: owner, gl: owner,
+      params: params, rets: rets, retsMore: !!f.returnsIncomplete, internal: !!f.internal,
+      snip: function(o){ return (o.locals && rets.length ? localsOf(rets) : '') + callSnip(full, params); }
+    };
+  }
+
+  /** <summary>Dựng mọi dòng API từ dữ liệu đang nạp (một ngôn ngữ).</summary> */
+  function buildRows(d){
+    var raw = d.raw || {}, rows = [], groups = { mod: [], ev: [], enum: [], glob: [], trig: [], lua: [] };
+
+    // Module: Tên:hàm(...) (gồm cả ScriptSupportEvent)
+    var mods = raw.modules || {};
+    Object.keys(mods).sort().forEach(function(m){
+      var mod = mods[m], fns = mod.functions || {};
+      groups.mod.push({ v: m, label: m, cat: mod.group || '', desc: mod.desc || '' });
+      Object.keys(fns).forEach(function(fn){ rows.push(fnRow('mod', m, ':', fn, fns[fn])); });
+    });
+    // GameRule.Thuộc_tính (đọc/ghi trực tiếp, tên nằm trong mô tả của GAMEMAKER_RULE)
+    var rule = raw.enums && raw.enums.GAMEMAKER_RULE;
+    if (mods.GameRule && rule) Object.keys(rule.values || {}).forEach(function(k){
+      var v = rule.values[k], m2 = /GameRule\.([A-Za-z_]\w*)/.exec(v.desc || '');
+      if (!m2 || (mods.GameRule.functions || {})[m2[1]]) return;
+      var full = 'GameRule.' + m2[1];
+      rows.push({ k: 'mod', name: full, right: 'property', desc: firstLine(v.desc), doc: (v.desc || '') + '\n\nGAMEMAKER_RULE.' + k + ' = ' + v.value, grp: 'GameRule', gl: 'GameRule', snip: function(){ return full; } });
+    });
+
+    // Sự kiện
+    Object.keys(d.g).forEach(function(g){ if (g !== 'MiNiVip_3') groups.ev.push({ v: g, label: g, desc: txt(d.g[g]) }); });
+    Object.keys(d.e).forEach(function(n){
+      var ev = d.e[n];
+      rows.push({
+        k: 'ev', name: n, right: ev.u ? '?' : ev.p.length ? ev.p.length + (ev.p.length > 1 ? ' params' : ' param') : 'no params', desc: firstLine(txt(ev.d)), doc: txt(ev.d),
+        grp: ev.g === 'MiNiVip_3' ? 'MiNiVip_1' : ev.g, gl: ev.g, ev: n, unknown: ev.u,
+        params: ev.p.map(function(p){ var x = d.p[p] || {}; return { n: p, t: x.t || 'any', d: txt(x.d), e: x.e }; }),
+        snip: function(){ return S.mwEvents._build(n, { arg: 'e', locals: ev.p.slice(), named: false }); }
+      });
+    });
+
+    // Hằng số: NHÓM.TÊN (_scalar = hằng toàn cục)
+    var enums = raw.enums || {};
+    Object.keys(enums).forEach(function(g){
+      var en = enums[g], vals = en.values || {};
+      groups.enum.push({ v: g, label: g === '_scalar' ? 'Single constants' : g, cat: en.group || '', desc: en.desc || '' });
+      Object.keys(vals).forEach(function(n){
+        var v = vals[n], full = g === '_scalar' ? n : isId(n) ? g + '.' + n : g + n.replace(/^(?!\[)/, '.');
+        rows.push({
+          k: 'enum', name: full, right: '= ' + v.value, desc: firstLine(v.desc), doc: v.desc || '', grp: g, gl: g === '_scalar' ? '' : g, value: v.value,
+          snip: function(){ return snipEsc(full); }
+        });
+      });
+    });
+
+    // Hàm toàn cục riêng của Mini World (không phải thư viện chuẩn), rồi CurEventParam.X
+    var std = {};
+    S.luaLib.GLOBALS.forEach(function(g){ std[g[0].replace(/[(:].*$/, '')] = 1; });
+    Object.keys(S.luaLib.LIBS).forEach(function(l){ std[l] = 1; });
+    var gl = (raw.lua && raw.lua.globals) || [];
+    gl.forEach(function(s){
+      var sig = String(s).split(' | ')[0], name = /^([\w.:]+)/.exec(sig);
+      if (!name || std[name[1].split(/[.:]/)[0]]) return;
+      var r = parseLoose(s), owner = name[1].indexOf(':') > 0 ? name[1].split(':')[0] : 'Functions';
+      if (groups.glob.every(function(x){ return x.v !== owner; })) groups.glob.push({ v: owner, label: owner === 'Functions' ? 'Global functions' : owner });
+      rows.push({
+        k: 'glob', name: name[1], right: sigShort(r.params), desc: firstLine(r.doc), doc: r.doc, grp: owner, gl: owner === 'Functions' ? '' : owner,
+        params: r.params, rets: r.rets, snip: function(o){ return (o.locals && r.rets.length ? localsOf(r.rets) : '') + callSnip(name[1], r.params); }
+      });
+    });
+    var cur = d.c && d.c.f;
+    if (cur && Object.keys(cur).length) {
+      groups.glob.push({ v: 'CurEventParam', label: 'CurEventParam', desc: txt(d.c.doc) });
+      Object.keys(cur).forEach(function(k){
+        var full = 'CurEventParam.' + k;
+        rows.push({ k: 'glob', name: full, right: /^table\b/.test(cur[k]) ? 'table' : 'field', desc: firstLine(txt(cur[k])), doc: txt(cur[k]) + '\n\n' + txt(d.c.doc), grp: 'CurEventParam', gl: 'CurEventParam', snip: function(){ return full; } });
+      });
+    }
+
+    // Lớp nội bộ: Trigger, Trigger.<Mod>, threadpool
+    var inn = raw.internal || {}, tr = inn.trigger, note = L('Internal class of the visual trigger blocks. It works in scripts, but it is not part of the documented API.', 'Lớp nội bộ của khối lệnh trực quan. Dùng được trong script nhưng không thuộc API có tài liệu.');
+    if (tr && tr.modules) Object.keys(tr.modules).forEach(function(m){
+      groups.trig.push({ v: m, label: m });
+      Object.keys(tr.modules[m]).forEach(function(fn){
+        var r = parseLoose(tr.modules[m][fn]), full = m + ':' + fn;
+        rows.push({ k: 'trig', name: full, right: sigShort(r.params), desc: firstLine(r.doc), doc: r.doc, grp: m, gl: m, params: r.params, rets: [], note: note, snip: function(){ return callSnip(full, r.params); } });
+      });
+    });
+    var tp = inn.threadpool;
+    if (tp && Array.isArray(tp.functions)) {
+      groups.trig.push({ v: 'threadpool', label: 'threadpool', desc: tp.desc || '' });
+      tp.functions.forEach(function(s){
+        var m = /^([A-Za-z_]\w*)/.exec(String(s));
+        if (!m) return;
+        var r = parseLoose(s), full = 'threadpool:' + m[1];
+        rows.push({ k: 'trig', name: full, right: sigShort(r.params), desc: firstLine(r.doc), doc: r.doc + (tp.desc ? '\n\n' + tp.desc : ''), grp: 'threadpool', gl: 'threadpool', params: r.params, rets: [], note: note, snip: function(){ return callSnip(full, r.params); } });
+      });
+    }
+    return { rows: rows, groups: groups };
+  }
+
+  /** <summary>Thư viện chuẩn Lua (danh sách sandbox, tài liệu 2 ngôn ngữ) → dòng. Dựng lại mỗi lần (rẻ, đổi theo ngôn ngữ).</summary> */
+  function luaRows(){
+    var rows = [], groups = [{ v: '_G', label: 'Global functions' }];
+    function add(prefix, grp, e){
+      var r = parseLoose(e[0]), name = /^([\w.]+)/.exec(e[0])[1], full = prefix + name, doc = vi() ? e[2] || e[1] : e[1];
+      var value = e[0].indexOf('(') < 0;
+      rows.push({
+        k: 'lua', name: full, right: value ? 'value' : sigShort(r.params), desc: doc, doc: doc, grp: grp, gl: grp === '_G' ? '' : grp,
+        params: value ? null : r.params, rets: r.rets, snip: function(o){ return value ? full : (o.locals && r.rets.length ? localsOf(r.rets) : '') + callSnip(full, r.params); }
+      });
+    }
+    S.luaLib.GLOBALS.forEach(function(e){ add('', '_G', e); });
+    Object.keys(S.luaLib.LIBS).forEach(function(l){
+      var lib = S.luaLib.LIBS[l];
+      groups.push({ v: l, label: l, desc: vi() ? lib[1] : lib[0] });
+      lib[2].forEach(function(e){ add(l + '.', l, e); });
+    });
+    return { rows: rows, groups: groups };
+  }
+
+  /** <summary>Mã màu và mã định dạng của chuỗi Mini World.</summary> */
+  function colorRows(){
+    var C = S.colorCodes, rows = [];
+    if (!C) return rows;
+    Object.keys(C.FIXED).forEach(function(k){
+      var f = C.FIXED[k];
+      rows.push({ k: 'color', name: '#' + k, right: '#' + f[0], desc: vi() ? f[2] : f[1], doc: L('Text after it is ', 'Chữ phía sau có màu ') + (vi() ? f[2].toLowerCase() : f[1].toLowerCase()) + ' (#' + f[0] + ').', swatch: f[0], snip: function(){ return '#' + k; } });
+    });
+    rows.push({ k: 'color', name: '#cRRGGBB', right: 'hex', desc: L('Any color by hex value, e.g. #cFF8800', 'Màu bất kỳ theo mã hex, vd #cFF8800'), doc: L('Up to 6 hex digits after #c. Type #c inside a string to open the color picker.', 'Tối đa 6 chữ số hex sau #c. Gõ #c trong chuỗi để mở bảng chọn màu.'), swatch: 'FF8800', snip: function(){ return '#c${1:FF8800}'; } });
+    Object.keys(C.ATTR).forEach(function(k){
+      var a = C.ATTR[k];
+      rows.push({ k: 'color', name: '#' + k, right: 'style', desc: vi() ? a[1] : a[0], doc: vi() ? a[1] : a[0], snip: function(){ return '#' + k; } });
+    });
+    return rows;
+  }
+
+  /** <summary>Dữ liệu API cho ngôn ngữ đang dùng (null = chưa nạp). Dựng lại khi dữ liệu / ngôn ngữ đổi.</summary> */
+  function api(){
+    var d = S.mwEvents && S.mwEvents.data();
+    if (!d || !d.raw) return null;
+    var lang = S.settings.get('docsLang');
+    if (cache.data !== d || cache.lang !== lang) {
+      var b = buildRows(d);
+      cache = { data: d, lang: lang, rows: b.rows, groups: b.groups };
+    }
+    return cache;
+  }
+
+  /** <summary>Mọi dòng của một tab (null = đang nạp).</summary> */
+  function rowsOf(k){
+    var t = tabOf(k);
+    if (t.ids) {
+      var dd = S.mwIds && S.mwIds._data && S.mwIds._data(k);
+      if (!dd) return null;
+      return dd.rows.map(function(r){ return { k: k, name: String(r[0]), num: r[0], label: r[1], right: '', desc: r[1], sub: r[2], doc: r[2] || '', snip: function(){ return String(r[0]); } }; });
+    }
+    if (k === 'lua') return luaRows().rows;
+    if (k === 'color') return colorRows();
+    var a = api();
+    if (!a) return null;
+    return k === 'all' ? a.rows : a.rows.filter(function(r){ return r.k === k; });
+  }
+  function groupsOf(k){
+    if (k === 'lua') return luaRows().groups;
+    var a = api();
+    return a && a.groups[k] || [];
+  }
+
+  /**
+   * <summary>Tìm: tên đúng → tên bắt đầu bằng → phần sau dấu :/. bắt đầu bằng → tên chứa mọi từ → mô tả chứa.</summary>
+   */
+  function search(rows, q, grp){
+    if (grp) rows = rows.filter(function(r){ return r.grp === grp; });
+    q = fold(q).trim();
+    if (!q) return rows;
+    var a = [], b = [], c = [], dd = [], e = [], words = q.split(/\s+/);
+    rows.forEach(function(r){
+      var n = r._f || (r._f = fold(r.label ? r.name + ' ' + r.label : r.name)), tail = n.replace(/^.*[:.]/, '');
+      if (n === q || tail === q) a.push(r);
+      else if (n.indexOf(q) === 0) b.push(r);
+      else if (tail.indexOf(q) === 0) c.push(r);
+      else if (words.every(function(w){ return n.indexOf(w) >= 0; })) dd.push(r);
+      else if (q.length > 1) {
+        var ds = r._d || (r._d = fold(r.desc + ' ' + (r.sub || '') + ' ' + r.doc));
+        if (words.every(function(w){ return ds.indexOf(w) >= 0; })) e.push(r);
+      }
+    });
+    return a.concat(b, c, dd, e);
+  }
+  //#endregion
+
+  //#region [Detail] Khung tài liệu bên phải
+  function mdLite(s){
+    // Mô tả là chữ thường, có thể có `code`: chỉ tô phần code, xuống dòng giữ nguyên
+    return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
+  }
+
+  function detailHtml(r, o){
+    if (!r) return '<p class="evf-empty">' + esc('Nothing selected.') + '</p>';
+    var t = tabOf(r.k), h = [];
+    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(t.one || t.name) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">internal</span>' : '') + '</div>');
+    h.push('<h4>' + (r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '') + esc(r.label ? r.label : r.name) + (r.params ? '<small>' + esc(sigShort(r.params)) + '</small>' : '') + '</h4>');
+    if (r.label) h.push('<p class="apr-id">ID <b>' + esc(r.name) + '</b></p>');
+    if (r.doc) h.push('<p class="evf-desc">' + mdLite(r.doc) + '</p>');
+    if (r.value != null) h.push('<p class="apr-val">' + esc(L('Value', 'Giá trị')) + ' <code>' + esc(r.value) + '</code></p>');
+    if (r.unknown) h.push('<p class="field-hint">' + esc(L('Parameters for this event are not known yet.', 'Chưa biết tham số của sự kiện này.')) + '</p>');
+    if (r.params && r.params.length) {
+      h.push('<div class="field-lab">' + esc(r.k === 'ev' ? L('Handler parameters (e.name)', 'Tham số hàm xử lý (e.tên)') : L('Parameters', 'Tham số')) + '</div><div class="apr-params">');
+      r.params.forEach(function(p){
+        h.push('<div class="apr-p"><code>' + esc(p.n) + (p.opt ? '<i>?</i>' : '') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '') + '</span></div>');
+      });
+      h.push('</div>');
+    } else if (r.params && r.k !== 'ev') h.push('<p class="field-hint">' + esc(L('No parameters.', 'Không có tham số.')) + '</p>');
+    if (r.rets && r.rets.length) {
+      h.push('<div class="field-lab">' + esc(L('Returns', 'Trả về')) + '</div><div class="apr-params">');
+      r.rets.forEach(function(p){ h.push('<div class="apr-p"><code>' + esc(p.n || '—') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + mdLite(p.d || '') + '</span></div>'); });
+      if (r.retsMore) h.push('<div class="apr-p"><code>…</code><em></em><span></span></div>');
+      h.push('</div>');
+    }
+    if (r.note) h.push('<p class="field-hint">' + esc(r.note) + '</p>');
+    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> Store the results in local variables</label>');
+    h.push('<div class="apr-prev-h"><span class="field-lab">Inserts</span><button class="btn apr-copy" data-copy title="Copy to the clipboard"><i class="fa-regular fa-copy"></i> Copy</button></div>');
+    h.push('<pre class="evf-preview apr-prev">' + esc(plainOf(r, o)) + '</pre>');
+    return h.join('');
+  }
+
+  /** <summary>Đoạn chèn ở dạng chữ thường (bỏ cú pháp ô điền của snippet).</summary> */
+  function plainOf(r, o){
+    return r.snip(o).replace(/\$\{\d+:((?:\\.|[^}])*)\}/g, '$1').replace(/\$\d+/g, '').replace(/\\([\\$}])/g, '$1').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
+  }
+  //#endregion
+
+  //#region [Insert]
+  function insert(editor, r, o, tok){
+    if (tok) {
+      // Mở trên một tên có sẵn: thay tên đó. Đã có "(...)" phía sau, hoặc là tên sự kiện trong chuỗi: chỉ thay tên.
+      var bare = r.k === 'ev' || tok.call || !r.params;
+      editor.focus();
+      editor.setSelection(tok.range);
+      if (bare) { editor.pushUndoStop(); editor.executeEdits('mw-ref', [{ range: tok.range, text: r.k === 'ev' || r.params ? r.name : plainOf(r, {}), forceMoveMarkers: true }]); editor.pushUndoStop(); }
+      else editor.getContribution('snippetController2').insert(r.snip(o));
+      return;
+    }
+    if (r.k === 'ev') { S.mwEvents.insert(editor, r.ev, { arg: 'e', locals: r.params.map(function(p){ return p.n; }), named: false }); return; }
+    editor.focus();
+    editor.getContribution('snippetController2').insert(r.snip(o));
+  }
+
+  /**
+   * <summary>Tên dưới con trỏ: "Actor:getPosition", "GROUP.NAME", tên sự kiện trong registerEvent("...").
+   * Trả { text, range, call: ngay sau là "(" } hoặc null.</summary>
+   */
+  function tokenAt(editor){
+    var model = editor.getModel(), pos = editor.getPosition(), sel = editor.getSelection();
+    if (sel && !sel.isEmpty()) return sel.startLineNumber === sel.endLineNumber ? { text: model.getValueInRange(sel).trim(), range: sel, call: false } : null;
+    var line = model.getLineContent(pos.lineNumber), re = /[A-Za-z_][\w]*(?:\s*[.:]\s*[A-Za-z_]\w*)*/g, m;
+    while ((m = re.exec(line))) {
+      var a = m.index + 1, b = a + m[0].length;
+      if (pos.column < a || pos.column > b) continue;
+      return { text: m[0].replace(/\s+/g, ''), range: new monaco.Range(pos.lineNumber, a, pos.lineNumber, b), call: /^\s*\(/.test(line.slice(b - 1)) };
+    }
+    return null;
+  }
+
+  /** <summary>Tìm dòng khớp đúng tên (Actor.getPosition cũng khớp Actor:getPosition). Trả { tab, row } hoặc { tab, grp }.</summary> */
+  function locate(word){
+    var a = api();
+    if (!word || !a) return null;
+    var w = word.replace(/\./g, ':'), hit = null;
+    a.rows.some(function(r){ if (r.name === word || r.name.replace(/\./g, ':') === w) { hit = r; return true; } return false; });
+    if (hit) return { tab: hit.k, row: hit };
+    var lua = luaRows().rows.filter(function(r){ return r.name === word; })[0];
+    if (lua) return { tab: 'lua', row: lua };
+    var head = word.split(/[.:]/)[0];
+    var tabs = ['mod', 'enum', 'glob', 'trig'];
+    for (var i = 0; i < tabs.length; i++) if (a.groups[tabs[i]].some(function(g){ return g.v === head || g.v === word; })) return { tab: tabs[i], grp: a.groups[tabs[i]].some(function(g){ return g.v === word; }) ? word : head };
+    return null;
+  }
+  //#endregion
+
+  //#region [Dialog]
+  var last = { tab: 'all', q: {}, grp: {}, sel: {} };
+
+  /**
+   * <summary>Mở hộp tra cứu. tab = tab mở sẵn (bỏ trống: tab lần trước, hoặc theo tên dưới con trỏ).</summary>
+   */
+  function open(tab){
+    var editor = S.editors && S.editors.editor && S.editors.editor();
+    if (editor && !editor.getModel()) editor = null;
+    var hit = null, tok = null;
+    if (!tab && editor) { try { tok = tokenAt(editor); hit = tok && locate(tok.text); } catch (e) { hit = null; } }
+    if (!hit) tok = null; // chỉ thay khi tên dưới con trỏ là một mục đã biết
+    var k = tab || (hit && hit.tab) || last.tab;
+    if (hit) { last.q[hit.tab] = ''; if (hit.row) { last.grp[hit.tab] = ''; last.sel[hit.tab] = hit.row.name; } else last.grp[hit.tab] = hit.grp; }
+    var opts = { locals: !!S.prefs.get('apiLocals', false) };
+
+    var html =
+      '<div class="side-dlg idp apr">' +
+        '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(t){
+          if (t === '-') return '<hr class="apr-sep">';
+          return '<button role="tab" data-apt="' + t.id + '"><i class="' + t.icon + '"></i> ' + esc(t.name) + '<small data-cnt="' + t.id + '"></small></button>';
+        }).join('') + '</div>' +
+        '<div class="apr-pane">' +
+          '<div class="apr-top">' +
+            '<div class="field search"><input id="aprQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name or description"><i class="fa-solid fa-magnifying-glass"></i></div>' +
+            '<div class="field apr-grp"><select id="aprG" aria-label="Filter by group"></select></div>' +
+            '<span class="fs-steps apr-lang" title="Docs language (also in Editor settings › Code suggestions)">' +
+              '<button class="fs-step" data-lang="en">EN</button><button class="fs-step" data-lang="vi">VI</button></span>' +
+          '</div>' +
+          '<div class="apr-main">' +
+            '<div class="apr-col">' +
+              '<div class="evf-list apr-list" id="aprList" role="listbox" tabindex="-1"></div>' +
+              '<div class="idp-pager" id="aprPager">' +
+                '<button class="btn idp-pg" data-pg="-1" title="Previous page (Alt+←)"><i class="fa-solid fa-chevron-left"></i></button>' +
+                '<span id="aprMore"></span>' +
+                '<button class="btn idp-pg" data-pg="1" title="Next page (Alt+→)"><i class="fa-solid fa-chevron-right"></i></button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="evf-detail apr-detail" id="aprDetail"></div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    var cur = null, shown = [], page = 0, all = [];
+    return S.ui.dialog({
+      title: 'API reference', html: html, ok: !editor ? 'Copy' : tok ? 'Replace' : 'Insert', wide: true,
+      onOpen: function(d){
+        d.classList.add('idp-dlg', 'apr-dlg');
+        var q = d.querySelector('#aprQ'), g = d.querySelector('#aprG'), list = d.querySelector('#aprList'), det = d.querySelector('#aprDetail');
+        var pager = d.querySelector('#aprPager'), more = d.querySelector('#aprMore');
+
+        function counts(){
+          TABS.forEach(function(t){
+            if (t === '-') return;
+            var s = d.querySelector('[data-cnt="' + t.id + '"]'), rs = null;
+            try { rs = rowsOf(t.id); } catch (e) { rs = null; }
+            if (s) s.textContent = rs ? rs.length.toLocaleString('en-US') : '';
+          });
+        }
+        function langBtns(){ d.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.dataset.lang === S.settings.get('docsLang')); }); }
+
+        function tab(id){
+          k = id; last.tab = id;
+          d.querySelectorAll('[data-apt]').forEach(function(b){ var on = b.dataset.apt === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+          q.value = last.q[id] || '';
+          var t = tabOf(id);
+          d.querySelector('.apr-lang').hidden = !!t.ids;
+          fill();
+        }
+        /** <summary>Nạp dữ liệu (nếu cần) rồi vẽ.</summary> */
+        function fill(){
+          var t = tabOf(k), rs = rowsOf(k);
+          if (!rs) {
+            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>'; det.innerHTML = ''; pager.hidden = true; g.parentNode.hidden = true;
+            var want = k, p = t.ids ? S.mwIds.load(k) : S.mwEvents.load();
+            p.then(function(){ counts(); if (k === want) fill(); }, function(){
+              if (k === want) list.innerHTML = '<p class="evf-empty">Could not load ' + esc(t.ids ? 'the ID list' : 'the Mini World API') + '. Check your connection and try again.</p>';
+            });
+            return;
+          }
+          all = rs;
+          var gs = groupsOf(k);
+          g.parentNode.hidden = !gs.length && k !== 'all';
+          if (k === 'all') g.innerHTML = '<option value="">Everything</option>' + TABS.filter(function(x){ return x.api && x.id !== 'all'; }).map(function(x){ return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('');
+          else {
+            var cats = {}, order = [];
+            gs.forEach(function(x){ var c = x.cat || ''; if (!cats[c]) { cats[c] = []; order.push(c); } cats[c].push(x); });
+            g.innerHTML = '<option value="">' + esc(t.grp || 'All') + '</option>' + order.map(function(c){
+              var opts = cats[c].map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(x.label + (x.desc ? ' · ' + firstLine(x.desc) : '')) + '</option>'; }).join('');
+              return c ? '<optgroup label="' + esc(c) + '">' + opts + '</optgroup>' : opts;
+            }).join('');
+          }
+          g.value = last.grp[k] || '';
+          if (g.value !== (last.grp[k] || '')) last.grp[k] = '';
+          cur = last.sel[k] || null;
+          render();
+        }
+
+        function results(){
+          if (k === 'all') { var kk = g.value; return search(kk ? all.filter(function(r){ return r.k === kk; }) : all, q.value); }
+          return search(all, q.value, g.value);
+        }
+        function rowByName(n){ for (var i = 0; i < shown.length; i++) if (shown[i].name === n) return shown[i]; return null; }
+
+        /** <summary>Vẽ một trang (to = số trang; bỏ trống = trang có dòng đang chọn).</summary> */
+        function render(to){
+          var res = results(), pages = Math.max(1, Math.ceil(res.length / PAGE)), at = -1;
+          if (cur != null) for (var i = 0; i < res.length; i++) if (res[i].name === cur) { at = i; break; }
+          if (to != null) page = Math.max(0, Math.min(pages - 1, to));
+          else page = at >= 0 ? Math.floor(at / PAGE) : 0;
+          shown = res.slice(page * PAGE, page * PAGE + PAGE);
+          if (to != null || !rowByName(cur)) cur = shown.length ? shown[0].name : null;
+          var t = tabOf(k);
+          list.classList.toggle('apr-ids', !!t.ids);
+          list.innerHTML = shown.length ? shown.map(function(r){
+            var on = r.name === cur ? ' on' : '';
+            if (t.ids) return '<div class="evf-item idp-item' + on + '" role="option" data-n="' + esc(r.name) + '"><em>' + esc(r.name) + '</em><div><b>' + esc(r.label) + '</b>' + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '') + '</div></div>';
+            return '<div class="evf-item apr-row' + on + (r.unknown || r.internal ? ' unknown' : '') + '" role="option" data-n="' + esc(r.name) + '">' +
+              (k === 'all' ? '<i class="apr-dot apr-' + r.k + '" title="' + esc(tabOf(r.k).name) + '"></i>' : r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '<i></i>') +
+              '<b>' + esc(r.name) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
+          }).join('') : '<p class="evf-empty">Nothing matches.</p>';
+          pager.hidden = res.length <= PAGE;
+          more.textContent = res.length ? (page * PAGE + 1).toLocaleString('en-US') + '–' + (page * PAGE + shown.length).toLocaleString('en-US') + ' of ' + res.length.toLocaleString('en-US') : '';
+          pager.querySelector('[data-pg="-1"]').disabled = page === 0;
+          pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
+          if (to != null) list.scrollTop = 0;
+          var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+          detail();
+        }
+        function detail(){
+          var r = rowByName(cur);
+          det.innerHTML = detailHtml(r, opts); det.scrollTop = 0;
+          // Chỉ "Replace" khi mục đang chọn cùng loại với tên dưới con trỏ (vd hàm thay hàm); loại khác thì chèn mới
+          var okb = d.querySelector('[data-x=ok]');
+          if (okb && editor) okb.textContent = sameKind(r) ? 'Replace' : 'Insert';
+        }
+        function choose(n){
+          cur = n; last.sel[k] = n;
+          list.querySelectorAll('.evf-item').forEach(function(x){ x.classList.toggle('on', x.dataset.n === n); });
+          detail();
+        }
+        function move(dl){
+          if (!shown.length) return;
+          var i = -1; shown.forEach(function(r, j){ if (r.name === cur) i = j; });
+          choose(shown[Math.max(0, Math.min(shown.length - 1, i + dl))].name);
+          var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+        }
+
+        d.querySelector('.side-tabs').addEventListener('click', function(e){ var b = e.target.closest('[data-apt]'); if (b && b.dataset.apt !== k) { tab(b.dataset.apt); q.focus(); } });
+        q.addEventListener('input', function(){ last.q[k] = q.value; cur = null; render(); });
+        g.addEventListener('change', function(){ last.grp[k] = g.value; cur = null; render(); });
+        pager.addEventListener('click', function(e){ var b = e.target.closest('[data-pg]'); if (b && !b.disabled) { render(page + +b.dataset.pg); q.focus(); } });
+        q.addEventListener('keydown', function(e){
+          if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); }
+          else if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); move(e.key === 'PageDown' ? 8 : -8); }
+          else if (e.altKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) { e.preventDefault(); if (!pager.hidden) render(page + (e.key === 'ArrowRight' ? 1 : -1)); }
+        });
+        list.addEventListener('click', function(e){ var it = e.target.closest('.evf-item'); if (it) choose(it.dataset.n); });
+        list.addEventListener('dblclick', function(e){ if (e.target.closest('.evf-item')) d.querySelector('[data-x=ok]').click(); });
+        det.addEventListener('change', function(e){
+          if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.textContent = plainOf(r, opts); }
+        });
+        det.addEventListener('click', function(e){
+          if (!e.target.closest('[data-copy]')) return;
+          var r = rowByName(cur);
+          if (r) copy(plainOf(r, opts));
+        });
+        d.querySelector('.apr-lang').addEventListener('click', function(e){
+          var b = e.target.closest('[data-lang]');
+          if (!b || b.dataset.lang === S.settings.get('docsLang')) return;
+          S.settings.set('docsLang', b.dataset.lang);
+          langBtns();
+          if (tabOf(k).api) list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>';
+          S.mwEvents.load().then(function(){ counts(); fill(); }, function(){ fill(); });
+        });
+        langBtns();
+        tab(k);
+        counts();
+        if (S.mwEvents && !S.mwEvents.data()) S.mwEvents.load().then(counts, function(){});
+        if (S.mwIds) Promise.all(S.mwIds.CATS.map(function(c){ return S.mwIds.load(c.id).catch(function(){}); })).then(counts);
+      },
+      onOk: function(){
+        var r = rowByNameAll(cur);
+        if (!r) return false;
+        return r;
+      }
+    }).then(function(r){
+      if (!r) return;
+      if (editor) insert(editor, r, opts, sameKind(r) ? tok : null);
+      else copy(plainOf(r, opts));
+    });
+    function sameKind(r){ return !!(tok && hit && r && r.k === hit.tab); }
+    function rowByNameAll(n){ for (var i = 0; i < shown.length; i++) if (shown[i].name === n) return shown[i]; return null; }
+  }
+
+  function copy(text){
+    if (!navigator.clipboard) { S.ui.toast('Copying is not available in this browser.', 'err'); return; }
+    navigator.clipboard.writeText(text).then(function(){ S.ui.toast('Copied.'); }, function(){ S.ui.toast('Could not copy.', 'err'); });
+  }
+  //#endregion
+
+  S.mwRef = { open: open, TABS: TABS, _rows: rowsOf, _locate: locate, _token: tokenAt, _search: search };
+})(window.Studio = window.Studio || {});

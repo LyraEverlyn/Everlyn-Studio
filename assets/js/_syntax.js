@@ -338,6 +338,10 @@
   }
   //#endregion
 
+  // Hộp Themes bấm Reset: đọc lại màu đã lưu
+  S.prefs.onRevert(function(keys){ if (keys.indexOf(PREF) >= 0) { cur = null; changed(); } });
+  S.prefs.draftKeys((function(o){ o[PREF] = { on: true, name: 'My syntax colors', tokens: {} }; return o; })({}));
+
   S.syntax = {
     TOKENS: TOKENS, GROUPS: GROUPS, LANG: LANG, install: install, rules: rules, colorOf: colorOf, styleOf: styleOf,
     paneHtml: paneHtml, bindPane: bindPane, exportJson: exportJson, importJson: importJson, importText: importText,

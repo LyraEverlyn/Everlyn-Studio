@@ -308,6 +308,8 @@
 
   S.mwIds = {
     CATS: CATS, install: install, load: load, form: form, find: find,
+    /** <summary>Dữ liệu đã tải của một loại { rows, byId, keys } (null = chưa tải).</summary> */
+    _data: function(k){ return data[k] || null; },
     _kindOfName: kindOfName, _search: search, _fold: fold, _plain: plain
   };
 })(window.Studio = window.Studio || {});

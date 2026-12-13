@@ -18,10 +18,55 @@
   'use strict';
 
   //#region [Prefs]
-  /** <summary>Đọc/ghi localStorage an toàn, giá trị dạng JSON.</summary> */
+  /**
+   * <summary>
+   * Đọc/ghi localStorage an toàn, giá trị dạng JSON.
+   * Bản nháp (draft): khi hộp cài đặt đang mở, các khóa cài đặt (đăng ký bằng S.prefs.draftKeys) chỉ ghi vào bộ nhớ
+   * (xem trước ngay), chưa ghi localStorage. Save = commit() ghi thật, Reset = revert() bỏ nháp rồi báo các module áp lại.
+   * </summary>
+   */
+  var LS = 'studio.', draft = null, draftable = {}, revertSubs = [], commitSubs = [];
+  function raw(k){ try { return localStorage.getItem(LS + k); } catch(e){ return null; } }
+  /** <summary>Khóa k trong bản nháp khác giá trị đã lưu không (chưa lưu = mặc định).</summary> */
+  function differs(k){ var a = draft[k], b = raw(k); return (a == null ? draftable[k] : a) !== (b == null ? draftable[k] : b); }
   S.prefs = {
-    get: function(k, def){ try { var v = localStorage.getItem('studio.' + k); return v == null ? def : JSON.parse(v); } catch(e){ return def; } },
-    set: function(k, v){ try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch(e){} }
+    get: function(k, def){
+      var v = draft && (k in draft) ? draft[k] : raw(k);
+      try { return v == null ? def : JSON.parse(v); } catch(e){ return def; }
+    },
+    set: function(k, v){
+      var j = JSON.stringify(v);
+      if (draft && draftable[k]) { draft[k] = j; return; }
+      try { localStorage.setItem(LS + k, j); } catch(e){}
+    },
+    /** <summary>Khai báo các khóa thuộc về cài đặt (giữ trong bản nháp khi hộp cài đặt mở): { khóa: giá trị mặc định }.
+     * Mặc định dùng để biết "đổi rồi đổi lại" (vd. chưa từng lưu = mặc định) là không có gì thay đổi.</summary> */
+    draftKeys: function(defs){ Object.keys(defs).forEach(function(k){ draftable[k] = defs[k] === undefined ? 'null' : JSON.stringify(defs[k]); }); },
+    /** <summary>Bắt đầu bản nháp (mở hộp cài đặt).</summary> */
+    begin: function(){ draft = draft || {}; },
+    /** <summary>Đang có bản nháp không.</summary> */
+    drafting: function(){ return !!draft; },
+    /** <summary>Bản nháp có khác giá trị đã lưu không (đổi rồi đổi lại như cũ = không khác).</summary> */
+    dirty: function(){ return !!draft && Object.keys(draft).some(differs); },
+    /** <summary>Lưu bản nháp vào localStorage. keep = vẫn giữ chế độ nháp (hộp còn mở).</summary> */
+    commit: function(keep){
+      if (!draft) return;
+      var keys = Object.keys(draft).filter(differs);
+      Object.keys(draft).forEach(function(k){ try { localStorage.setItem(LS + k, draft[k]); } catch(e){} });
+      draft = keep ? {} : null;
+      if (keys.length) commitSubs.forEach(function(f){ try { f(keys); } catch(e){ console.error(e); } });
+    },
+    /** <summary>Bỏ bản nháp, báo các module áp lại giá trị đã lưu. keep = vẫn giữ chế độ nháp.</summary> */
+    revert: function(keep){
+      if (!draft) return;
+      var keys = Object.keys(draft).filter(differs);
+      draft = keep ? {} : null;
+      if (keys.length) revertSubs.forEach(function(f){ try { f(keys); } catch(e){ console.error(e); } });
+    },
+    /** <summary>Đăng ký hàm áp lại khi bản nháp bị bỏ: fn([khóa đã đổi]).</summary> */
+    onRevert: function(fn){ revertSubs.push(fn); },
+    /** <summary>Đăng ký hàm chạy sau khi bản nháp được lưu: fn([khóa đã đổi]).</summary> */
+    onCommit: function(fn){ commitSubs.push(fn); }
   };
   //#endregion
 

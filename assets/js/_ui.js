@@ -54,11 +54,12 @@
    *   onOk(dlg): trả giá trị hoặc false để giữ hộp thoại mở, onOpen(dlg) }</param>
    */
   S.ui.dialog = function(o){
-    if (closeDlg) closeDlg(null);
+    if (closeDlg) closeDlg(null, true);
     return new Promise(function(res){
       var prev = document.activeElement;
       dlg.classList.toggle('wide', !!o.wide);
-      dlg.innerHTML = '<h3>' + esc(o.title) + '</h3>' + (o.html || '') +
+      dlg.classList.toggle('bare', !!o.bare);
+      dlg.innerHTML = o.bare ? (o.html || '') : '<h3>' + esc(o.title) + '</h3>' + (o.html || '') +
         '<div class="dlg-acts">' +
           (o.extra ? '<button class="btn" data-x="' + esc(o.extra.x) + '">' + esc(o.extra.label) + '</button>' : '') +
           (o.ok ? '<button class="btn" data-x="cancel">' + esc(o.cancel || 'Cancel') + '</button><button class="btn btn-primary" data-x="ok">' + esc(o.ok) + '</button>'
@@ -66,8 +67,11 @@
         '</div>';
       wrap.hidden = false;
 
-      closeDlg = function(v){
-        closeDlg = null; wrap.hidden = true; dlg.innerHTML = '';
+      // force = đóng do hộp khác mở đè lên: không hỏi canClose
+      closeDlg = function(v, force){
+        if (!force && v === null && o.canClose && o.canClose() === false) return;
+        closeDlg = null; wrap.hidden = true; dlg.innerHTML = ''; dlg.classList.remove('bare');
+        if (o.onClose) o.onClose();
         if (prev && prev.focus) prev.focus();
         res(v);
       };
@@ -85,10 +89,13 @@
         if (e.key === 'Enter' && o.ok && e.target.tagName === 'INPUT') { e.preventDefault(); ok(); }
       };
       if (o.onOpen) o.onOpen(dlg);
-      var first = dlg.querySelector('input:not([type=radio]),select') || dlg.querySelector('[data-x=ok]') || dlg.querySelector('[data-x]');
+      var first = o.bare ? null : dlg.querySelector('input:not([type=radio]),select') || dlg.querySelector('[data-x=ok]') || dlg.querySelector('[data-x]');
       if (first) { first.focus(); if (first.select) first.select(); }
     });
   };
+
+  /** <summary>Đóng hộp thoại đang mở (như bấm Close; hộp có canClose vẫn được hỏi).</summary> */
+  S.ui.closeDialog = function(){ if (closeDlg) closeDlg(null); };
 
   /** <summary>Hộp thoại xác nhận. Trả Promise&lt;boolean&gt;.</summary> */
   S.ui.confirm = function(title, text, ok){

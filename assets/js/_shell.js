@@ -625,6 +625,27 @@
       { label: 'Export settings…', icon: 'fa-solid fa-file-export', run: function(){ S.settings.exportAll(); } },
       { label: 'Import settings…', icon: 'fa-solid fa-file-import', run: function(){ S.settings.importAll(); } }
     ]; },
+    api: function(){
+      function ref(t){ return function(){ S.mwRef.open(t); }; }
+      return [
+        { label: 'API reference…', icon: 'fa-solid fa-book-open', kbd: S.settings.get('apiKey'), run: function(){ S.mwRef.open(); } },
+        '-',
+        { label: 'Modules and functions', icon: 'fa-solid fa-cubes', run: ref('mod') },
+        { label: 'Events', icon: 'fa-solid fa-bolt', run: ref('ev') },
+        { label: 'Enums and constants', icon: 'fa-solid fa-list-ol', run: ref('enum') },
+        { label: 'Globals', icon: 'fa-solid fa-globe', run: ref('glob') },
+        { label: 'Trigger (internal)', icon: 'fa-solid fa-gears', run: ref('trig') },
+        { label: 'Lua library', icon: 'fa-solid fa-moon', run: ref('lua') },
+        '-',
+        { label: 'Blocks', icon: 'fa-solid fa-cube', run: ref('block') },
+        { label: 'Items', icon: 'fa-solid fa-gem', run: ref('item') },
+        { label: 'Creatures', icon: 'fa-solid fa-paw', run: ref('creature') },
+        { label: 'Color codes', icon: 'fa-solid fa-palette', run: ref('color') },
+        '-',
+        { label: 'Register event…', icon: 'fa-solid fa-bolt', kbd: S.settings.get('eventKey'), run: function(){ S.mwEvents.form(); } },
+        { label: 'Insert ID…', icon: 'fa-solid fa-hashtag', kbd: S.settings.get('idKey'), run: function(){ S.mwIds.form(); } }
+      ];
+    },
     help: function(){ return [
       { label: 'December 2026 Feature Update', icon: 'fa-regular fa-star', run: S.actions.news },
       { label: 'Keyboard shortcuts', icon: 'fa-regular fa-keyboard', run: shortcuts },
@@ -636,7 +657,7 @@
   function toggleMinimap(){ S.settings.set('minimap', !S.settings.get('minimap')); }
 
   function shortcuts(){
-    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (change in Editor settings)'], ['Insert a block, item or creature ID', S.settings.get('idKey') + ' (change in Editor settings)'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
+    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (change in Editor settings)'], ['Insert a block, item or creature ID', S.settings.get('idKey') + ' (change in Editor settings)'], ['API reference: look up and insert', S.settings.get('apiKey') + ' (change in Editor settings)'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
     S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + r[0] + '</b> <kbd>' + r[1] + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
@@ -673,6 +694,7 @@
     var k = e.key.toLowerCase(), ctrl = e.ctrlKey || e.metaKey, run = null;
     if (S.settings.isKey(e, 'eventKey')) run = function(){ S.mwEvents.form(); }; // phím tắt tự đặt, mặc định Ctrl+Alt+E
     else if (S.settings.isKey(e, 'idKey')) run = function(){ S.mwIds.form(); }; // mặc định Ctrl+Alt+I
+    else if (S.settings.isKey(e, 'apiKey')) run = function(){ S.mwRef.open(); }; // mặc định Ctrl+Alt+R
     else if (ctrl && !e.shiftKey && !e.altKey && k === 's') run = function(){ E.save(); };
     else if (ctrl && e.altKey && k === 's') run = E.saveAll;
     else if ((ctrl && !e.shiftKey && k === 'w') || (e.altKey && !ctrl && !e.shiftKey && k === 'w')) run = E.closeActive;
