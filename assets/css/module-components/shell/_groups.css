@@ -26,6 +26,9 @@
 .eg-acts .icon-btn{width:26px;height:26px}
 .eg-body{position:relative;flex:1;min-height:0}
 .eg-host{position:absolute;inset:0}
+.eg-host[hidden]{display:none}
+/* Tab công cụ (view:<id>, vd. Image to pixel art): phủ kín thân nhóm thay cho Monaco */
+.eg-view{position:absolute;inset:0;outline:none}
 .eg-empty{position:absolute;inset:0;display:none;place-content:center;justify-items:center;gap:6px;padding:16px;color:var(--ed-gutter);text-align:center;pointer-events:none}
 .eg-empty>i{font-size:40px;color:var(--ed-sel)}
 .eg-empty p{margin:0;font-size:13px}
