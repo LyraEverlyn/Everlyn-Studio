@@ -289,9 +289,10 @@
         if (is(',')) nx(); else break;
       }
       want(')');
-      pars.forEach(function(t){
+      pars.forEach(function(t, i){
         var ann = f.doc && f.doc.params[t.v];
-        f.params.push({ name: t.v, sym: declare(t, 'param', t.s, { ann: ann ? ann.type : null, desc: ann ? ann.desc : '' }), ann: ann });
+        // fn + pi: hàm chứa tham số và vị trí (để suy kiểu theo ngữ cảnh: hàm truyền vào registerEvent, Trigger:setTriggerFunc...)
+        f.params.push({ name: t.v, sym: declare(t, 'param', t.s, { ann: ann ? ann.type : null, desc: ann ? ann.desc : '', fn: f, pi: i }), ann: ann });
       });
       block();
       var end = closeEnd(startTok.v === 'function' ? startTok : { v: 'function', s: startTok.s, e: startTok.e });

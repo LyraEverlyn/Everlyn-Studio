@@ -35,17 +35,18 @@
    * <summary>Hàm từ chữ ký gọn của lớp nội bộ: "(objid, dir:table, speed, decay=0) | mô tả".
    * Tham số có "=giá trị" là tùy chọn; phần hỏng (vd "info={") bị bỏ qua.</summary>
    */
-  function looseFunc(owner, name, s){
+  function looseFunc(owner, name, s, named){
     var i = s.indexOf(' | '), sig = (i < 0 ? s : s.slice(0, i)).trim(), doc = i < 0 ? '' : s.slice(i + 3).trim();
     var fn = T.func({ name: owner + ':' + name, doc: doc, method: true, params: [], rets: [] });
     var inner = sig.replace(/^\(/, '').replace(/\)\s*$/, '');
-    inner.split(',').forEach(function(a){
+    T.splitTop(inner, ',').forEach(function(a){
       a = a.trim();
       if (!a) return;
       if (a === '...') { fn.vararg = true; fn.varType = 'any'; return; }
-      var m = /^([A-Za-z_]\w*)\s*(?::\s*([\w|]+))?\s*(?:=\s*(.*))?$/.exec(a);
+      // kiểu có thể là hàm gọi lại: func:function(reqdisable:boolean, data:TriggerData)
+      var m = /^([A-Za-z_]\w*)\s*(?::\s*(function\s*\(.*\)|[\w|]+))?\s*(?:=\s*(.*))?$/.exec(a);
       if (!m) return;
-      fn.params.push({ name: m[1], type: T.parseType(m[2]), label: m[2] || '', opt: m[3] != null, desc: m[3] != null ? '(default: ' + m[3] + ')' : '' });
+      fn.params.push({ name: m[1], type: T.parseType(m[2], named), label: m[2] || '', opt: m[3] != null, desc: m[3] != null ? '(default: ' + m[3] + ')' : '' });
     });
     fn.retLabel = '';
     fn.rets = []; // chưa biết trả gì
@@ -94,6 +95,7 @@
     actor: ['Player or creature', 'Người chơi hoặc sinh vật'],
     creature: ['Creature only (objid of one creature)', 'Chỉ sinh vật (objid của một con)'],
     drop: ['Dropped item only (objid of the item on the ground)', 'Chỉ vật phẩm rơi (objid của vật trên mặt đất)'],
+    missile: ['Projectile only (objid of the projectile)', 'Chỉ vật bay/đạn (objid của vật bay)'],
     any: ['Any object: player, creature, dropped item or projectile', 'Mọi đối tượng: người chơi, sinh vật, vật rơi hoặc đạn']
   };
   /** <summary>Tham số chứa ID một đối tượng cụ thể (không phải ID loại như actorid/itemid).</summary> */
@@ -121,7 +123,7 @@
    * <param name="skip">Tên toàn cục đã có nơi khác (vd ScriptSupportEvent từ mảnh sự kiện).</param>
    * <returns>[{ name, type, doc, kind, source }]</returns>
    */
-  function build(frags, skip){
+  function build(frags, skip, types){
     var all = {};
     Object.keys(frags).forEach(function(id){
       var fr = frags[id];
@@ -195,6 +197,17 @@
 
     // Lớp nội bộ: Trigger (Trigger:wait, Trigger.Actor:getPosition...) và threadpool
     var inn = all.internal || {}, tr = inn.trigger;
+    // Kiểu đặt tên dùng trong chữ ký (data:TriggerData, curparams: CurEventParam): từ types của mảnh internal + kiểu do nơi gọi đưa vào
+    var named = Object.assign(Object.create(null), types || {});
+    function resolve(x){ return named[x] || { k: 'any', label: x }; }
+    Object.keys((tr && tr.types) || {}).forEach(function(n){
+      var d = tr.types[n], t = named[n] = T.table(n);
+      t.doc = d.desc || '';
+      Object.keys(d.fields || {}).forEach(function(k){
+        var s = String(d.fields[k]), i = s.indexOf(' | '), ty = i < 0 ? s : s.slice(0, i), doc = i < 0 ? '' : s.slice(i + 3);
+        t.fields[k] = { name: k, type: T.parseType(ty, resolve), doc: doc, kind: 'value' };
+      });
+    });
     if (tr && tr.modules) {
       var root = T.table('Trigger'); root.doc = tr.desc || ''; root.lib = true; root.mw = 'module';
       Object.keys(tr.modules).forEach(function(m){
@@ -205,7 +218,7 @@
           root.fields[sub] = { name: sub, type: tt, doc: m, kind: 'value' };
         }
         Object.keys(tr.modules[m]).forEach(function(fn){
-          var r = looseFunc(m, fn, String(tr.modules[m][fn]));
+          var r = looseFunc(m, fn, String(tr.modules[m][fn]), resolve);
           tt.fields[fn] = field(fn, r.type, r.doc);
         });
       });

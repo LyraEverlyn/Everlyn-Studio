@@ -7,8 +7,10 @@
  *   Dữ liệu giải mã chỉ giữ trong bộ nhớ (không lưu localStorage/IndexedDB). Ngôn ngữ theo Editor settings › Code suggestions.
  * - Nạp một lần mọi mảnh của ngôn ngữ (sự kiện + module + enum + core); module/enum/JSON... dựng kiểu bằng _mw-api.js.
  * - Provider "mw-events" (S.intellisense.addProvider): toàn cục ScriptSupportEvent, CurEventParam, mọi module và enum; gợi ý tên sự kiện trong
- *   chuỗi của registerEvent(...); gợi ý trường của tham số hàm xử lý (e.eventobjid...).
- * - Hover tên sự kiện và trường của tham số hàm xử lý.
+ *   chuỗi của registerEvent(...).
+ * - Kiểu: tham số hàm xử lý registerEvent("X", function(e) ...) có kiểu theo sự kiện X (e.eventobjid..., e.CurEventParam);
+ *   CurEventParam có kiểu từng trường (objid của ai, EventTargetPos {x, y, z}...), gợi ý xếp trường sự kiện hiện tại điền lên đầu.
+ * - Hover tên sự kiện (trường thì IntelliSense hover theo kiểu).
  * - Phím tắt (mặc định Ctrl+Alt+E, đổi trong Editor settings) hoặc nút tia sét trên thanh dưới editor: hộp "Register event" chọn sự kiện, chèn khung ScriptSupportEvent:registerEvent(...) đúng tham số.
  * © Lyra Everlyn. Code theo giấy phép MIT; dữ liệu API bảo lưu mọi quyền.
  * </summary>
@@ -105,8 +107,12 @@
         o.e[n] = { g: g, d: ev.desc || '', p: ps.map(function(p){ return p.name; }), u: all.length > ps.length };
       });
     });
+    // CurEventParam: mỗi trường là chuỗi mô tả (gói cũ) hoặc { type, who, from, fields, desc } (gói mới)
     var cur = (fr.eventParams && fr.eventParams.curEventParam) || {};
-    Object.keys(cur).forEach(function(k){ if (k === 'CurEventParam') o.c.doc = cur[k]; else o.c.f[k] = cur[k]; });
+    Object.keys(cur).forEach(function(k){
+      var v = cur[k], e = typeof v === 'string' ? { d: v, t: /^table\b/.test(v) ? 'table' : '' } : { o: 1, d: v.desc || '', t: v.type || '', who: v.who || null, from: v.from ? String(v.from).split(/\s+/) : null, fields: v.fields || null };
+      if (k === 'CurEventParam') o.c.doc = e.d; else o.c.f[k] = e;
+    });
     var sse = (fr.modules && fr.modules.ScriptSupportEvent) || { functions: {} };
     o.s.doc = sse.desc || '';
     Object.keys(sse.functions).forEach(function(k){
@@ -145,7 +151,9 @@
         var d = shape(o[evId] || {});
         d.raw = merge(o); // bản gộp mọi mảnh (chỉ trong bộ nhớ) cho hộp tra cứu API (_mw-ref.js)
         delete o[evId];
-        d.api = S.mwApi ? S.mwApi.build(o, { ScriptSupportEvent: 1, CurEventParam: 1 }) : [];
+        d.lang = lang;
+        d.curT = curType(d);
+        d.api = S.mwApi ? S.mwApi.build(o, { ScriptSupportEvent: 1, CurEventParam: 1 }, { CurEventParam: d.curT }) : [];
         byLang[lang] = d; delete loading[lang];
         return use(lang);
       }, function(e){
@@ -223,6 +231,88 @@
     return o;
   }
 
+  /**
+   * <summary>Kiểu CurEventParam của một bản dữ liệu (một ngôn ngữ): trường có kiểu (objid người chơi/sinh vật..., EventTargetPos {x, y, z},
+   * EventTargetBuff {id, lvl}), tài liệu ghi rõ objid của ai và sự kiện có tham số nào thì trường có giá trị.
+   * mwCur: _diagnostics.js chỉ báo tên không phải trường CurEventParam và cũng không phải tham số của sự kiện nào
+   * (engine chép trước mọi khóa của param.def vào bảng).</summary>
+   */
+  function curType(d){
+    var lang = d.lang, L2 = function(en, v){ return lang === 'vi' ? v : en; };
+    var cur = T.table('CurEventParam');
+    cur.doc = d.c.doc; cur.mwCur = true; cur.evAll = d.p; cur.deco = decorate;
+    // Gói cũ (trường chỉ là chuỗi mô tả) thiếu vài trường: không báo "không có trường"
+    cur.strict = Object.keys(d.c.f).some(function(k){ return d.c.f[k].o; });
+    Object.keys(d.c.f).forEach(function(k){
+      var e = d.c.f[k], t = T.parseType(e.t);
+      if (t.k === 'table') {
+        t.name = k;
+        if (e.fields) t.sealed = true;
+        Object.keys(e.fields || {}).forEach(function(n){ t.fields[n] = { name: n, type: T.parseType(e.fields[n]), doc: '', kind: 'value' }; });
+      }
+      var parts = [];
+      if (e.who && S.mwApi) parts.push('**' + S.mwApi.whoText(e.who, lang) + '**');
+      parts.push(e.d);
+      if (e.from && e.from.length) parts.push('*' + L2('Set when the event has: ', 'Có giá trị khi sự kiện có: ') + e.from.join(', ') + '*');
+      else if (e.o) parts.push('*' + L2('Only set in special cases.', 'Chỉ có giá trị trong trường hợp đặc biệt.') + '*');
+      cur.fields[k] = field(k, t, parts.filter(Boolean).join('\n\n'));
+      cur.fields[k].mwFrom = e.from;
+    });
+    return cur;
+  }
+
+  /** <summary>Trường của CurEventParam do sự kiện ev điền (theo from), null = không biết.</summary> */
+  function filledBy(ev, k){
+    var e = data && data.c.f[k], E = data && data.e[ev];
+    if (!e || !E || !e.from) return null;
+    return e.from.some(function(n){ return n === ev || E.p.indexOf(n) >= 0; });
+  }
+
+  /**
+   * <summary>Gợi ý sau "CurEventParam." trong hàm xử lý của một sự kiện đã biết: trường sự kiện này điền lên đầu,
+   * trường sự kiện không điền xếp cuối và ghi rõ.</summary>
+   */
+  function decorate(items, ctx){
+    var ev = data && ctx && ctx.an ? eventAt(ctx.an, ctx.off) : null;
+    if (!ev) return items;
+    items.forEach(function(it){
+      var f = filledBy(ev, it.label);
+      if (f === true) { it.sortText = '0' + it.label; it.detail = it.detail + ' · ' + L('set by ', 'có trong ') + ev; }
+      else if (f === false) { it.sortText = '6' + it.label; it.detail = it.detail + ' · ' + L('not set by ', 'không có trong ') + ev; }
+      else it.sortText = '3' + it.label;
+    });
+    return items;
+  }
+
+  /** <summary>Tên sự kiện của hàm xử lý gần nhất chứa vị trí off (hàm viết liền hoặc hàm local/toàn cục đăng ký đúng một lần).</summary> */
+  function eventAt(an, off){
+    var best = null, bestAt = -1;
+    an.calls.forEach(function(c){
+      if (c.method !== 'registerEvent' || !c.args || !c.args[0] || c.args[0].op !== 'str' || !c.args[1]) return;
+      var a = c.args[1], fn = a.op === 'func' ? a : (a.op === 'name' && a.sym && a.sym.init && a.sym.init.op === 'func' ? a.sym.init : null);
+      if (!fn && a.op === 'name' && !a.sym) an.funcs.forEach(function(f){ if (f.name === a.name) fn = f; });
+      if (fn && fn.at <= off && off <= (fn.end || 0) && fn.at > bestAt) { best = c.args[0].v; bestAt = fn.at; }
+    });
+    return best && data.e[best] ? best : null;
+  }
+
+  /**
+   * <summary>Kiểu tham số của hàm xử lý sự kiện ev: các trường của sự kiện (eventobjid...) + CurEventParam (engine cũng gắn vào param).
+   * Sự kiện không rõ: mọi trường đã biết của mọi sự kiện.</summary>
+   */
+  function handlerType(ev){
+    var cache = data.hT || (data.hT = Object.create(null)), key = ev && data.e[ev] ? ev : '';
+    if (cache[key]) return cache[key];
+    var t = T.table(key || 'param'), names = key ? data.e[key].p : Object.keys(data.p);
+    names.forEach(function(n){
+      var p = data.p[n] || {};
+      t.fields[n] = field(n, T.parseType(p.t), (p.d ? txt(p.d) : '') + (p.e ? ' (`' + p.e + '`)' : '') + (key ? '\n\n*' + key + '*' : ''));
+    });
+    t.fields.CurEventParam = field('CurEventParam', data.curT, data.c.doc);
+    t.evHandler = key || null;
+    return (cache[key] = t);
+  }
+
   function globals(){
     if (!data) return [];
     var sse = T.table('ScriptSupportEvent');
@@ -230,14 +320,13 @@
     Object.keys(data.s.f).forEach(function(k){
       var f = data.s.f[k];
       var fn = T.func({ name: 'ScriptSupportEvent:' + k, doc: f.d, method: true, params: f.p.map(param), rets: [] });
+      // registerEvent("X", function(param) ...): param có kiểu theo sự kiện X
+      if (k === 'registerEvent') fn.params.forEach(function(p){
+        if (p.name === 'func') p.cb = function(call, pi){ var a = call.args && call.args[0]; return pi === 0 ? handlerType(a && a.op === 'str' ? a.v : null) : null; };
+      });
       sse.fields[k] = field(k, fn, f.d);
     });
-    var cur = T.table('CurEventParam');
-    cur.doc = data.c.doc;
-    Object.keys(data.c.f).forEach(function(k){
-      var d = data.c.f[k], t = /^table\b/.test(d) ? T.table() : T.ANY;
-      cur.fields[k] = field(k, t, d);
-    });
+    var cur = data.curT;
     return [
       { name: 'ScriptSupportEvent', type: sse, doc: sse.doc, kind: 'lib', source: 'Mini World' },
       { name: 'CurEventParam', type: cur, doc: cur.doc, kind: 'lib', source: 'Mini World' }
@@ -270,14 +359,6 @@
     return r ? r[2] : null;
   }
 
-  /** <summary>Biến trước dấu "." tại vị trí là tham số hàm xử lý sự kiện nào (null nếu không).</summary> */
-  function handlerEvent(path, an, objName, off){
-    var syms = S.luaParse.visible(an, off), s = null;
-    for (var i = 0; i < syms.length; i++) if (syms[i].name === objName) s = syms[i];
-    if (!s || s.kind !== 'param') return null;
-    var ev = eventOfParam(S.scopes.textOf(path), s.at);
-    return ev && data.e[ev] ? ev : null;
-  }
   //#endregion
 
   //#region [Provider]
@@ -300,22 +381,7 @@
         };
       });
     }
-    if (ctx.where !== 'comment') {
-      // Sau "tên." (provider được gọi trước khi IntelliSense xác định ngữ cảnh member, nên tự đọc dòng)
-      var before = ctx.model.getLineContent(pos.lineNumber).slice(0, pos.column - 1);
-      var m = /(?:^|[^\w.:])([A-Za-z_]\w*)\s*\.\s*\w*$/.exec(before);
-      if (!m) return [];
-      var ev = handlerEvent(ctx.path, ctx.an, m[1], ctx.offset);
-      if (!ev) return [];
-      return data.e[ev].p.map(function(n, i){
-        var p = data.p[n] || {};
-        return {
-          label: n, kind: K.Field, insertText: n, range: ctx.range,
-          detail: (p.t || 'any') + ' · ' + ev, documentation: { value: '```lua\n(field) ' + m[1] + '.' + n + ': ' + (p.t || 'any') + '\n```\n\n' + (p.d ? txt(p.d) : '') + (p.e ? '\n\n`' + p.e + '`' : '') },
-          sortText: '0' + String(i).padStart(2, '0')
-        };
-      });
-    }
+    // Trường của tham số hàm xử lý (e.eventobjid) và CurEventParam: IntelliSense tự gợi ý theo kiểu (handlerType, curType)
     return [];
   }
 
@@ -332,20 +398,8 @@
       if (pos.column >= s && pos.column <= e && data.e[m[2]] && new RegExp('(?:' + NAME_FNS + ')\\s*\\(\\s*$').test(line.slice(0, m.index)))
         return { range: new monaco.Range(pos.lineNumber, s, pos.lineNumber, e), contents: [{ value: eventDoc(m[2]) }] };
     }
-    var w = model.getWordAtPosition(pos);
-    if (!w) return null;
-    var pre = /([A-Za-z_]\w*)\s*\.\s*$/.exec(line.slice(0, w.startColumn - 1));
-    if (!pre) return null;
-    var path = S.scopes.pathOfModel(model);
-    if (!path) return null;
-    var an = S.intellisense.analysis(path), off = model.getOffsetAt({ lineNumber: pos.lineNumber, column: w.startColumn });
-    var ev = handlerEvent(path, an, pre[1], off);
-    if (!ev || data.e[ev].p.indexOf(w.word) < 0) return null;
-    var p = data.p[w.word] || {};
-    return {
-      range: new monaco.Range(pos.lineNumber, w.startColumn, pos.lineNumber, w.endColumn),
-      contents: [{ value: '```lua\n(field) ' + pre[1] + '.' + w.word + ': ' + (p.t || 'any') + '\n```' }, { value: (p.d ? txt(p.d) : '') + (p.e ? ' (`' + p.e + '`)' : '') + '\n\n*' + ev + '*' }]
-    };
+    // Trường của tham số hàm xử lý: hover chung của IntelliSense (tham số đã có kiểu theo sự kiện)
+    return null;
   }
   //#endregion
 
@@ -547,7 +601,7 @@
       // Hàm đặt tên đăng ký cho nhiều sự kiện: tham số có thể là của sự kiện khác, không kiểm tra
       var m = /function\s+([A-Za-z_][\w.:]*)\s*\(\s*$/.exec(text.slice(Math.max(0, s.at - 300), s.at));
       if (m && (text.match(new RegExp('registerEvent\\s*\\(\\s*["\'][\\w.]+["\']\\s*,\\s*' + m[1].replace(/[.:]/g, '\\$&') + '\\s*\\)', 'g')) || []).length > 1) return null;
-      return { event: ev, params: e.p, all: data.p };
+      return { event: ev, params: e.p.concat('CurEventParam'), all: data.p };
     },
     _build: build, _eventOfParam: eventOfParam
   };
