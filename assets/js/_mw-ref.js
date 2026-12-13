@@ -4,7 +4,9 @@
  * tra cứu mọi thứ của Mini World rồi chèn vào editor.
  * - Thanh dọc bên trái: All API, Modules, Events, Enums, Globals, Trigger (nội bộ), Lua library, rồi Blocks / Items / Creatures và Color codes.
  * - Tìm không cần dấu theo tên hoặc mô tả, lọc theo nhóm (module, nhóm sự kiện, nhóm hằng...), chia trang, cột thẳng hàng.
- * - Bên phải: tài liệu (theo ngôn ngữ tài liệu, đổi nhanh EN / VI ngay trong hộp), tham số, giá trị trả về, xem trước code.
+ * - Bên phải: tài liệu, tham số, giá trị trả về, xem trước code; hàm của module ghi rõ nhận gì (Player: chỉ người chơi, Actor: người chơi và sinh vật).
+ * - Ngôn ngữ tài liệu là MỘT cài đặt chung cho cả app (Editor settings › Code suggestions); chân hộp có lối tắt tới đó. ID chưa có bản dịch riêng nên hai ngôn ngữ dùng chung.
+ * - Đầu hộp giống hộp cài đặt: ô tìm hình viên thuốc ở giữa, nút X bên phải.
  * - Mở trên một tên đã biết: nút chính thành Replace (thay tên đó bằng mục cùng loại); mục loại khác thì vẫn Insert.
  * - Insert: chèn đoạn code có ô điền (Actor:getPosition(objid)), sự kiện thì chèn khung ScriptSupportEvent:registerEvent(...).
  *   Không có editor đang mở thì vẫn tra cứu được, nút chính thành Copy.
@@ -112,6 +114,16 @@
     };
   }
 
+  /**
+   * <summary>Phần "nhận gì" của mô tả module (trước dấu ":"), vd "Players only (playerid = uin)" — Player chỉ nhận người chơi,
+   * Actor nhận mọi đối tượng (người chơi và sinh vật), Creature chỉ nhận sinh vật. Quá dài thì cắt.</summary>
+   */
+  function scopeOf(desc){
+    var s = firstLine(desc), i = s.indexOf(':');
+    if (i > 0 && i < 90) s = s.slice(0, i);
+    return s.length > 60 ? s.slice(0, 58).trim() + '…' : s;
+  }
+
   /** <summary>Dựng mọi dòng API từ dữ liệu đang nạp (một ngôn ngữ).</summary> */
   function buildRows(d){
     var raw = d.raw || {}, rows = [], groups = { mod: [], ev: [], enum: [], glob: [], trig: [], lua: [] };
@@ -121,7 +133,8 @@
     Object.keys(mods).sort().forEach(function(m){
       var mod = mods[m], fns = mod.functions || {};
       groups.mod.push({ v: m, label: m, cat: mod.group || '', desc: mod.desc || '' });
-      Object.keys(fns).forEach(function(fn){ rows.push(fnRow('mod', m, ':', fn, fns[fn])); });
+      var sc = mod.desc ? scopeOf(mod.desc) : '';
+      Object.keys(fns).forEach(function(fn){ var r = fnRow('mod', m, ':', fn, fns[fn]); r.scope = sc; rows.push(r); });
     });
     // GameRule.Thuộc_tính (đọc/ghi trực tiếp, tên nằm trong mô tả của GAMEMAKER_RULE)
     var rule = raw.enums && raw.enums.GAMEMAKER_RULE;
@@ -302,10 +315,11 @@
   }
 
   function detailHtml(r, o){
-    if (!r) return '<p class="evf-empty">' + esc('Nothing selected.') + '</p>';
+    if (!r) return '<p class="evf-empty">' + esc(L('Nothing selected.', 'Chưa chọn mục nào.')) + '</p>';
     var t = tabOf(r.k), h = [];
     h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(t.one || t.name) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">internal</span>' : '') + '</div>');
     h.push('<h4>' + (r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '') + esc(r.label ? r.label : r.name) + (r.params ? '<small>' + esc(sigShort(r.params)) + '</small>' : '') + '</h4>');
+    if (r.scope) h.push('<p class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</p>');
     if (r.label) h.push('<p class="apr-id">ID <b>' + esc(r.name) + '</b></p>');
     if (r.doc) h.push('<p class="evf-desc">' + mdLite(r.doc) + '</p>');
     if (r.value != null) h.push('<p class="apr-val">' + esc(L('Value', 'Giá trị')) + ' <code>' + esc(r.value) + '</code></p>');
@@ -324,8 +338,8 @@
       h.push('</div>');
     }
     if (r.note) h.push('<p class="field-hint">' + esc(r.note) + '</p>');
-    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> Store the results in local variables</label>');
-    h.push('<div class="apr-prev-h"><span class="field-lab">Inserts</span><button class="btn apr-copy" data-copy title="Copy to the clipboard"><i class="fa-regular fa-copy"></i> Copy</button></div>');
+    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(L('Store the results in local variables', 'Gán kết quả vào biến local')) + '</label>');
+    h.push('<div class="apr-prev-h"><span class="field-lab">' + esc(L('Inserts', 'Sẽ chèn')) + '</span><button class="btn apr-copy" data-copy title="Copy to the clipboard"><i class="fa-regular fa-copy"></i> Copy</button></div>');
     h.push('<pre class="evf-preview apr-prev">' + esc(plainOf(r, o)) + '</pre>');
     return h.join('');
   }
@@ -349,6 +363,15 @@
     }
     if (r.k === 'ev') { S.mwEvents.insert(editor, r.ev, { arg: 'e', locals: r.params.map(function(p){ return p.n; }), named: false }); return; }
     editor.focus();
+    // Con trỏ nằm giữa một tên (Act|or): chèn sau tên đó, không tách đôi
+    var sel = editor.getSelection(), model = editor.getModel();
+    if (sel.isEmpty()) {
+      var line = model.getLineContent(sel.positionLineNumber), c = sel.positionColumn;
+      if (/\w/.test(line.charAt(c - 2)) && /\w/.test(line.charAt(c - 1))) {
+        while (c <= line.length && /\w/.test(line.charAt(c - 1))) c++;
+        editor.setPosition({ lineNumber: sel.positionLineNumber, column: c });
+      }
+    }
     editor.getContribution('snippetController2').insert(r.snip(o));
   }
 
@@ -400,7 +423,13 @@
     if (hit) { last.q[hit.tab] = ''; if (hit.row) { last.grp[hit.tab] = ''; last.sel[hit.tab] = hit.row.name; } else last.grp[hit.tab] = hit.grp; }
     var opts = { locals: !!S.prefs.get('apiLocals', false) };
 
+    var ok0 = !editor ? 'Copy' : tok ? 'Replace' : 'Insert';
     var html =
+      '<div class="apr-root">' +
+      // Đầu hộp giống hộp cài đặt: tiêu đề trái, ô tìm (viên thuốc) ở giữa, X phải
+      '<div class="sd-head"><h3>API reference</h3>' +
+        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="aprQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name or description" aria-label="Search the API"></div>' +
+        '<button class="sd-x" data-x="cancel" title="Close (Esc)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
       '<div class="side-dlg idp apr">' +
         '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(t){
           if (t === '-') return '<hr class="apr-sep">';
@@ -408,10 +437,8 @@
         }).join('') + '</div>' +
         '<div class="apr-pane">' +
           '<div class="apr-top">' +
-            '<div class="field search"><input id="aprQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name or description"><i class="fa-solid fa-magnifying-glass"></i></div>' +
             '<div class="field apr-grp"><select id="aprG" aria-label="Filter by group"></select></div>' +
-            '<span class="fs-steps apr-lang" title="Docs language (also in Editor settings › Code suggestions)">' +
-              '<button class="fs-step" data-lang="en">EN</button><button class="fs-step" data-lang="vi">VI</button></span>' +
+            '<span class="apr-count" id="aprCount"></span>' +
           '</div>' +
           '<div class="apr-main">' +
             '<div class="apr-col">' +
@@ -425,13 +452,18 @@
             '<div class="evf-detail apr-detail" id="aprDetail"></div>' +
           '</div>' +
         '</div>' +
+      '</div>' +
+      // Chân hộp: ngôn ngữ tài liệu (một cài đặt chung cho cả app) bên trái, nút bên phải
+      '<div class="dlg-acts apr-acts"><button class="apr-langlink" data-apr-lang title="Docs language for the whole app: suggestions, hovers, events and this box">' +
+        '<i class="fa-solid fa-language"></i> Docs: <b>' + (vi() ? 'Tiếng Việt' : 'English') + '</b> <u>Change</u></button>' +
+        '<button class="btn" data-x="cancel">Cancel</button><button class="btn btn-primary" data-x="ok">' + ok0 + '</button></div>' +
       '</div>';
 
     var cur = null, shown = [], page = 0, all = [];
     return S.ui.dialog({
-      title: 'API reference', html: html, ok: !editor ? 'Copy' : tok ? 'Replace' : 'Insert', wide: true,
+      title: 'API reference', html: html, ok: ok0, wide: true, bare: true,
       onOpen: function(d){
-        d.classList.add('idp-dlg', 'apr-dlg');
+        d.classList.add('apr-dlg');
         var q = d.querySelector('#aprQ'), g = d.querySelector('#aprG'), list = d.querySelector('#aprList'), det = d.querySelector('#aprDetail');
         var pager = d.querySelector('#aprPager'), more = d.querySelector('#aprMore');
 
@@ -443,14 +475,12 @@
             if (s) s.textContent = rs ? rs.length.toLocaleString('en-US') : '';
           });
         }
-        function langBtns(){ d.querySelectorAll('[data-lang]').forEach(function(b){ b.classList.toggle('on', b.dataset.lang === S.settings.get('docsLang')); }); }
 
         function tab(id){
           k = id; last.tab = id;
           d.querySelectorAll('[data-apt]').forEach(function(b){ var on = b.dataset.apt === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
           q.value = last.q[id] || '';
           var t = tabOf(id);
-          d.querySelector('.apr-lang').hidden = !!t.ids;
           fill();
         }
         /** <summary>Nạp dữ liệu (nếu cần) rồi vẽ.</summary> */
@@ -472,7 +502,7 @@
             var cats = {}, order = [];
             gs.forEach(function(x){ var c = x.cat || ''; if (!cats[c]) { cats[c] = []; order.push(c); } cats[c].push(x); });
             g.innerHTML = '<option value="">' + esc(t.grp || 'All') + '</option>' + order.map(function(c){
-              var opts = cats[c].map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(x.label + (x.desc ? ' · ' + firstLine(x.desc) : '')) + '</option>'; }).join('');
+              var opts = cats[c].map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(x.label + (x.desc ? ' · ' + scopeOf(x.desc) : '')) + '</option>'; }).join('');
               return c ? '<optgroup label="' + esc(c) + '">' + opts + '</optgroup>' : opts;
             }).join('');
           }
@@ -504,7 +534,8 @@
             return '<div class="evf-item apr-row' + on + (r.unknown || r.internal ? ' unknown' : '') + '" role="option" data-n="' + esc(r.name) + '">' +
               (k === 'all' ? '<i class="apr-dot apr-' + r.k + '" title="' + esc(tabOf(r.k).name) + '"></i>' : r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '<i></i>') +
               '<b>' + esc(r.name) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
-          }).join('') : '<p class="evf-empty">Nothing matches.</p>';
+          }).join('') : '<p class="evf-empty">' + esc(L('Nothing matches.', 'Không có mục nào khớp.')) + '</p>';
+          d.querySelector('#aprCount').textContent = res.length.toLocaleString('en-US') + (res.length === 1 ? ' result' : ' results');
           pager.hidden = res.length <= PAGE;
           more.textContent = res.length ? (page * PAGE + 1).toLocaleString('en-US') + '–' + (page * PAGE + shown.length).toLocaleString('en-US') + ' of ' + res.length.toLocaleString('en-US') : '';
           pager.querySelector('[data-pg="-1"]').disabled = page === 0;
@@ -551,18 +582,15 @@
           var r = rowByName(cur);
           if (r) copy(plainOf(r, opts));
         });
-        d.querySelector('.apr-lang').addEventListener('click', function(e){
-          var b = e.target.closest('[data-lang]');
-          if (!b || b.dataset.lang === S.settings.get('docsLang')) return;
-          S.settings.set('docsLang', b.dataset.lang);
-          langBtns();
-          if (tabOf(k).api) list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>';
-          S.mwEvents.load().then(function(){ counts(); fill(); }, function(){ fill(); });
-        });
-        langBtns();
+        // Đổi ngôn ngữ tài liệu ở một chỗ duy nhất (Editor settings › Code suggestions), áp cho cả app
+        d.querySelector('[data-apr-lang]').addEventListener('click', function(){ S.ui.closeDialog(); setTimeout(function(){ S.settings.open('suggest'); }, 0); });
+        q.addEventListener('keydown', function(e){ if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; last.q[k] = ''; cur = null; render(); } });
         tab(k);
         counts();
-        if (S.mwEvents && !S.mwEvents.data()) S.mwEvents.load().then(counts, function(){});
+        setTimeout(function(){ q.focus({ preventScroll: true }); q.select(); }, 0);
+        // Dữ liệu chưa nạp, hoặc đang là ngôn ngữ khác với cài đặt: nạp đúng ngôn ngữ rồi vẽ lại
+        if (S.mwEvents && (!S.mwEvents.data() || S.mwEvents.lang() !== S.settings.get('docsLang')))
+          S.mwEvents.load().then(function(){ counts(); if (tabOf(k).api) fill(); }, function(){});
         if (S.mwIds) Promise.all(S.mwIds.CATS.map(function(c){ return S.mwIds.load(c.id).catch(function(){}); })).then(counts);
       },
       onOk: function(){
