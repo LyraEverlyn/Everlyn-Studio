@@ -11,7 +11,7 @@
  * Chữ phía sau mã được vẽ như trong game: đổi màu, #L gạch chân, #b nhấp nháy nhẹ, #n bỏ cả ba.
  * Trạng thái chạy tiếp qua chuỗi tĩnh được nối bằng "..", kể cả qua biến/biểu thức ở giữa
  * và qua biến cục bộ đã gán bằng chuỗi có mã (local a = "#R.." ; local b = a .. "chữ đỏ").
- * Bản thân mã không tô nền (chỉ có ô màu nhỏ), màu quá sáng/tối so với nền có viền mờ để vẫn đọc được.
+ * Bản thân mã không tô nền: có ô màu nhỏ và gạch chấm bên dưới như #L #n #b, màu quá sáng/tối so với nền có viền mờ để vẫn đọc được.
  * Bật/tắt: Editor settings › Features (colorCodes: ô màu + hover, colorText: tô chữ theo mã,
  * colorPicker: tự mở bảng khi gõ #c).
  * Màu của mã là dữ liệu trong code người dùng, không phải màu giao diện, nên tạo class CSS động cho từng màu.
@@ -256,7 +256,7 @@
         if (c.kind === 'empty') return;
         var p = m.getPositionAt(c.s), q = m.getPositionAt(c.e);
         var o = c.kind === 'color'
-          ? { before: { content: ' ', inlineClassName: cls(c.hex), inlineClassNameAffectsLetterSpacing: true, cursorStops: 0 } }
+          ? { inlineClassName: 'mwc-attr', before: { content: ' ', inlineClassName: cls(c.hex), inlineClassNameAffectsLetterSpacing: true, cursorStops: 0 } }
           : { inlineClassName: 'mwc-attr' };
         list.push({ range: new monaco.Range(p.lineNumber, p.column, q.lineNumber, q.column), options: o });
       });
