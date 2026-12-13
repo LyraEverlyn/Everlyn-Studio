@@ -43,13 +43,15 @@
     highlightRefs: true, selectionHighlight: true, eventButton: true, idButton: true, idHover: true, idSuggest: true, cleanButton: true, autoRescan: true,
     // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (_color-codes.js)
     colorCodes: true, colorPicker: true,
+    // mwEventColor: tô tên sự kiện trong registerEvent bằng màu riêng; tắt = màu chuỗi như mọi chuỗi khác
+    mwEventColor: false,
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
     restoreSession: true, reopenLast: true };
   var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
-    eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
+    eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', mwEventColor: 'edMwEventColor', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
   var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
@@ -92,7 +94,8 @@
     ] },
     { g: 'Colors', icon: 'fa-solid fa-palette', items: [
       { k: 'nameColors', name: 'Colors by meaning', note: 'Different colors for local variables, parameters, functions, globals and fields (Themes › Syntax colors)' },
-      { k: 'mwColors', name: 'Mini World API colors', note: 'Own colors for modules, API functions, constants and event names' },
+      { k: 'mwColors', name: 'Mini World API colors', note: 'Own colors for modules, API functions and constants' },
+      { k: 'mwEventColor', name: 'Event name color', note: 'Event names in registerEvent("Game.Start", ...) get their own color. Off keeps the normal string color' },
       { k: 'bracketPairs', name: 'Colored bracket pairs', note: 'Each pair of ( ) [ ] { } gets its own color' },
       { k: 'showUnused', name: 'Fade unused code', note: 'Unused variables, parameters and functions look faded' },
       { k: 'ligatures', name: 'Font ligatures', note: 'Join symbols like => and != when the font supports it' },

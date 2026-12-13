@@ -4,7 +4,8 @@
  * - mwModule: tên module / bảng API (Player, Chat, Actor, ScriptSupportEvent, JSON...).
  * - mwMethod: hàm của module (Player:getNickname, Chat:sendSystemMsg...) và hàm toàn cục của API (printtag, warn...).
  * - mwConst:  nhóm hằng số, giá trị trong nhóm (PLAYERATTR.MAX_HP) và hằng toàn cục.
- * - mwEvent:  chuỗi tên sự kiện trong registerEvent("Game.AnyPlayer.EnterGame", ...).
+ * - mwEvent:  chuỗi tên sự kiện trong registerEvent("Game.AnyPlayer.EnterGame", ...) / registerEvent([=[...]=], ...).
+ *             Mặc định tắt (giữ màu chuỗi), bật bằng cài đặt 'mwEventColor'.
  * Chỉ tô tên toàn cục thật sự của API: biến local trùng tên, hoặc tên do script tự khai báo, giữ màu thường.
  * Cùng provider còn tô tên trong code Lua thường (collectLua): biến local, tham số, self, tên hàm khai báo / gọi,
  * toàn cục tự tạo, field, thư viện Lua. Tắt được bằng cài đặt 'nameColors'; màu chỉnh ở Themes › Syntax colors (_syntax.js).
@@ -51,12 +52,13 @@
       if (!t.fields || !t.fields[f.key]) return;
       out.push([f.at, f.key.length, IX[k === 'enum' ? 'mwConst' : 'mwMethod']]);
     });
-    var ev = S.mwEvents && S.mwEvents.events();
+    // Tên sự kiện: mặc định giữ màu chuỗi; chỉ tô riêng khi bật 'mwEventColor'. Tô cả chuỗi, kể cả [[...]] / [=[...]=]
+    var ev = S.settings && S.settings.get('mwEventColor') === true && S.mwEvents && S.mwEvents.events();
     if (ev) an.calls.forEach(function(c){
       var fn = c.method || (c.fn && c.fn.op === 'index' ? c.fn.key : c.fn && c.fn.op === 'name' ? c.fn.name : null);
       var a = c.args && c.args[0];
       if (!NAME_FNS[fn] || !a || a.op !== 'str' || !ev[a.v]) return;
-      out.push([a.at, a.v.length + 2, IX.mwEvent]);
+      out.push([a.at, (a.e != null ? a.e : a.at + a.v.length + 2) - a.at, IX.mwEvent]);
     });
     collectLua(an, env, out);
     return out.sort(function(a, b){ return a[0] - b[0] || b[1] - a[1]; });

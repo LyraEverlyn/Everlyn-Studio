@@ -197,7 +197,7 @@
     function simple(){
       var t = tk();
       if (t.t === 'num') { nx(); return { op: 'num', at: t.s }; }
-      if (t.t === 'str') { nx(); return { op: 'str', at: t.s, v: t.v }; }
+      if (t.t === 'str') { nx(); return { op: 'str', at: t.s, e: t.e, v: t.v }; }
       if (t.t === 'kw') {
         if (t.v === 'nil' || t.v === 'true' || t.v === 'false') { nx(); return { op: t.v, at: t.s }; }
         if (t.v === 'function') { nx(); return body(t, null, null); }
@@ -238,7 +238,7 @@
 
     function args(){
       var t = tk();
-      if (t.t === 'str') { nx(); return [{ op: 'str', v: t.v, at: t.s }]; }
+      if (t.t === 'str') { nx(); return [{ op: 'str', v: t.v, at: t.s, e: t.e }]; }
       if (is('{')) return [table()];
       want('(');
       var list = is(')') ? [] : exprList();
