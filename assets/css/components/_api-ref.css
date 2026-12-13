@@ -11,11 +11,12 @@
 .apr .side-tabs{gap:2px}
 .apr-sep{width:100%;height:1px;margin:6px 0;border:0;background:var(--line)}
 .apr-pane{display:flex;flex:1;flex-direction:column;gap:10px;min-width:0;height:min(68vh,620px)}
-.apr-top{display:flex;align-items:center;gap:8px}
-.apr-grp{flex:none;width:min(360px,100%)}
+/* Cùng lưới cột với .apr-main: ô lọc dài đúng bằng danh sách bên dưới */
+.apr-top{display:grid;grid-template-columns:minmax(300px,1.15fr) minmax(260px,1fr);align-items:center;gap:14px}
+.apr-grp{width:100%;min-width:0}
 .apr-grp[hidden]{display:none}
 .apr-grp select{width:100%}
-.apr-count{margin-left:auto;color:var(--muted);font:12px 'Cascadia Code',Consolas,monospace}
+.apr-count{justify-self:end;color:var(--muted);font:12px 'Cascadia Code',Consolas,monospace}
 .apr-main{display:grid;flex:1;grid-template-columns:minmax(300px,1.15fr) minmax(260px,1fr);gap:14px;min-height:0}
 .apr-col{display:flex;flex-direction:column;gap:8px;min-height:0}
 .apr-list{flex:1;min-height:0}
@@ -87,6 +88,6 @@
   .apr-main{grid-template-columns:1fr}
   .apr-pane{height:auto}
   .apr-list{max-height:280px}
-  .apr-grp{width:160px}
+  .apr-top{grid-template-columns:1fr auto}
 }
 /* #endregion */
