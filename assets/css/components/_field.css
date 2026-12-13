@@ -32,8 +32,21 @@
 .choice{display:grid;gap:8px}
 .choice label{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid var(--line);border-radius:7px;background:var(--surface);cursor:pointer}
 .choice label:hover{border-color:var(--lav-d)}
-.choice input{margin:3px 0 0;accent-color:var(--lav)}
+.choice input{margin:2px 0 0}
 .choice b{display:block;font-weight:600}
 .choice small{color:var(--muted)}
 .choice label:has(input:checked){border-color:var(--lav);background:var(--lav-s)}
+/* #endregion */
+
+/* #region [Check] Ô tick và nút chọn tròn theo kiểu Studio (thay ô trắng mặc định của trình duyệt), giống checkbox ở Explorer */
+input[type=checkbox],input[type=radio]{-webkit-appearance:none;appearance:none;display:inline-grid;place-items:center;flex:none;width:16px;height:16px;margin:0;border:1.5px solid var(--faint);border-radius:4px;background:var(--input);cursor:pointer;vertical-align:-3px;transition:background .12s,border-color .12s}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]::after{content:"";width:8px;height:4px;margin-top:-2px;border:solid var(--on-accent);border-width:0 0 2px 2px;transform:rotate(-45deg) scale(.4);opacity:0;transition:transform .12s,opacity .12s}
+input[type=radio]::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--on-accent);transform:scale(.4);opacity:0;transition:transform .12s,opacity .12s}
+input[type=checkbox]:hover,input[type=radio]:hover,label:hover>input[type=checkbox],label:hover>input[type=radio]{border-color:var(--lav)}
+input[type=checkbox]:checked,input[type=radio]:checked{border-color:var(--lav-d);background:var(--lav-d)}
+input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1);opacity:1}
+input[type=radio]:checked::after{transform:scale(1);opacity:1}
+input[type=checkbox]:focus-visible,input[type=radio]:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:default}
 /* #endregion */

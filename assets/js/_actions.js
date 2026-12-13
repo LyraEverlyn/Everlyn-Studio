@@ -472,29 +472,18 @@
       return '<p>' + HINT[t] + '</p><div class="th-grid">' + cards + '</div>';
     }
 
-    S.ui.dialog({
-      title: 'Themes', wide: true,
-      html: '<div class="side-dlg"><div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(x){ return '<button role="tab" data-tab="' + x[0] + '"><i class="' + x[1] + '"></i> ' + x[2] + '</button>'; }).join('') + '</div><div class="th-pane" id="thPane"></div></div>',
-      onOpen: function(d){
-        var paneEl = d.querySelector('#thPane');
-        function show(t){
-          tab = t;
-          d.querySelectorAll('[data-tab]').forEach(function(b){ b.classList.toggle('on', b.dataset.tab === t); b.setAttribute('aria-selected', b.dataset.tab === t); });
-          var y = paneEl.scrollTop, same = paneEl.dataset.pane === t;
-          paneEl.dataset.pane = t; // không dùng data-tab: nút tab tìm bằng closest('[data-tab]')
-          paneEl.innerHTML = pane(t);
-          if (same) paneEl.scrollTop = y;
-        }
-        show(tab);
+    S.ui.settingsDialog({
+      title: 'Themes', tab: tab, render: pane,
+      tabs: TABS.map(function(x){ return { id: x[0], icon: x[1], name: x[2] }; }),
+      onShow: function(t){ tab = t; },
+      onOpen: function(d, api){
         // Tab Syntax colors: tự xử lý chọn màu / kiểu chữ / xuất nhập
-        S.syntax.bindPane(paneEl, function(){ show('syntax'); });
+        S.syntax.bindPane(api.pane, api.draw);
         d.addEventListener('click', function(e){
-          var tb = e.target.closest('[data-tab]');
-          if (tb) { show(tb.dataset.tab); return; }
           var c = e.target.closest('.th-card');
-          if (!c) return;
+          if (!c || !api.pane.contains(c)) return;
           if (c.dataset.kind === 'combo') T.setCombo(c.dataset.id); else T.set(c.dataset.kind, c.dataset.id);
-          show(tab);
+          api.draw();
         });
       }
     });

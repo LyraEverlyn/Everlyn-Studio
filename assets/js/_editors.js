@@ -872,7 +872,9 @@
   }
   addEventListener('blur', function(){ if (ws && S.settings.get('autoSave') === 'focus') autoSaveAll(); });
   document.addEventListener('visibilitychange', function(){ if (document.hidden && ws && S.settings.get('autoSave') !== 'off') autoSaveAll(); });
-  S.settings.on(function(k, v){ if (k === 'autoSave' && v !== 'off' && ws) autoSaveAll(); });
+  S.settings.on(function(k, v){ if (k === 'autoSave' && v !== 'off' && ws && !S.prefs.drafting()) autoSaveAll(); });
+  // Trong hộp cài đặt, Auto save chỉ có hiệu lực khi bấm Save
+  S.prefs.onCommit(function(keys){ if (keys.indexOf('autoSave') >= 0 && S.settings.get('autoSave') !== 'off' && ws) autoSaveAll(); });
   //#endregion
 
   /**

@@ -4,7 +4,7 @@
  * cỡ chữ mặc định theo nấc cố định, zoom (Ctrl + lăn chuột, Ctrl+= / Ctrl+- / Ctrl+0), minimap, ngắt dòng, ligature,
  * vẽ toán tử thành ký hiệu, tự sửa => / =< (_op-symbols.js),
  * gợi ý code: ngôn ngữ tài liệu (English / Tiếng Việt) và bật/tắt snippet.
- * Mọi cài đặt lưu trong localStorage (S.prefs) và áp ngay cho mọi editor qua S.settings.on(...).
+ * Mọi cài đặt lưu trong localStorage (S.prefs). Trong hộp cài đặt: xem trước ngay, chỉ lưu khi bấm Save (_settings-dialog.js).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -225,7 +225,7 @@
   var SAMPLE = 'hp ~= 0 -- 0O 1lI =>';
 
   /**
-   * <summary>Hộp "Editor settings": font, cỡ chữ, minimap, ngắt dòng, ligature, gợi ý code, mục Problems. Đổi là áp ngay.</summary>
+   * <summary>Hộp "Editor settings": font, cỡ chữ, minimap, ngắt dòng, ligature, gợi ý code, mục Problems. Đổi là xem trước ngay, bấm Save mới lưu.</summary>
    * <param name="section">Tùy chọn: tab mở sẵn ('font' | 'editor' | 'suggest' | 'problems'); không ghi thì mở tab lần trước.</param>
    */
   function open(section){
@@ -238,11 +238,10 @@
       { id: 'problems', name: 'Problems', icon: 'fa-solid fa-triangle-exclamation' },
       { id: 'features', name: 'Features', icon: 'fa-solid fa-toggle-on' }
     ];
-    var find = '';
     var tab = typeof section === 'string' && TABS.some(function(t){ return t.id === section; }) ? section : S.prefs.get('settingsTab', 'font');
     if (!TABS.some(function(t){ return t.id === tab; })) tab = 'font';
 
-    function pane(){
+    function pane(tab){
       var cur = get('font'), base = get('fontSize'), z = get('zoom');
       var cards = FONTS.map(function(f){
         return '<button class="th-card fs-card' + (f.id === cur ? ' on' : '') + '" data-font="' + f.id + '">' +
@@ -316,46 +315,23 @@
           return toggle(f.k, esc(f.name) + rs, esc(f.note), on).replace('<label class="fs-toggle"', '<label class="fs-toggle" data-find="' + key + '"');
         }).join('') + '</div></div>';
       }).join('');
-      return '<div class="ft-bar"><div class="field ft-find"><i class="fa-solid fa-magnifying-glass"></i><input id="ftFind" spellcheck="false" placeholder="Find a feature" value="' + esc(find) + '"></div>' +
+      return '<div class="ft-bar">' +
           '<button class="btn" data-ftact="import"><i class="fa-solid fa-file-import"></i> Import settings</button>' +
           '<button class="btn" data-ftact="export"><i class="fa-solid fa-file-export"></i> Export settings</button>' +
           (changed ? '<button class="btn" data-ftact="reset"><i class="fa-solid fa-rotate-left"></i> Reset ' + changed + '</button>' : '') + '</div>' +
         '<p class="ft-note">Turn any part of the editor on or off. Export settings saves everything (fonts, features, problems, themes and syntax colors) to one .json file you can import on another computer.</p>' +
-        groups + '<p class="ft-none" hidden>No feature matches.</p>';
-    }
-    /** <summary>Ẩn các mục không khớp ô tìm.</summary> */
-    function filter(root){
-      var q = find.trim().toLowerCase(), any = false;
-      root.querySelectorAll('.ft-group').forEach(function(G){
-        var vis = 0;
-        G.querySelectorAll('[data-find]').forEach(function(r){ var ok = !q || r.dataset.find.indexOf(q) >= 0; r.hidden = !ok; if (ok) vis++; });
-        G.hidden = !vis; if (vis) any = true;
-      });
-      var n = root.querySelector('.ft-none'); if (n) n.hidden = any;
+        groups;
     }
     function toggle(k, label, note, on){
       return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
     }
 
-    S.ui.dialog({
-      title: 'Editor settings', wide: true,
-      html: '<div class="side-dlg"><div class="th-tabs fs-tabs side-tabs" id="fsTabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(t){
-          return '<button role="tab" data-fstab="' + t.id + '"><i class="' + t.icon + '"></i> ' + t.name + '</button>';
-        }).join('') + '</div><div class="fs-pane" id="fsPane" role="tabpanel"></div></div>',
-      onOpen: function(d){
-        var p = d.querySelector('#fsPane');
-        function draw(){ var y = p.scrollTop; p.innerHTML = pane(); filter(p); p.scrollTop = y; }
-        function showTab(id){
-          tab = id; S.prefs.set('settingsTab', id);
-          d.querySelectorAll('[data-fstab]').forEach(function(b){ var on = b.dataset.fstab === id; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-          p.innerHTML = pane(); filter(p); p.scrollTop = 0;
-        }
-        showTab(tab);
-        // Hộp thoại tự focus ô nhập đầu tiên (làm cuộn xuống): đưa focus về tab đang mở
-        setTimeout(function(){ var b = d.querySelector('[data-fstab].on'); if (b) b.focus({ preventScroll: true }); p.scrollTop = 0; }, 0);
+    S.ui.settingsDialog({
+      title: 'Editor settings', tabs: TABS, tab: tab, render: pane,
+      onShow: function(id){ tab = id; S.prefs.set('settingsTab', id); },
+      onOpen: function(d, api){
+        var draw = api.draw;
         d.addEventListener('click', function(e){
-          var tb = e.target.closest('[data-fstab]');
-          if (tb) { showTab(tb.dataset.fstab); return; }
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
           var kr = e.target.closest('[data-kbrec]'), kz = e.target.closest('[data-kbreset]');
           if (kz) { set(kz.dataset.kbreset, DEF[kz.dataset.kbreset]); draw(); return; }
@@ -403,11 +379,10 @@
         }
         d.addEventListener('change', function(e){
           var o = e.target.dataset.opt;
-          if (o) { set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked); if (tab === 'features') draw(); }
+          if (o) { set(o, o === 'wrap' ? (e.target.checked ? 'on' : 'off') : e.target.checked); draw(); }
         });
         d.addEventListener('input', function(e){
           if (e.target.id === 'dgIgnore') { S.diagnostics.setIgnore(e.target.value); return; }
-          if (e.target.id === 'ftFind') { find = e.target.value; filter(p); return; }
           if (e.target.id !== 'fsCustom') return;
           var v = e.target.value;
           set('customFont', v.trim());
@@ -515,6 +490,27 @@
 
   loadFont(fontOf());
   applyPopup();
+
+  //#region [Draft] Hộp cài đặt: các khóa dưới đây chỉ lưu khi bấm Save; Reset thì áp lại giá trị đã lưu
+  var THEME_KEYS = S.theme ? ['ui', 'bg', 'code'].map(function(l){ return S.theme.layers[l].pref; }) : [];
+  var dk = { diagRules: {}, diagIgnore: '' };
+  Object.keys(KEY).forEach(function(k){ dk[KEY[k]] = DEF[k]; });
+  THEME_KEYS.forEach(function(pk, i){ dk[pk] = S.theme.layers[['ui', 'bg', 'code'][i]].def; });
+  S.prefs.draftKeys(dk);
+  S.prefs.onRevert(function(keys){
+    var back = {};
+    Object.keys(KEY).forEach(function(k){ back[KEY[k]] = k; });
+    keys.forEach(function(pk){
+      var k = back[pk];
+      if (!k) return;
+      if (k === 'font' || k === 'customFont') loadFont(fontOf());
+      if (k === 'popupSize') applyPopup();
+      subs.forEach(function(f){ f(k, get(k)); });
+    });
+    ['ui', 'bg', 'code'].forEach(function(l, i){ if (keys.indexOf(THEME_KEYS[i]) >= 0) S.theme.set(l, S.theme.current(l)); });
+    if ((keys.indexOf('diagRules') >= 0 || keys.indexOf('diagIgnore') >= 0) && S.diagnostics) S.diagnostics.schedule(0);
+  });
+  //#endregion
 
   S.settings = {
     SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, comboOf: comboOf,
