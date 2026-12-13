@@ -88,6 +88,8 @@
 /* Thanh cuộn của danh sách gợi ý và phần tài liệu luôn hiện khi nội dung dài hơn khung (Monaco mặc định chỉ hiện lúc rê chuột) */
 .monaco-editor.monaco-editor .suggest-widget .monaco-scrollable-element > .scrollbar.vertical.fade,
 .monaco-editor.monaco-editor .suggest-details .monaco-scrollable-element > .scrollbar.vertical.fade{opacity:1;visibility:visible}
+/* Cột thanh cuộn dọc bên phải minimap: nền code đặc, để dòng dài không lộ chữ qua khe giữa minimap và mép editor */
+.monaco-editor .decorationsOverviewRuler{background:var(--ed-bg)}
 /* #endregion */
 
 /* #region [Popups] Cỡ chữ cố định cho hover, gợi ý tham số, tài liệu gợi ý (Editor settings › Code suggestions › Popup text size).

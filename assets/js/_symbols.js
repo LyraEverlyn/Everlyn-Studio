@@ -153,14 +153,14 @@
    */
   function lenses(path){
     var an = IS.analysis(path), out = [], seen = Object.create(null);
-    function add(at, count){ if (seen[at]) return; seen[at] = 1; out.push({ at: at, count: count }); }
+    function add(at, count, plain){ if (seen[at]) return; seen[at] = 1; out.push({ at: at, count: count, plain: !!plain }); }
 
     // Biến cục bộ: hàm ở mọi cấp, biến thường chỉ ở cấp tệp
     an.syms.forEach(function(s){
       if (s.implicit || s.kind === 'param' || s.kind === 'for') return;
       var fn = s.kind === 'localfn' || (s.init && s.init.op === 'func');
       if (!fn && s.scope !== an.root) return;
-      add(s.at, s.refs.length);
+      add(s.at, s.refs.length, !fn);
     });
 
     // Toàn cục khai báo trong tệp: đếm chỗ dùng trên cả phạm vi (trừ chính chỗ khai báo)
@@ -177,7 +177,19 @@
       var r2 = references(path, r.at);
       if (r2) add(r.at, r2.locs.length - 1);
     });
-    return out;
+    // Dòng khai báo nhiều biến (local ok, x, y, z = ...): bỏ CodeLens của các biến thường, tránh "1 reference | 1 reference | ..."
+    var perLine = Object.create(null);
+    out.forEach(function(l){ l.line = lineNo(an, l.at); perLine[l.line] = (perLine[l.line] || 0) + 1; });
+    return out.filter(function(l){ return !l.plain || perLine[l.line] < 2; });
+  }
+
+  /** <summary>Số dòng (đếm từ 1) của một offset.</summary> */
+  function lineNo(an, at){
+    var l = an._lensLines;
+    if (!l) { l = an._lensLines = [0]; for (var i = an.src.indexOf('\n'); i >= 0; i = an.src.indexOf('\n', i + 1)) l.push(i + 1); }
+    var lo = 0, hi = l.length - 1;
+    while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (l[mid] <= at) lo = mid; else hi = mid - 1; }
+    return lo + 1;
   }
 
   function lensTitle(n){

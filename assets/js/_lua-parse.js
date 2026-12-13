@@ -118,9 +118,10 @@
     var root = newScope(null, 0, 'file'), scope = root, fn = null, loops = [];
     // calls: mọi lời gọi (kiểm tra số tham số); fieldRefs: mọi chỗ dùng trường a.b / a:b() / { b = ... } (tham chiếu, đổi tên);
     // unreachable: đoạn code sau return/break/error(...) không bao giờ chạy; dupKeys: khóa trùng trong { }
+    // ops: mọi phép toán một / hai ngôi (kiểm tra kiểu: "abc" + 1); dynWrites: gán a[expr] = v với khóa không cố định (bảng "mở")
     // multi: phép gán / khai báo có vế phải (a, b, c = ...): names [{ name, at }] (name null khi đích là a[expr]) + list biểu thức vế phải (cảnh báo khai báo dư biến nhận giá trị trả về)
     var out = { src: src, tokens: toks, comments: L.comments, root: root, syms: [], globals: {}, writes: [], globalRefs: [], refAt: {}, errors: errors, funcs: [],
-      calls: [], fieldRefs: [], unreachable: [], dupKeys: [], tables: [], multi: [] };
+      calls: [], fieldRefs: [], unreachable: [], dupKeys: [], tables: [], multi: [], ops: [], dynWrites: [] };
 
     function newScope(parent, s, kind){ var sc = { s: s, e: src.length, parent: parent, kids: [], syms: [], kind: kind }; if (parent) parent.kids.push(sc); return sc; }
     function open(kind, s){ scope = newScope(scope, s, kind); return scope; }
@@ -183,13 +184,13 @@
       limit = limit || 0;
       var left, t = tk();
       if ((t.t === 'kw' && t.v === 'not') || (t.t === 'op' && (t.v === '-' || t.v === '#'))) {
-        nx(); left = { op: 'un', o: t.v, e: expr(UNARY), at: t.s };
+        nx(); left = { op: 'un', o: t.v, e: expr(UNARY), at: t.s }; out.ops.push(left);
       } else left = simple();
       for (;;) {
         var o = tk(), pr = (o.t === 'op' || o.t === 'kw') && BIN[o.v];
         if (!pr || pr[0] <= limit) break;
         nx();
-        left = { op: 'bin', o: o.v, l: left, r: expr(pr[1]), at: o.s };
+        left = { op: 'bin', o: o.v, l: left, r: expr(pr[1]), at: o.s }; out.ops.push(left);
       }
       return left;
     }
@@ -263,6 +264,7 @@
           nx(); var ke = expr(), kt = toks[p - 1]; want(']'); want('=');
           var v = expr();
           if (ke.op === 'str') { key(ke.v, ke.at, kt.e - ke.at); node.items.push({ key: ke.v, at: ke.at, value: v }); }
+          else if (ke.op !== 'num') node.dyn = true; // { [k] = v }: không biết hết tên trường
         } else node.arr.push(expr());
         if (is(',') || is(';')) nx(); else break;
       }
@@ -322,7 +324,7 @@
       } else if (target.op === 'index' && target.key != null) {
         target.write = true;
         out.writes.push({ obj: target.obj, key: target.key, at: target.at, value: value, doc: doc });
-      }
+      } else if (target.op === 'index' && !(target.keyNode && target.keyNode.op === 'num')) out.dynWrites.push({ obj: target.obj, at: target.at });
     }
 
     function closer(t){ return t.t === 'eof' || (t.t === 'kw' && (t.v === 'end' || t.v === 'else' || t.v === 'elseif' || t.v === 'until')); }
