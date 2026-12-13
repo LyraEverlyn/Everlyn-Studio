@@ -28,6 +28,9 @@
     return parts.filter(Boolean).join('\n\n');
   }
 
+  /** <summary>Ghi chú cho tham số "ignore" (có trong engine, tài liệu chính thức không có, bỏ qua được).</summary> */
+  var IGNORE_NOTE = ['*Not in the official docs: exists in the engine and can be left out.*', '*Không có trong tài liệu chính thức: engine có nhận nhưng bỏ qua được.*'];
+
   /** <summary>Ghi chú cho hàm nội bộ / chưa rõ công dụng (theo ngôn ngữ tài liệu khi đọc).</summary> */
   var INTERNAL_NOTE = ['*Internal or undocumented: it exists in the game, but what it does may be unclear or change.*', '*Hàm nội bộ hoặc chưa có tài liệu: có trong game nhưng công dụng có thể chưa rõ hoặc thay đổi.*'];
 
@@ -63,8 +66,10 @@
       // objid: ghi đậm loại đối tượng hàm này thật sự nhận, thay câu chung chung
       var w = who(owner, name, p.name), d = p.desc || '';
       if (w) d = '**' + whoText(w, docLang()) + '**' + (genericObj(d) ? '' : ' — ' + d);
+      // ignore: có trong mã nguồn engine, không có trong tài liệu chính thức → không bắt buộc, ẩn trong gợi ý chữ ký / snippet
+      if (p.ignore) d = (d ? d + ' — ' : '') + IGNORE_NOTE[docLang() === 'vi' ? 1 : 0];
       fn.params.push({
-        name: p.name, type: T.parseType(p.type), label: label, opt: !!(p.optional || p['default'] != null),
+        name: p.name, type: T.parseType(p.type), label: label, opt: !!(p.optional || p.ignore || p['default'] != null), hidden: !!p.ignore,
         desc: d + (p['default'] != null ? ' (default: ' + p['default'] + ')' : '')
       });
     });
