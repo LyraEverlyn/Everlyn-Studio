@@ -8,6 +8,6 @@
 /* #region [Garden] */
 :root{
   --ed-fg:#DDEBDD; --ed-comment:#6C8C76; --ed-keyword:#9BE36E; --ed-string:#F2C287; --ed-number:#8FD3FF; --ed-func:#E6B3FF; --ed-global:#FFB38A; --ed-op:#B9CDB9;
-  --ed-mw-module:#5FE0D0; --ed-mw-method:#E6B3FF; --ed-mw-const:#FFB38A; --ed-mw-event:#B8C7FF;
+  --ed-mw-module:#5FE0D0; --ed-mw-method:#E6B3FF; --ed-mw-const:#FFB38A; --ed-mw-event:#B8C7FF; --ed-mw-param:#CFBDFF;
 }
 /* #endregion */

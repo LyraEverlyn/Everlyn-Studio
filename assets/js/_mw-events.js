@@ -261,11 +261,36 @@
     return cur;
   }
 
-  /** <summary>Trường của CurEventParam do sự kiện ev điền (theo from), null = không biết.</summary> */
+  /**
+   * <summary>eventobjid của sự kiện là loại đối tượng nào, suy từ tên sự kiện (null = không chắc, vd Item.*, Block.*, Plot.*).
+   * Engine chỉ điền TriggerByPlayer / TriggerByCreature / TriggerByMissile / EventTargetDropItem theo loại thật của eventobjid.</summary>
+   */
+  var EV_OBJ = [
+    [/^(Player|Game\.AnyPlayer|UI|Developer|Craft|Particle\.Player|QQMusic)\./, 'player'],
+    [/^(Actor\.Projectile|Missile|Particle\.Projectile)\./, 'missile'],
+    [/^(Actor|Particle\.Mob)\./, 'creature'],
+    [/^(DropItem|Particle\.Item)\./, 'drop']
+  ];
+  function objKind(ev){ for (var i = 0; i < EV_OBJ.length; i++) if (EV_OBJ[i][0].test(ev)) return EV_OBJ[i][1]; return null; }
+
+  /**
+   * <summary>Sự kiện ev có điền trường k của CurEventParam không: true / false / null (trường chỉ có trong trường hợp đặc biệt, hoặc không biết).</summary>
+   */
   function filledBy(ev, k){
     var e = data && data.c.f[k], E = data && data.e[ev];
-    if (!e || !E || !e.from) return null;
-    return e.from.some(function(n){ return n === ev || E.p.indexOf(n) >= 0; });
+    if (!e || !E || E.u) return null;
+    if (!e.from) return null; // chỉ có trong trường hợp đặc biệt (EventADName...): không gợi ý, cũng không cảnh báo
+    var kind = objKind(ev);
+    return e.from.some(function(n){
+      if (n === ev) return true;
+      if (E.p.indexOf(n) < 0) return false;
+      // Trường theo loại của eventobjid (TriggerByCreature...): sự kiện của người chơi không bao giờ điền trường của sinh vật
+      if (n === 'eventobjid' && kind) {
+        if (k === 'EventShortCutIdx') return kind === 'player';
+        if (e.who && e.who !== 'any') return e.who === kind;
+      }
+      return true;
+    });
   }
 
   /**
@@ -274,14 +299,15 @@
    */
   function decorate(items, ctx){
     var ev = data && ctx && ctx.an ? eventAt(ctx.an, ctx.off) : null;
-    if (!ev) return items;
-    items.forEach(function(it){
+    if (!ev || data.e[ev].u) return items;
+    // Chỉ gợi ý trường mà sự kiện này thật sự điền (trường người dùng tự gán vẫn giữ)
+    return items.filter(function(it){
+      if (!data.c.f[it.label]) return true;
       var f = filledBy(ev, it.label);
-      if (f === true) { it.sortText = '0' + it.label; it.detail = it.detail + ' · ' + L('set by ', 'có trong ') + ev; }
-      else if (f === false) { it.sortText = '6' + it.label; it.detail = it.detail + ' · ' + L('not set by ', 'không có trong ') + ev; }
-      else it.sortText = '3' + it.label;
+      if (f !== true) return false;
+      it.detail = it.detail + ' · ' + ev;
+      return true;
     });
-    return items;
   }
 
   /** <summary>Tên sự kiện của hàm xử lý gần nhất chứa vị trí off (hàm viết liền hoặc hàm local/toàn cục đăng ký đúng một lần).</summary> */
@@ -588,6 +614,13 @@
     lang: function(){ for (var l in byLang) if (byLang[l] === data) return l; return null; },
     /** <summary>Chèn một khung đăng ký sự kiện như hộp Register event (o: { arg, locals, named, fn }).</summary> */
     insert: function(editor, ev, o){ insert(editor, build(ev, o)); },
+    /** <summary>Sự kiện của hàm xử lý registerEvent gần nhất chứa vị trí off (null nếu không có / không rõ).</summary> */
+    eventAt: function(an, off){ return data ? eventAt(an, off) : null; },
+    /** <summary>Sự kiện ev có điền CurEventParam.k không: true / false / null (không biết).</summary> */
+    fieldSet: function(ev, k){
+      var r = data ? filledBy(ev, k) : null;
+      return r === false && k === 'EventTargetBuff' ? null : r; // engine luôn tạo bảng EventTargetBuff (id = nil, lvl = 1), không phải nil
+    },
     /** <summary>Bảng sự kiện đã nạp { tên: {...} } (null = chưa nạp).</summary> */
     events: function(){ return data ? data.e : null; },
     /**

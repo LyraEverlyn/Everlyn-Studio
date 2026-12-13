@@ -4,6 +4,7 @@
  * - mwModule: tên module / bảng API (Player, Chat, Actor, ScriptSupportEvent, JSON...).
  * - mwMethod: hàm của module (Player:getNickname, Chat:sendSystemMsg...) và hàm toàn cục của API (printtag, warn...).
  * - mwConst:  nhóm hằng số, giá trị trong nhóm (PLAYERATTR.MAX_HP) và hằng toàn cục.
+ * - mwParam:  trường của CurEventParam (cả param.CurEventParam, data.curparams) và của tham số hàm xử lý sự kiện (e.eventobjid).
  * - mwEvent:  chuỗi tên sự kiện trong registerEvent("Game.AnyPlayer.EnterGame", ...) / registerEvent([=[...]=], ...).
  *             Mặc định tắt (giữ màu chuỗi), bật bằng cài đặt 'mwEventColor'.
  * Chỉ tô tên toàn cục thật sự của API: biến local trùng tên, hoặc tên do script tự khai báo, giữ màu thường.
@@ -16,7 +17,7 @@
   'use strict';
 
   // 4 loại đầu: API Mini World. Các loại lua*: tên trong code Lua thường (màu chỉnh ở Themes › Syntax colors, _syntax.js)
-  var TYPES = ['mwModule', 'mwMethod', 'mwConst', 'mwEvent', 'luaLocal', 'luaParam', 'luaSelf', 'luaFnDecl', 'luaFnCall', 'luaGlobal', 'luaField', 'luaLib', 'luaLibFn'];
+  var TYPES = ['mwModule', 'mwMethod', 'mwConst', 'mwEvent', 'mwParam', 'luaLocal', 'luaParam', 'luaSelf', 'luaFnDecl', 'luaFnCall', 'luaGlobal', 'luaField', 'luaLib', 'luaLibFn'];
   var IX = {};
   TYPES.forEach(function(t, i){ IX[t] = i; });
   var NAME_FNS = { registerEvent: 1, unregEvent: 1, triggerEvent: 1, dispatchEvent: 1 };
@@ -51,6 +52,16 @@
       var t = env.ext[o.name].type;
       if (!t.fields || !t.fields[f.key]) return;
       out.push([f.at, f.key.length, IX[k === 'enum' ? 'mwConst' : 'mwMethod']]);
+    });
+    // Trường sự kiện: CurEventParam.X, e.eventobjid (theo kiểu đã suy ra của bảng phía trước)
+    an.fieldRefs.forEach(function(f){
+      if (!f.obj || f.fnDecl || f.method) return;
+      var t = env.ev(f.obj);
+      if (!t || t.k !== 'table') return;
+      var ev = t.mwCur || t.evHandler !== undefined || (t.mixins || []).some(function(m){ return m.mwCur; });
+      if (!ev) return;
+      var m = env.member(t, f.key, false);
+      if (m.field && !m.field.path) out.push([f.at, f.key.length, IX.mwParam]);
     });
     // Tên sự kiện: mặc định giữ màu chuỗi; chỉ tô riêng khi bật 'mwEventColor'. Tô cả chuỗi, kể cả [[...]] / [=[...]=]
     var ev = S.settings && S.settings.get('mwEventColor') === true && S.mwEvents && S.mwEvents.events();
