@@ -16,7 +16,7 @@
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc, W = S.Workspace;
+  var esc = S.ui.esc, W = S.Workspace, tr = S.i18n.t, tn = S.i18n.tn; // tr: dịch chữ giao diện (t dùng cho tab)
   var MONACO = 'https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs';
   var area = document.getElementById('editorArea'), wsEl = document.querySelector('.workspace');
 
@@ -193,6 +193,13 @@
   //#endregion
 
   //#region [Groups]
+  /** <summary>Chữ cố định trên khung một nhóm (vẽ lại khi đổi ngôn ngữ giao diện).</summary> */
+  function groupLabels(g){
+    g.el.querySelector('[data-ga=split]').title = tr('Split editor right (Ctrl+\\) · Alt+click: split down');
+    g.el.querySelector('[data-ga=more]').title = tr('More actions');
+    g.el.querySelector('.eg-empty p').textContent = tr('Drop a tab here, or open a file from the Explorer');
+  }
+
   /** <summary>Tạo một nhóm editor (chưa gắn vào cây bố cục).</summary> */
   function makeGroup(){
     var g = { id: ++seq, tabs: [], active: null, preview: null, views: {}, mru: [], editor: null };
@@ -201,14 +208,15 @@
     el.innerHTML =
       '<div class="eg-bar"><div class="tabs" role="tablist"></div>' +
         '<div class="eg-acts">' +
-          '<button class="icon-btn" data-ga="split" title="Split editor right (Ctrl+\\) · Alt+click: split down"><i class="fa-solid fa-table-columns"></i></button>' +
-          '<button class="icon-btn" data-ga="more" title="More actions"><i class="fa-solid fa-ellipsis"></i></button>' +
+          '<button class="icon-btn" data-ga="split"><i class="fa-solid fa-table-columns"></i></button>' +
+          '<button class="icon-btn" data-ga="more"><i class="fa-solid fa-ellipsis"></i></button>' +
         '</div></div>' +
       '<div class="eg-body"><div class="eg-host"></div>' +
-        '<div class="eg-empty"><i class="fa-solid fa-moon"></i><p>Drop a tab here, or open a file from the Explorer</p></div>' +
+        '<div class="eg-empty"><i class="fa-solid fa-moon"></i><p></p></div>' +
         '<div class="eg-drop" hidden></div></div>' +
       '<div class="eg-foot"></div>'; // thanh dưới của nhóm (zoom, lỗi, dọn code, Ln/Ch, thụt lề, xuống dòng, mã hóa): _editorbar.js
     g.tabsEl = el.querySelector('.tabs'); g.host = el.querySelector('.eg-host'); g.drop = el.querySelector('.eg-drop'); g.foot = el.querySelector('.eg-foot');
+    groupLabels(g);
     el._g = g;
     groups.push(g);
     if (hooks.foot) hooks.foot(g);
@@ -405,13 +413,13 @@
     g.tabs.sort(function(a, b){ return (b.pin ? 1 : 0) - (a.pin ? 1 : 0); });
     g.tabsEl.innerHTML = g.tabs.map(function(t){
       var p = t.p, fi = S.ui.fileIcon(p), dup = g.tabs.some(function(o){ return o.p !== p && W.baseOf(o.p) === W.baseOf(p); });
-      var st = state[p], stTip = !st ? '' : st.kind === 'gone' ? ' (deleted on disk: Ctrl+S creates it again)' : st.kind === 'changed' ? ' (changed on disk: Ctrl+S lets you compare)' : ' (could not save: ' + (st.err && st.err.name || 'error') + ')';
+      var st = state[p], stTip = !st ? '' : ' ' + (st.kind === 'gone' ? tr('(deleted on disk: Ctrl+S creates it again)') : st.kind === 'changed' ? tr('(changed on disk: Ctrl+S lets you compare)') : tr('(could not save: {0})', st.err && st.err.name || 'error'));
       return '<div class="tab' + (p === g.active ? ' on' : '') + (isDirty(p) ? ' dirty' : '') + (t.pin ? ' pin' : '') + (g.preview === p ? ' preview' : '') + (st ? ' ' + st.kind : '') +
-        '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + stTip + (g.preview === p ? ' (preview: double-click to keep open)' : '') + '">' +
+        '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + stTip + (g.preview === p ? ' ' + tr('(preview: double-click to keep open)') : '') + '">' +
         '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span>' +
         (dup && W.parentOf(p) ? '<span class="dir">' + esc(W.parentOf(p)) + '</span>' : '') +
-        (t.pin ? '<button class="icon-btn x" data-unpin title="Unpin"><i class="fa-solid fa-thumbtack"></i></button>'
-               : '<button class="icon-btn x" data-close title="Close (Ctrl+W)"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
+        (t.pin ? '<button class="icon-btn x" data-unpin title="' + esc(tr('Unpin')) + '"><i class="fa-solid fa-thumbtack"></i></button>'
+               : '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
     }).join('');
     var on = g.tabsEl.querySelector('.tab.on');
     if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -468,7 +476,7 @@
     var i = idx(g, path);
     if (i < 0) return true;
     if (!o.force && isDirty(path) && openIn(path).length === 1) {
-      var v = await S.ui.dialog({ title: 'Save changes to ' + W.baseOf(path) + '?', html: '<p>Your changes will be lost if you don\'t save them.</p>', ok: 'Save', extra: { x: 'discard', label: 'Don\'t save' } });
+      var v = await S.ui.dialog({ title: tr('Save changes to {0}?', W.baseOf(path)), html: '<p>' + esc(tr('Your changes will be lost if you don\'t save them.')) + '</p>', ok: 'Save', extra: { x: 'discard', label: 'Don\'t save' } });
       if (!v) return false;
       if (v !== 'discard' && !await saveFile(path)) return false;
     }
@@ -821,7 +829,7 @@
     try { h = await showSaveFilePicker({ id: 'studio-file', startIn: 'documents', suggestedName: W.baseOf(path), types: [{ description: 'Lua script', accept: { 'text/plain': ['.lua', '.txt', '.json'] } }] }); } catch(e) { return false; }
     try { await S.disk.write(h, (ws.bom[path] ? '﻿' : '') + models[path].model.getValue()); }
     catch(e) { S.disk.fixDialog(e, { op: 'save', name: h.name, actions: [] }); return false; }
-    S.ui.toast('Saved a copy as “' + h.name + '”. “' + W.baseOf(path) + '” in the project is still unsaved.', 'ok');
+    S.ui.toast(tr('Saved a copy as “{0}”. “{1}” in the project is still unsaved.', h.name, W.baseOf(path)), 'ok');
     return false;
   }
 
@@ -831,10 +839,10 @@
   async function compare(path, diskText){
     var diff = null, orig = null;
     var v = await S.ui.dialog({
-      title: 'Compare “' + W.baseOf(path) + '”', wide: true,
-      html: '<p class="dk-cmp-lab"><span>On disk (changed outside)</span><span>Your version (unsaved)</span></p><div class="dk-diff" id="dkDiff"></div>' +
-        '<div class="dk-acts"><button class="btn btn-primary" data-x="overwrite"><i class="fa-solid fa-file-pen"></i> Keep mine (overwrite)</button>' +
-        '<button class="btn" data-x="reload"><i class="fa-solid fa-file-import"></i> Use disk version</button></div>',
+      title: tr('Compare “{0}”', W.baseOf(path)), wide: true,
+      html: '<p class="dk-cmp-lab"><span>' + esc(tr('On disk (changed outside)')) + '</span><span>' + esc(tr('Your version (unsaved)')) + '</span></p><div class="dk-diff" id="dkDiff"></div>' +
+        '<div class="dk-acts"><button class="btn btn-primary" data-x="overwrite"><i class="fa-solid fa-file-pen"></i> ' + esc(tr('Keep mine (overwrite)')) + '</button>' +
+        '<button class="btn" data-x="reload"><i class="fa-solid fa-file-import"></i> ' + esc(tr('Use disk version')) + '</button></div>',
       onOpen: function(d){
         d.classList.add('xwide');
         orig = monaco.editor.createModel(diskText || '', models[path].model.getLanguageId());
@@ -852,7 +860,7 @@
   async function saveAll(){
     var n = 0, list = dirtyPaths();
     for (var p of list) { if (await saveFile(p)) n++; else break; }
-    if (n) S.ui.toast('Saved ' + n + ' file' + (n > 1 ? 's' : '') + '.', 'ok');
+    if (n) S.ui.toast(tn(n, 'Saved {0} file.', 'Saved {0} files.'), 'ok');
     return n === list.length;
   }
 
@@ -868,7 +876,7 @@
     var key = path + '|' + err.name;
     if (autoNotified[key]) return;
     autoNotified[key] = 1;
-    S.ui.toast('Auto save could not save ' + W.baseOf(path) + '. Click “Save failed” in the status bar to see how to fix it.', 'err');
+    S.ui.toast(tr('Auto save could not save {0}. Click the red save status in the status bar to see how to fix it.', W.baseOf(path)), 'err');
   }
   addEventListener('blur', function(){ if (ws && S.settings.get('autoSave') === 'focus') autoSaveAll(); });
   document.addEventListener('visibilitychange', function(){ if (document.hidden && ws && S.settings.get('autoSave') !== 'off') autoSaveAll(); });
@@ -994,7 +1002,7 @@
     if (dirty.length) {
       var v = await S.ui.dialog({
         title: 'Save changes before closing?',
-        html: '<p>' + dirty.length + ' file' + (dirty.length > 1 ? 's have' : ' has') + ' unsaved changes:</p><ul>' + dirty.map(function(p){ return '<li><b>' + esc(p) + '</b></li>'; }).join('') + '</ul>',
+        html: '<p>' + esc(tn(dirty.length, '{0} file has unsaved changes:', '{0} files have unsaved changes:')) + '</p><ul>' + dirty.map(function(p){ return '<li><b>' + esc(p) + '</b></li>'; }).join('') + '</ul>',
         ok: 'Save all', extra: { x: 'discard', label: 'Don\'t save' }
       });
       if (!v) return false;
@@ -1054,6 +1062,9 @@
     if (list[n - 1]) { focusGroup(list[n - 1]); return; }
     if (n === list.length + 1 && cur && cur.active) splitActive(list[list.length - 1], 'right');
   }
+
+  // Đổi ngôn ngữ giao diện: chữ trên khung nhóm và tiêu đề tab
+  S.i18n.on(function(){ groups.forEach(function(g){ groupLabels(g); renderTabs(g); }); });
 
   S.editors = {
     hooks: hooks, dragFile: null, load: loadMonaco, attach: attach, leave: leave, open: openFile,

@@ -10,7 +10,9 @@
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc;
+  var esc = S.ui.esc, t = S.i18n.t;
+
+  var SAVE_MSG = 'Don’t forget to save your changes!', WARN_MSG = 'Careful, you have unsaved changes!';
 
   //#region [Search]
   // Một "mục" cài đặt: hiện/ẩn theo ô tìm. Tiêu đề nhóm (.fs-h) khớp thì hiện cả nhóm.
@@ -57,32 +59,32 @@
     S.prefs.begin();
 
     // Mọi sự kiện gắn vào .sd-root (mất theo hộp), không gắn vào #dlg dùng chung: tránh sự kiện của hộp cũ chạy ở hộp sau
-    var html = '<div class="sd-root"><div class="sd-head"><h3>' + esc(o.title) + '</h3>' +
-        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="sdFind" type="search" spellcheck="false" autocomplete="off" placeholder="Search settings" aria-label="Search settings"></div>' +
-        '<button class="sd-x" data-sd-close title="Close (Esc)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
-      '<div class="side-dlg"><div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + o.tabs.map(function(t){
-          return '<button role="tab" data-sdtab="' + t.id + '"><i class="' + t.icon + '"></i> <span>' + esc(t.name) + '</span><em class="sd-n" hidden></em></button>';
+    var html = '<div class="sd-root"><div class="sd-head"><h3>' + esc(t(o.title)) + '</h3>' +
+        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="sdFind" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search settings')) + '" aria-label="' + esc(t('Search settings')) + '"></div>' +
+        '<button class="sd-x" data-sd-close title="' + esc(t('Close (Esc)')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
+      '<div class="side-dlg"><div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + o.tabs.map(function(tb){
+          return '<button role="tab" data-sdtab="' + tb.id + '"><i class="' + tb.icon + '"></i> <span>' + esc(t(tb.name)) + '</span><em class="sd-n" hidden></em></button>';
         }).join('') + '</div><div class="fs-pane sd-pane" role="tabpanel"></div></div>' +
-      '<div class="sd-bar" role="status" aria-live="polite"><span>Don’t forget to save your changes!</span>' +
-        '<button class="btn sd-reset" data-sd-reset>Reset</button><button class="btn btn-primary sd-save" data-sd-save>Save changes</button></div></div>';
+      '<div class="sd-bar" role="status" aria-live="polite"><span>' + esc(t(SAVE_MSG)) + '</span>' +
+        '<button class="btn sd-reset" data-sd-reset>' + esc(t('Reset')) + '</button><button class="btn btn-primary sd-save" data-sd-save>' + esc(t('Save changes')) + '</button></div></div>';
 
     /** <summary>Vẽ một tab, hoặc (đang tìm) mọi tab xếp nối nhau rồi lọc.</summary> */
     function render(){
       if (!q) { pane.classList.remove('searching'); pane.innerHTML = o.render(tab); marks(); return; }
       pane.classList.add('searching');
-      pane.innerHTML = o.tabs.map(function(t){
-        return '<section class="sd-sec" data-sd-sec="' + t.id + '"><h3 class="sd-sec-h"><i class="' + t.icon + '"></i> ' + esc(t.name) + '</h3>' + o.render(t.id) + '</section>';
-      }).join('') + '<p class="sd-none" hidden>No settings match “<b></b>”.</p>';
+      pane.innerHTML = o.tabs.map(function(tb){
+        return '<section class="sd-sec" data-sd-sec="' + tb.id + '"><h3 class="sd-sec-h"><i class="' + tb.icon + '"></i> ' + esc(t(tb.name)) + '</h3>' + o.render(tb.id) + '</section>';
+      }).join('') + '<p class="sd-none" hidden>' + t('No settings match “{0}”.', '<b></b>') + '</p>';
       var words = norm(q).split(/\s+/).filter(Boolean), total = 0;
       pane.querySelectorAll('.sd-sec').forEach(function(sec){
-        var t = o.tabs.filter(function(x){ return x.id === sec.dataset.sdSec; })[0], n;
+        var tb = o.tabs.filter(function(x){ return x.id === sec.dataset.sdSec; })[0], n;
         n = filterBox(sec, words);
         // Không mục nào khớp nhưng tên tab khớp (vd. "syntax"): hiện cả tab
-        if (!n && words.every(function(w){ return norm(t.name).indexOf(w) >= 0; })) { showAll(sec); n = Math.max(1, sec.querySelectorAll(ITEMS).length); }
+        if (!n && words.every(function(w){ return norm(tb.name + ' ' + t(tb.name)).indexOf(w) >= 0; })) { showAll(sec); n = Math.max(1, sec.querySelectorAll(ITEMS).length); }
         sec.querySelector('.sd-sec-h').classList.remove('sd-hide');
         sec.classList.toggle('sd-hide', !n);
         total += n;
-        var b = dlgEl.querySelector('[data-sdtab="' + t.id + '"] .sd-n');
+        var b = dlgEl.querySelector('[data-sdtab="' + tb.id + '"] .sd-n');
         b.hidden = false; b.textContent = n; b.parentNode.classList.toggle('sd-empty', !n);
       });
       var none = pane.querySelector('.sd-none');
@@ -114,7 +116,21 @@
     function nudge(){
       bar.classList.remove('sd-shake', 'sd-warn'); void bar.offsetWidth;
       bar.classList.add('sd-shake', 'sd-warn');
-      bar.querySelector('span').textContent = 'Careful, you have unsaved changes!';
+      bar.querySelector('span').textContent = t(WARN_MSG);
+    }
+
+    /** <summary>Đổi ngôn ngữ giao diện khi hộp đang mở (chọn ngay trong Settings): dịch lại khung rồi vẽ lại tab.</summary> */
+    function relabel(){
+      dlgEl.querySelector('.sd-head h3').textContent = t(o.title);
+      var find = dlgEl.querySelector('#sdFind');
+      find.placeholder = t('Search settings'); find.setAttribute('aria-label', t('Search settings'));
+      var x = dlgEl.querySelector('.sd-x'); x.title = t('Close (Esc)'); x.setAttribute('aria-label', t('Close'));
+      o.tabs.forEach(function(tb){ dlgEl.querySelector('[data-sdtab="' + tb.id + '"] span').textContent = t(tb.name); });
+      var msg = bar.querySelector('span');
+      msg.textContent = t(bar.classList.contains('sd-warn') ? WARN_MSG : SAVE_MSG);
+      bar.querySelector('.sd-reset').textContent = t('Reset');
+      bar.querySelector('.sd-save').textContent = t('Save changes');
+      draw();
     }
 
     S.ui.dialog({
@@ -125,6 +141,7 @@
       },
       onClose: function(){
         clearInterval(timer);
+        S.i18n.off(relabel);
         S.prefs.revert(false); // còn nháp chưa lưu (bị hộp khác đè): bỏ, không lưu gì
       },
       onOpen: function(dlg){
@@ -148,14 +165,15 @@
             return;
           }
           if (e.target.closest('[data-sd-close]')) { if (!S.prefs.dirty()) { S.ui.closeDialog(); } else nudge(); return; }
-          if (e.target.closest('[data-sd-save]')) { S.prefs.commit(true); bar.querySelector('span').textContent = 'Don’t forget to save your changes!'; draw(); S.ui.toast('Settings saved.', 'ok'); return; }
-          if (e.target.closest('[data-sd-reset]')) { S.prefs.revert(true); bar.querySelector('span').textContent = 'Don’t forget to save your changes!'; draw(); return; }
+          if (e.target.closest('[data-sd-save]')) { S.prefs.commit(true); bar.querySelector('span').textContent = t(SAVE_MSG); draw(); S.ui.toast('Settings saved.', 'ok'); return; }
+          if (e.target.closest('[data-sd-reset]')) { S.prefs.revert(true); bar.querySelector('span').textContent = t(SAVE_MSG); draw(); return; }
           setTimeout(check, 0);
         });
         d.addEventListener('change', function(){ setTimeout(check, 0); });
         d.addEventListener('input', function(){ setTimeout(check, 0); });
         // Thay đổi đến muộn (nhập file, đổi theme chờ CSS nạp): kiểm tra định kỳ, rất nhẹ
         timer = setInterval(check, 400);
+        S.i18n.on(relabel);
         if (o.onOpen) o.onOpen(d, api);
       }
     });

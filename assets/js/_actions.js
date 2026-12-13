@@ -10,7 +10,7 @@
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc;
+  var esc = S.ui.esc, t = S.i18n.t, tn = S.i18n.tn;
   var hasFS = S.disk.supported;
   var PROJECT_FORMAT = 'everlyn-studio-project';
 
@@ -58,7 +58,7 @@
       actions: err && err.name === 'NotAllowedError' ? ['allow', 'remove'] : ['retry', 'locate', 'remove'] });
     if (a === 'allow' || a === 'retry') return openRecent(rec);
     if (a === 'locate') return locate(rec);
-    if (a === 'remove') { await S.store.del(rec.id); S.recent.refresh(); S.ui.toast('Removed “' + rec.name + '” from the list. Nothing on your computer was deleted.'); }
+    if (a === 'remove') { await S.store.del(rec.id); S.recent.refresh(); S.ui.toast(t('Removed “{0}” from the list. Nothing on your computer was deleted.', rec.name)); }
   }
 
   /** <summary>Chọn lại thư mục/tệp đã bị di chuyển hoặc đổi tên, rồi gắn vào mục cũ (giữ ghim, bố cục tab).</summary> */
@@ -91,7 +91,7 @@
     if (!rec) return;
     if (!rec.handle) {
       if (rec.files) return migrate(rec); // dự án cũ còn nằm trong trình duyệt: chuyển ra ổ đĩa trước
-      return S.ui.dialog({ title: 'Can’t reopen “' + rec.name + '”', html: '<p>This browser did not keep access to it. Open it again with <b>Open a project or folder</b> or <b>Open a Lua file</b>, then remove this entry.</p>' });
+      return S.ui.dialog({ title: t('Can’t reopen “{0}”', rec.name), html: '<p>' + t('This browser did not keep access to it. Open it again with <b>Open a project or folder</b> or <b>Open a Lua file</b>, then remove this entry.') + '</p>' });
     }
     if (!hasFS) return S.disk.blocked();
     var st;
@@ -112,14 +112,17 @@
   async function migrate(rec){
     var n = Object.keys(rec.files || {}).length;
     var a = await S.ui.dialog({
-      title: 'Move “' + rec.name + '” to your computer', wide: true,
-      html: '<div class="dk-cause"><i class="fa-solid fa-box-archive"></i><p>An older version of Everlyn Studio kept this ' + (rec.kind === 'file' ? 'script' : 'project') + ' (' + n + ' file' + (n === 1 ? '' : 's') + ') inside the browser. ' +
-          'Code is now saved only as real files on your computer, because the browser can delete its data at any time (clearing history, low disk space, private mode).</p></div>' +
+      title: t('Move “{0}” to your computer', rec.name), wide: true,
+      html: '<div class="dk-cause"><i class="fa-solid fa-box-archive"></i><p>' + esc(rec.kind === 'file'
+            ? tn(n, 'An older version of Everlyn Studio kept this script ({0} file) inside the browser.', 'An older version of Everlyn Studio kept this script ({0} files) inside the browser.')
+            : tn(n, 'An older version of Everlyn Studio kept this project ({0} file) inside the browser.', 'An older version of Everlyn Studio kept this project ({0} files) inside the browser.')) + ' ' +
+          esc(t('Code is now saved only as real files on your computer, because the browser can delete its data at any time (clearing history, low disk space, private mode).')) + '</p></div>' +
         (hasFS
-          ? '<p><b>Save to my computer</b> writes it ' + (rec.kind === 'file' ? 'as a .lua file you choose' : 'as a folder in your projects folder (Documents › ' + HOME_DIR + ')') + ' and then opens it. The browser copy is removed only after every file was written.</p>'
-          : S.disk.blockedHtml() + '<p>Until then, <b>Download backup</b> saves a .mwproj file you can import later in Chrome, Edge or Opera.</p>') +
-        '<div class="dk-acts">' + (hasFS ? '<button class="btn btn-primary" data-x="disk"><i class="fa-solid fa-hard-drive"></i> Save to my computer</button>' : '') +
-        '<button class="btn' + (hasFS ? '' : ' btn-primary') + '" data-x="backup"><i class="fa-solid fa-file-export"></i> Download backup (.mwproj)</button></div>'
+          ? '<p>' + (rec.kind === 'file' ? t('<b>Save to my computer</b> writes it as a .lua file you choose and then opens it. The browser copy is removed only after every file was written.')
+              : t('<b>Save to my computer</b> writes it as a folder in your projects folder (Documents › {0}) and then opens it. The browser copy is removed only after every file was written.', HOME_DIR)) + '</p>'
+          : S.disk.blockedHtml() + '<p>' + t('Until then, <b>Download backup</b> saves a .mwproj file you can import later in Chrome, Edge or Opera.') + '</p>') +
+        '<div class="dk-acts">' + (hasFS ? '<button class="btn btn-primary" data-x="disk"><i class="fa-solid fa-hard-drive"></i> ' + esc(t('Save to my computer')) + '</button>' : '') +
+        '<button class="btn' + (hasFS ? '' : ' btn-primary') + '" data-x="backup"><i class="fa-solid fa-file-export"></i> ' + esc(t('Download backup (.mwproj)')) + '</button></div>'
     });
     if (a === 'backup') { exportData(rec.name, rec.files || {}, rec.dirs || [], rec.mw); return; }
     if (a !== 'disk') return;
@@ -127,7 +130,7 @@
     try { moved = await migrateToDisk(rec); } catch(e) { console.error(e); return S.disk.fixDialog(e, { op: 'create', name: rec.name, project: rec.kind !== 'file', actions: ['retry'] }).then(function(x){ if (x === 'retry') return migrate(rec); }); }
     if (!moved) return;
     await S.store.put(moved); // ghi đè bản ghi cũ: nội dung code không còn trong trình duyệt
-    S.ui.toast('“' + rec.name + '” is now saved on your computer.', 'ok');
+    S.ui.toast(t('“{0}” is now saved on your computer.', rec.name), 'ok');
     return launch(moved);
   }
 
@@ -152,7 +155,7 @@
   async function migrateAll(){
     var list = await browserStored(), done = 0;
     if (!list.length) return;
-    if (!hasFS) { if (list.length === 1) return migrate(list[0]); for (var b of list) exportData(b.name, b.files || {}, b.dirs || [], b.mw); S.ui.toast('Downloaded ' + list.length + ' backups (.mwproj).', 'ok'); return; }
+    if (!hasFS) { if (list.length === 1) return migrate(list[0]); for (var b of list) exportData(b.name, b.files || {}, b.dirs || [], b.mw); S.ui.toast(t('Downloaded {0} backups (.mwproj).', list.length), 'ok'); return; }
     for (var rec of list) {
       var moved;
       try { moved = await migrateToDisk(rec); } catch(e) { console.error(e); await S.disk.fixDialog(e, { op: 'create', name: rec.name, project: true, actions: [] }); break; }
@@ -160,7 +163,7 @@
       await S.store.put(moved); done++;
     }
     S.recent.refresh();
-    if (done) S.ui.toast('Moved ' + done + ' of ' + list.length + ' to your computer.', 'ok');
+    if (done) S.ui.toast(t('Moved {0} of {1} to your computer.', done, list.length), 'ok');
   }
   //#endregion
 
@@ -187,11 +190,11 @@
     // Chrome/Edge/Brave chặn chọn thẳng Documents ("contains system files"): người dùng tạo/chọn thư mục Everlyn Studio BÊN TRONG Documents
     var go = await S.ui.dialog({
       title: 'Choose your projects folder', ok: 'Choose folder…',
-      html: '<p>Your browser does not let websites use the Documents folder itself (it says it “contains system files”), so Studio needs its own folder inside it:</p>' +
-        '<ol class="np-steps"><li>The folder picker opens in <b>Documents</b>.</li>' +
-        '<li>Click <b>New folder</b> and name it <b>' + HOME_DIR + '</b> (or open it if you already have one).</li>' +
-        '<li>Open that folder and click <b>Select folder</b>, then <b>Allow</b> (Edit files).</li></ol>' +
-        '<p>New projects are then created inside it without asking again. You can still pick another folder for a single project with the Change… button.</p>'
+      html: '<p>' + t('Your browser does not let websites use the Documents folder itself (it says it “contains system files”), so Studio needs its own folder inside it:') + '</p>' +
+        '<ol class="np-steps"><li>' + t('The folder picker opens in <b>Documents</b>.') + '</li>' +
+        '<li>' + t('Click <b>New folder</b> and name it <b>{0}</b> (or open it if you already have one).', HOME_DIR) + '</li>' +
+        '<li>' + t('Open that folder and click <b>Select folder</b>, then <b>Allow</b> (Edit files).') + '</li></ol>' +
+        '<p>' + t('New projects are then created inside it without asking again. You can still pick another folder for a single project with the Change… button.') + '</p>'
     });
     if (!go) return null;
     var h;
@@ -199,20 +202,20 @@
     catch(e) { blockedHint(); return null; }
     var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: '', handle: h, openedAt: 0 };
     await S.store.put(rec);
-    S.ui.toast('New projects will be saved in “' + h.name + '”.', 'ok');
+    S.ui.toast(t('New projects will be saved in “{0}”.', h.name), 'ok');
     return rec;
   }
 
   /** <summary>Hộp chọn bị hủy hoặc bị chặn (Documents, Desktop, ổ đĩa gốc...): nhắc cách chọn đúng.</summary> */
   function blockedHint(){
-    S.ui.toast('No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “' + HOME_DIR + '” in Documents, and pick that one.');
+    S.ui.toast(t('No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “{0}” in Documents, and pick that one.', HOME_DIR));
   }
 
   /** <summary>Thư mục dự án dùng được ngay (đã có quyền ghi); chưa chọn hoặc đã mất thì hỏi chọn lại.</summary> */
   async function homeReady(){
     var r = await homeRec();
     if (r) {
-      try { if (await ensurePermission(r.handle)) return r; } catch(e) { S.ui.toast('The projects folder “' + homeLabel(r) + '” is no longer available. Choose it again.', 'err'); }
+      try { if (await ensurePermission(r.handle)) return r; } catch(e) { S.ui.toast(t('The projects folder “{0}” is no longer available. Choose it again.', homeLabel(r)), 'err'); }
     }
     return pickHome();
   }
@@ -232,7 +235,7 @@
     for (var k = 2; ; k++) {
       dir = await parent.getDirectoryHandle(name, { create: true });
       if ((await dir.keys().next()).done) break;
-      if (!unique) { S.ui.toast('“' + homeLabel(home) + ' › ' + name + '” already exists and is not empty. Pick another name.', 'err'); return null; }
+      if (!unique) { S.ui.toast(t('“{0}” already exists and is not empty. Pick another name.', homeLabel(home) + ' › ' + name), 'err'); return null; }
       name = base + ' (' + k + ')'; // chuyển dự án cũ: thêm số thay vì ghi đè thư mục đã có
     }
     async function sub(path){ var h = dir; if (path) for (var part of path.split('/')) h = await h.getDirectoryHandle(part, { create: true }); return h; }
@@ -263,16 +266,16 @@
   function newProject(){
     if (!hasFS) return S.disk.blocked();
     var html =
-      '<label class="field-lab" for="npName">Project name</label>' +
-      '<div class="field"><input id="npName" value="My Mini World map" spellcheck="false" maxlength="80"></div>' +
+      '<label class="field-lab" for="npName">' + esc(t('Project name')) + '</label>' +
+      '<div class="field"><input id="npName" value="' + esc(t('My Mini World map')) + '" spellcheck="false" maxlength="80"></div>' +
       '<p class="field-err" id="npErr" hidden></p>' +
-      ('<label class="field-lab">Will be saved in</label>' +
-        '<div class="np-path"><i class="fa-solid fa-folder-open"></i><code id="npPath"></code><button type="button" class="btn btn-sm" id="npLocBtn"><i class="fa-regular fa-folder"></i> Change…</button></div>' +
+      ('<label class="field-lab">' + esc(t('Will be saved in')) + '</label>' +
+        '<div class="np-path"><i class="fa-solid fa-folder-open"></i><code id="npPath"></code><button type="button" class="btn btn-sm" id="npLocBtn"><i class="fa-regular fa-folder"></i> ' + esc(t('Change…')) + '</button></div>' +
         '<p class="field-hint" id="npHint"></p>' +
-        '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef"> Use this folder for new projects from now on</label>') +
-      '<label class="field-lab">Template</label>' +
+        '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef"> ' + esc(t('Use this folder for new projects from now on')) + '</label>') +
+      '<label class="field-lab">' + esc(t('Template')) + '</label>' +
       '<div class="choice">' + Object.keys(TEMPLATES).map(function(k, i){
-        return '<label><input type="radio" name="npTpl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + esc(TEMPLATES[k].label) + '</b><small>' + esc(TEMPLATES[k].hint) + '</small></span></label>';
+        return '<label><input type="radio" name="npTpl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + esc(t(TEMPLATES[k].label)) + '</b><small>' + esc(t(TEMPLATES[k].hint)) + '</small></span></label>';
       }).join('') + '</div>';
 
     // Nơi lưu của lần tạo này: thư mục chọn riêng (picked) hoặc thư mục mặc định (home, Documents › Everlyn Studio)
@@ -285,9 +288,9 @@
       function draw(){
         var base = picked ? homeLabel(picked) : home ? homeLabel(home) : 'Documents › ' + HOME_DIR;
         path.textContent = base + ' › ' + (name.value.trim() || '…');
-        hint.textContent = picked ? 'A new folder with the project name is created inside “' + picked.name + '”. Browsers only show the folder name, not the full disk path.'
-          : home ? 'Your default projects folder. Click Change… to save this project somewhere else.'
-          : 'First time: when you click Create, you create or pick the “' + HOME_DIR + '” folder inside Documents once. New projects then go there automatically.';
+        hint.textContent = picked ? t('A new folder with the project name is created inside “{0}”. Browsers only show the folder name, not the full disk path.', picked.name)
+          : home ? t('Your default projects folder. Click Change… to save this project somewhere else.')
+          : t('First time: when you click Create, you create or pick the “{0}” folder inside Documents once. New projects then go there automatically.', HOME_DIR);
         d.querySelector('#npDefWrap').hidden = !picked;
       }
       name.addEventListener('input', draw);
@@ -305,7 +308,7 @@
       title: 'Create a new project', ok: 'Create', html: html, onOpen: showLoc,
       onOk: function(d){
         var name = d.querySelector('#npName').value.trim(), e = d.querySelector('#npErr');
-        if (badName(name)) { e.textContent = name ? 'A folder name cannot contain \\ / : * ? " < > | or end with a dot.' : 'Please enter a project name.'; e.hidden = false; return false; }
+        if (badName(name)) { e.textContent = t(name ? 'A folder name cannot contain \\ / : * ? " < > | or end with a dot.' : 'Please enter a project name.'); e.hidden = false; return false; }
         var def = d.querySelector('#npDef');
         return { name: name, tpl: d.querySelector('[name=npTpl]:checked').value, def: !!(def && def.checked) };
       }
@@ -355,7 +358,7 @@
     var data;
     try { data = JSON.parse(await fl[0].text()); } catch(e) { data = null; }
     if (!data || data.format !== PROJECT_FORMAT || typeof data.files !== 'object') {
-      S.ui.toast('“' + fl[0].name + '” is not an Everlyn Studio project file.', 'err');
+      S.ui.toast(t('“{0}” is not an Everlyn Studio project file.', fl[0].name), 'err');
       return;
     }
     var name = String(data.name || fl[0].name.replace(/\.(mwproj|json)$/i, '')).replace(/[\\/:*?"<>|]/g, '_');
@@ -393,8 +396,8 @@
   function exportProject(ws){
     var files = {};
     Object.keys(ws.files).forEach(function(p){
-      var t = S.editors.textOf(p); // gồm cả nội dung chưa lưu đang mở trong editor
-      files[p] = (ws.bom[p] ? '\uFEFF' : '') + (t == null ? ws.files[p] : t); // giữ BOM
+      var txt = S.editors.textOf(p); // gồm cả nội dung chưa lưu đang mở trong editor
+      files[p] = (ws.bom[p] ? '\uFEFF' : '') + (txt == null ? ws.files[p] : txt); // giữ BOM
     });
     exportData(ws.rec.name, files, Object.keys(ws.dirs), ws.metaJSON());
   }
@@ -441,41 +444,41 @@
     };
 
     /** <summary>Vẽ lại nội dung tab (thẻ xem trước phụ thuộc lựa chọn hiện tại).</summary> */
-    function pane(t){
-      if (t === 'syntax') return S.syntax.paneHtml();
+    function pane(tb){
+      if (tb === 'syntax') return S.syntax.paneHtml();
       var ui = T.current('ui'), bg = T.find('bg', T.current('bg')), code = T.find('code', T.current('code'));
       var cards = '';
-      if (t === 'combo') {
+      if (tb === 'combo') {
         var cur = T.currentCombo();
         cards = T.combos.map(function(c){
           var u = T.find('ui', c.ui), b = T.find('bg', c.bg), k = T.find('code', c.code);
           return themeCard('combo', c.id, c.id === cur,
             '<span class="th-sw slim">' + u.sw.map(function(x){ return '<i style="background:' + x + '"></i>'; }).join('') + '</span>' + codeSample(b.c, k.pv),
-            c.name, u.name + ' · ' + b.name + ' · ' + k.name);
+            t(c.name), t(u.name) + ' · ' + t(b.name) + ' · ' + t(k.name));
         }).join('');
-        if (!cur) cards = '<p class="th-custom"><i class="fa-solid fa-sliders"></i> Custom mix: ' + esc(T.find('ui', ui).name + ' · ' + bg.name + ' · ' + code.name) + '</p>' + cards;
-      } else if (t === 'ui') {
+        if (!cur) cards = '<p class="th-custom"><i class="fa-solid fa-sliders"></i> ' + esc(t('Custom mix:') + ' ' + t(T.find('ui', ui).name) + ' · ' + t(bg.name) + ' · ' + t(code.name)) + '</p>' + cards;
+      } else if (tb === 'ui') {
         cards = L.ui.items.map(function(u){
-          return themeCard('ui', u.id, u.id === ui, '<span class="th-sw">' + u.sw.map(function(x){ return '<i style="background:' + x + '"></i>'; }).join('') + '</span>', u.name, u.note);
+          return themeCard('ui', u.id, u.id === ui, '<span class="th-sw">' + u.sw.map(function(x){ return '<i style="background:' + x + '"></i>'; }).join('') + '</span>', t(u.name), t(u.note));
         }).join('');
-      } else if (t === 'bg') {
+      } else if (tb === 'bg') {
         cards = L.bg.items.map(function(b){
-          return themeCard('bg', b.id, b.id === bg.id, codeSample(b.c, code.pv), b.name, b.tone === 'dark' ? 'Dark' : 'Light',
-            b.tone !== code.tone ? 'Your code colors are made for ' + code.tone + ' backgrounds' : '');
+          return themeCard('bg', b.id, b.id === bg.id, codeSample(b.c, code.pv), t(b.name), t(b.tone === 'dark' ? 'Dark' : 'Light'),
+            b.tone !== code.tone ? t(code.tone === 'dark' ? 'Your code colors are made for dark backgrounds' : 'Your code colors are made for light backgrounds') : '');
         }).join('');
       } else {
         cards = L.code.items.map(function(k){
-          return themeCard('code', k.id, k.id === code.id, codeSample(bg.c, k.pv), k.name, 'For ' + k.tone + ' backgrounds',
-            k.tone !== bg.tone ? 'Hard to read on your ' + bg.tone + ' background' : '');
+          return themeCard('code', k.id, k.id === code.id, codeSample(bg.c, k.pv), t(k.name), t(k.tone === 'dark' ? 'For dark backgrounds' : 'For light backgrounds'),
+            k.tone !== bg.tone ? t(bg.tone === 'dark' ? 'Hard to read on your dark background' : 'Hard to read on your light background') : '');
         }).join('');
       }
-      return '<p>' + HINT[t] + '</p><div class="th-grid">' + cards + '</div>';
+      return '<p>' + esc(t(HINT[tb])) + '</p><div class="th-grid">' + cards + '</div>';
     }
 
     S.ui.settingsDialog({
       title: 'Themes', tab: tab, render: pane,
       tabs: TABS.map(function(x){ return { id: x[0], icon: x[1], name: x[2] }; }),
-      onShow: function(t){ tab = t; },
+      onShow: function(id){ tab = id; },
       onOpen: function(d, api){
         // Tab Syntax colors: tự xử lý chọn màu / kiểu chữ / xuất nhập
         S.syntax.bindPane(api.pane, api.draw);
@@ -495,13 +498,13 @@
   function news(){
     S.ui.dialog({
       title: 'December 2026 Feature Update',
-      html: '<p>The first build of Everlyn Studio, a Lua IDE made only for Mini World.</p><ul>' +
-        '<li><b>Get started</b>: recent projects grouped by date, search (Alt+S), pin and remove.</li>' +
-        '<li><b>Projects</b>: real folders and .lua files on this computer (code is never kept inside the browser), import and export .mwproj.</li>' +
-        '<li><b>Editor</b>: Monaco with Lua highlighting, tabs, explorer, search in project, Ctrl+S to save.</li>' +
-        '<li><b>Split editors</b>: split right or down (Ctrl+\\), drag tabs between groups or to an edge, pin and preview tabs. Your layout comes back next time.</li>' +
-        '<li><b>Editor settings</b> (Ctrl+,): 10 bundled code fonts or your own, font size steps, Ctrl + mouse wheel zoom, minimap on or off.</li>' +
-        '</ul><p>Coming next: Mini World API completion, go to definition, find references, unused variable warnings and type tracking.</p>'
+      html: '<p>' + esc(t('The first build of Everlyn Studio, a Lua IDE made only for Mini World.')) + '</p><ul>' +
+        '<li>' + t('<b>Get started</b>: recent projects grouped by date, search (Alt+S), pin and remove.') + '</li>' +
+        '<li>' + t('<b>Projects</b>: real folders and .lua files on this computer (code is never kept inside the browser), import and export .mwproj.') + '</li>' +
+        '<li>' + t('<b>Editor</b>: Monaco with Lua highlighting, tabs, explorer, search in project, Ctrl+S to save.') + '</li>' +
+        '<li>' + t('<b>Split editors</b>: split right or down (Ctrl+\\), drag tabs between groups or to an edge, pin and preview tabs. Your layout comes back next time.') + '</li>' +
+        '<li>' + t('<b>Editor settings</b> (Ctrl+,): 10 bundled code fonts or your own, font size steps, Ctrl + mouse wheel zoom, minimap on or off.') + '</li>' +
+        '</ul><p>' + esc(t('Coming next: Mini World API completion, go to definition, find references, unused variable warnings and type tracking.')) + '</p>'
     });
   }
   //#endregion

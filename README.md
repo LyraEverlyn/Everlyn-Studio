@@ -2,7 +2,7 @@
 
 IDE web chỉ dành cho Lua của Mini World. HTML/CSS/JS tĩnh, không có bước build (`.nojekyll`).
 Bố cục lấy cảm hứng từ màn hình "Get started" của Visual Studio, giao diện theo phong cách Lyra Night.
-Một ngôn ngữ giao diện (tiếng Anh), không có hệ thống đa ngôn ngữ.
+Hai ngôn ngữ giao diện: English và Tiếng Việt, chọn trong Editor settings › Language (đổi ngay, không cần tải lại). Chữ gốc viết bằng tiếng Anh trong code qua `S.i18n.t()` / `tn()`, bản dịch nằm trong `assets/js/i18n/vi.js` (khóa = chữ tiếng Anh). Ngôn ngữ tài liệu (gợi ý, hover, sự kiện, Tra cứu API) là một cài đặt riêng ở cùng tab. Tên khối/vật phẩm/sinh vật chưa có bản dịch nên dùng chung. Menu có sẵn của Monaco (chuột phải trong vùng code, Ctrl+F) vẫn là tiếng Anh. Thêm `?i18n-missing` vào URL để gom chuỗi chưa dịch vào `Studio.i18n.missing`.
 
 Chạy thử: mở bằng một web server tĩnh bất kỳ (vd `python -m http.server`), hoặc bật GitHub Pages cho nhánh `main`.
 Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`: lần đầu người dùng xác nhận thư mục một lần (hộp chọn mở sẵn ở Documents, vì trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`), lần sau tạo thẳng không hỏi; đổi được bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục khác cũng mở ở Documents. Code KHÔNG bao giờ được lưu trong trình duyệt (trình duyệt chỉ nhớ danh sách gần đây, handle và cài đặt). Cần Chrome, Edge hoặc Opera (File System Access API); trình duyệt khác (Firefox, Safari, Brave chưa bật cờ) bị chặn tạo/mở dự án và được hướng dẫn cách bật. Dự án cũ còn lưu trong trình duyệt được nhắc chuyển ra máy (hoặc tải bản sao lưu .mwproj). Thanh trạng thái cho biết đã lưu / chưa lưu / đang lưu / lưu lỗi (kèm cách khắc phục) / mất quyền; có tự lưu (tắt, sau 1 giây, khi rời editor); tệp bị sửa hoặc xóa bởi chương trình khác được phát hiện khi quay lại cửa sổ (so sánh, ghi đè hoặc dùng bản trên đĩa).
@@ -28,7 +28,9 @@ assets/js/_logo.js                  Lấy logo mã hóa qua Worker, vẽ lên ca
 assets/js/_store.js                 IndexedDB: danh sách gần đây, handle thư mục/tệp (không lưu code)
 assets/js/_disk.js                  Ghi tệp an toàn, quyền truy cập, lỗi → nguyên nhân + cách khắc phục, trình duyệt không hỗ trợ
 assets/js/_workspace.js             Dự án trên ổ đĩa (File System Access API), phát hiện tệp bị sửa/thêm/xóa ở ngoài
-assets/js/_ui.js                    Toast, dialog, menu nổi
+assets/js/_i18n.js                  Ngôn ngữ giao diện: t()/tn(), dịch chữ tĩnh của index.html, báo module vẽ lại khi đổi
+assets/js/i18n/vi.js                Từ điển tiếng Việt cho giao diện
+assets/js/_ui.js                    Toast, dialog, menu nổi (tự dịch nhãn)
 assets/js/_recent.js                Thẻ dự án gần đây: nhóm theo ngày, lọc, tìm, ghim, xóa
 assets/js/_actions.js               Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
 assets/js/_settings.js              Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap; tab Features bật/tắt mọi tính năng nhỏ (có ô tìm); xuất/nhập toàn bộ cài đặt .json
@@ -74,7 +76,7 @@ API Mini World lấy từ API Pack (mọi mảnh của ngôn ngữ tài liệu, 
 
 ## Lỗi, cảnh báo và tham chiếu
 
-Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), bỏ qua script đang tắt; thông điệp theo ngôn ngữ tài liệu (English / Tiếng Việt). Mỗi luật chỉnh được mức Off / Hint / Info / Warning / Error trong Editor settings › Problems.
+Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), bỏ qua script đang tắt; thông điệp theo ngôn ngữ giao diện (English / Tiếng Việt). Mỗi luật chỉnh được mức Off / Hint / Info / Warning / Error trong Editor settings › Problems.
 
 | Luật | Mặc định | Báo khi |
 |---|---|---|
@@ -133,6 +135,7 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Toàn bộ API Mini World (33 module, enum, ErrorCode, JSON, LoadLuaScript): gợi ý, chữ ký hàm, hover theo ngôn ngữ tài liệu
 - [ ] ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
 - [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems
+- [x] Giao diện hai ngôn ngữ English / Tiếng Việt (Editor settings › Language)
 - [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 
 ## Bản quyền

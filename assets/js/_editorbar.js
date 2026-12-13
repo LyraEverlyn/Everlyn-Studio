@@ -11,20 +11,20 @@
  */
 (function(S){
   'use strict';
-  var E = S.editors, W = S.Workspace;
+  var E = S.editors, W = S.Workspace, t = S.i18n.t, tn = S.i18n.tn;
 
   //#region [Render]
   /** <summary>Dựng khung thanh dưới (một lần cho mỗi nhóm).</summary> */
   function build(g){
     g.foot.innerHTML =
-      '<button class="ef-btn ef-zoom" data-f="zoom" title="Zoom (Ctrl+wheel, Ctrl+= / Ctrl+-)"><span></span><i class="fa-solid fa-chevron-down"></i></button>' +
+      '<button class="ef-btn ef-zoom" data-f="zoom"><span></span><i class="fa-solid fa-chevron-down"></i></button>' +
       '<button class="ef-btn ef-issues" data-f="issues"></button>' +
-      '<span class="ef-nav"><button class="ef-btn" data-f="prev" title="Previous issue (Shift+F8)"><i class="fa-solid fa-chevron-up"></i></button>' +
-        '<button class="ef-btn" data-f="next" title="Next issue (F8)"><i class="fa-solid fa-chevron-down"></i></button></span>' +
+      '<span class="ef-nav"><button class="ef-btn" data-f="prev"><i class="fa-solid fa-chevron-up"></i></button>' +
+        '<button class="ef-btn" data-f="next"><i class="fa-solid fa-chevron-down"></i></button></span>' +
       '<span class="ef-sep"></span>' +
-      '<button class="ef-btn ef-event" data-f="event"><i class="fa-solid fa-bolt"></i> Event</button>' +
+      '<button class="ef-btn ef-event" data-f="event"><i class="fa-solid fa-bolt"></i> <span></span></button>' +
       '<button class="ef-btn ef-id" data-f="id"><i class="fa-solid fa-hashtag"></i> ID</button>' +
-      '<button class="ef-btn ef-clean" data-f="clean" title="Code cleanup: format, fix indentation, remove trailing spaces"><i class="fa-solid fa-broom"></i></button>' +
+      '<button class="ef-btn ef-clean" data-f="clean"><i class="fa-solid fa-broom"></i></button>' +
       '<span class="ef-gap"></span>' +
       '<span class="ef-pos"></span>' +
       '<button class="ef-btn" data-f="indent"></button>' +
@@ -45,6 +45,12 @@
     if (!model) return;
     hookMarkers();
     var q = function(s){ return g.foot.querySelector(s); };
+    // Chữ cố định: đặt mỗi lần cập nhật để theo ngôn ngữ giao diện
+    q('.ef-zoom').title = t('Zoom (Ctrl+wheel, Ctrl+= / Ctrl+-)');
+    q('[data-f=prev]').title = t('Previous issue (Shift+F8)');
+    q('[data-f=next]').title = t('Next issue (F8)');
+    q('.ef-event span').textContent = t('Event');
+    q('.ef-clean').title = t('Code cleanup: format, fix indentation, remove trailing spaces');
 
     var base = S.settings.get('fontSize'), pct = Math.round(S.settings.fontSize() / base * 100);
     q('.ef-zoom span').textContent = pct + ' %';
@@ -54,30 +60,30 @@
     is.className = 'ef-btn ef-issues' + (err ? ' err' : warn ? ' warn' : ' ok');
     is.innerHTML = mk.length
       ? (err ? '<i class="fa-solid fa-circle-xmark"></i> ' + err + ' ' : '') + (warn ? '<i class="fa-solid fa-triangle-exclamation"></i> ' + warn : '')
-      : '<i class="fa-solid fa-circle-check"></i> No issues found';
-    is.title = mk.length ? 'Go to the next issue (F8)' : 'No errors or warnings in this file';
+      : '<i class="fa-solid fa-circle-check"></i> ' + S.ui.esc(t('No issues found'));
+    is.title = t(mk.length ? 'Go to the next issue (F8)' : 'No errors or warnings in this file');
     q('.ef-nav').hidden = !mk.length;
 
     var evb = q('.ef-event');
     evb.hidden = !/\.lua$/i.test(path || '') || !S.mwEvents || S.settings.get('eventButton') === false;
     q('.ef-clean').hidden = S.settings.get('cleanButton') === false;
-    evb.title = 'Register a Mini World event (' + S.settings.get('eventKey') + ')';
+    evb.title = t('Register a Mini World event ({0})', S.settings.get('eventKey'));
     var idb = q('.ef-id');
     idb.hidden = !/\.lua$/i.test(path || '') || !S.mwIds || S.settings.get('idButton') === false;
-    idb.title = 'Insert a block, item or creature ID. On a number: pick another ID (' + S.settings.get('idKey') + ')';
+    idb.title = t('Insert a block, item or creature ID. On a number: pick another ID ({0})', S.settings.get('idKey'));
 
     var pos = ed.getPosition() || { lineNumber: 1, column: 1 };
-    q('.ef-pos').textContent = 'Ln: ' + pos.lineNumber + ', Ch: ' + pos.column;
+    q('.ef-pos').textContent = t('Ln: {0}, Ch: {1}', pos.lineNumber, pos.column);
 
     var o = model.getOptions(), ib = q('[data-f=indent]');
     ib.textContent = o.insertSpaces ? 'SPC' : 'TAB';
-    ib.title = 'Indentation: ' + (o.insertSpaces ? 'spaces' : 'tabs') + ', size ' + o.tabSize + '. Click to change.';
+    ib.title = t(o.insertSpaces ? 'Indentation: spaces, size {0}. Click to change.' : 'Indentation: tabs, size {0}. Click to change.', o.tabSize);
     var eb = q('[data-f=eol]');
     eb.textContent = model.getEOL() === '\r\n' ? 'CRLF' : 'LF';
-    eb.title = 'Line endings: ' + (model.getEOL() === '\r\n' ? 'CRLF (Windows)' : 'LF (Unix)') + '. Click to change.';
+    eb.title = t('Line endings: {0}. Click to change.', model.getEOL() === '\r\n' ? 'CRLF (Windows)' : 'LF (Unix)');
     var ws = E.workspace(), bom = !!(ws && path && ws.bom[path]), nb = q('[data-f=enc]');
-    nb.textContent = bom ? 'UTF-8 with BOM' : 'UTF-8';
-    nb.title = 'Encoding: ' + nb.textContent + '. Click to change.';
+    nb.textContent = bom ? t('UTF-8 with BOM') : 'UTF-8';
+    nb.title = t('Encoding: {0}. Click to change.', nb.textContent);
   }
 
   function updateAll(){ E.groups().forEach(update); }
@@ -127,7 +133,7 @@
     else if (model.getLineContent(n).trim()) edits.push({ range: new monaco.Range(n, model.getLineMaxColumn(n), n, model.getLineMaxColumn(n)), text: model.getEOL() });
     if (!edits.length) { S.ui.toast('Nothing to clean up.'); return; }
     ed.pushUndoStop(); ed.executeEdits('cleanup', edits); ed.pushUndoStop();
-    S.ui.toast('Cleaned up ' + (changed || 'the end of') + (changed ? ' line' + (changed > 1 ? 's' : '') : ' the file') + '. Ctrl+Z to undo.', 'ok');
+    S.ui.toast(changed ? tn(changed, 'Cleaned up {0} line. Ctrl+Z to undo.', 'Cleaned up {0} lines. Ctrl+Z to undo.') : t('Cleaned up the end of the file. Ctrl+Z to undo.'), 'ok');
   }
 
   var ACT = {
@@ -139,7 +145,7 @@
       var base = S.settings.get('fontSize'), cur = S.settings.fontSize(), sizes = S.settings.SIZES, b = 0;
       sizes.forEach(function(s, i){ if (Math.abs(s - base) < Math.abs(sizes[b] - base)) b = i; });
       var items = sizes.map(function(s, i){
-        return { label: Math.round(s / base * 100) + ' %' + (i === b ? ' (default)' : ''), icon: check(s === cur), run: function(){ S.settings.set('zoom', i - b); } };
+        return { label: Math.round(s / base * 100) + ' %' + (i === b ? ' ' + t('(default)') : ''), icon: check(s === cur), run: function(){ S.settings.set('zoom', i - b); } };
       }).reverse();
       popup(btn, items);
     },
@@ -180,7 +186,7 @@
         if (on === bom) return;
         if (on) ws.bom[path] = 1; else delete ws.bom[path];
         E.save(path).then(function(ok){
-          if (ok) S.ui.toast('Saved ' + W.baseOf(path) + ' as ' + (on ? 'UTF-8 with BOM' : 'UTF-8') + '.', 'ok');
+          if (ok) S.ui.toast(t('Saved {0} as {1}.', W.baseOf(path), on ? t('UTF-8 with BOM') : 'UTF-8'), 'ok');
           updateAll();
         });
       }
@@ -193,5 +199,6 @@
   //#endregion
 
   E.hooks.foot = update;
+  S.i18n.on(updateAll);
   E.hooks.zoom = updateAll; // cỡ chữ/zoom đổi ở bất kỳ đâu
 })(window.Studio = window.Studio || {});

@@ -25,6 +25,9 @@
   }
 
   S.ui = { esc: esc, fileIcon: fileIcon };
+  // Nhãn truyền vào toast / dialog / menu là chuỗi gốc tiếng Anh: tự dịch theo ngôn ngữ giao diện (_i18n.js).
+  // Chuỗi đã dịch sẵn (có tham số) đi qua t() lần nữa vẫn giữ nguyên.
+  var t = S.i18n.t;
   //#endregion
 
   //#region [Toast]
@@ -36,7 +39,7 @@
   S.ui.toast = function(msg, type){
     var box = document.getElementById('toasts'), t = document.createElement('div');
     t.className = 'toast ' + (type || '');
-    t.textContent = msg;
+    t.textContent = S.i18n.t(msg);
     box.appendChild(t);
     setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); }, 300); }, 3200);
   };
@@ -59,11 +62,11 @@
       var prev = document.activeElement;
       dlg.classList.toggle('wide', !!o.wide);
       dlg.classList.toggle('bare', !!o.bare);
-      dlg.innerHTML = o.bare ? (o.html || '') : '<h3>' + esc(o.title) + '</h3>' + (o.html || '') +
+      dlg.innerHTML = o.bare ? (o.html || '') : '<h3>' + esc(t(o.title)) + '</h3>' + (o.html || '') +
         '<div class="dlg-acts">' +
-          (o.extra ? '<button class="btn" data-x="' + esc(o.extra.x) + '">' + esc(o.extra.label) + '</button>' : '') +
-          (o.ok ? '<button class="btn" data-x="cancel">' + esc(o.cancel || 'Cancel') + '</button><button class="btn btn-primary" data-x="ok">' + esc(o.ok) + '</button>'
-                : '<button class="btn btn-primary" data-x="cancel">Close</button>') +
+          (o.extra ? '<button class="btn" data-x="' + esc(o.extra.x) + '">' + esc(t(o.extra.label)) + '</button>' : '') +
+          (o.ok ? '<button class="btn" data-x="cancel">' + esc(t(o.cancel || 'Cancel')) + '</button><button class="btn btn-primary" data-x="ok">' + esc(t(o.ok)) + '</button>'
+                : '<button class="btn btn-primary" data-x="cancel">' + esc(t('Close')) + '</button>') +
         '</div>';
       wrap.hidden = false;
 
@@ -99,7 +102,7 @@
 
   /** <summary>Hộp thoại xác nhận. Trả Promise&lt;boolean&gt;.</summary> */
   S.ui.confirm = function(title, text, ok){
-    return S.ui.dialog({ title: title, html: '<p>' + esc(text) + '</p>', ok: ok || 'OK' }).then(function(v){ return !!v; });
+    return S.ui.dialog({ title: title, html: '<p>' + esc(t(text)) + '</p>', ok: ok || 'OK' }).then(function(v){ return !!v; });
   };
 
   /**
@@ -109,11 +112,11 @@
   S.ui.prompt = function(title, label, value, validate){
     return S.ui.dialog({
       title: title, ok: 'OK',
-      html: '<label class="field-lab" for="dlgIn">' + esc(label) + '</label><div class="field"><input id="dlgIn" spellcheck="false" value="' + esc(value || '') + '"></div><p class="field-err" id="dlgErr" hidden></p>',
+      html: '<label class="field-lab" for="dlgIn">' + esc(t(label)) + '</label><div class="field"><input id="dlgIn" spellcheck="false" value="' + esc(value || '') + '"></div><p class="field-err" id="dlgErr" hidden></p>',
       onOk: function(d){
-        var v = d.querySelector('#dlgIn').value.trim(), err = validate ? validate(v) : (v ? '' : 'Please enter a value.');
+        var v = d.querySelector('#dlgIn').value.trim(), err = validate ? validate(v) : (v ? '' : t('Please enter a value.'));
         var e = d.querySelector('#dlgErr');
-        if (err) { e.textContent = err; e.hidden = false; return false; }
+        if (err) { e.textContent = t(err); e.hidden = false; return false; }
         return v;
       }
     });
@@ -134,7 +137,7 @@
     S.ui.closeMenu();
     menu.innerHTML = items.map(function(it, i){
       if (it === '-') return '<hr>';
-      return '<button role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : '') + '><i class="' + (it.icon || '') + '"></i><span>' + esc(it.label) + '</span>' + (it.kbd ? '<kbd>' + esc(it.kbd) + '</kbd>' : '') + '</button>';
+      return '<button role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : '') + '><i class="' + (it.icon || '') + '"></i><span>' + esc(t(it.label)) + '</span>' + (it.kbd ? '<kbd>' + esc(it.kbd) + '</kbd>' : '') + '</button>';
     }).join('');
     menu.hidden = false;
     var r = menu.getBoundingClientRect();
@@ -159,6 +162,8 @@
     var cb = onMenuClose; onMenuClose = null;
     if (cb) cb();
   };
+  // Đổi ngôn ngữ giao diện: menu đang mở mang nhãn cũ nên đóng lại
+  S.i18n.on(function(){ S.ui.closeMenu(); });
 
   /** <summary>Mũi tên lên/xuống di chuyển trong menu, Esc đóng.</summary> */
   menu.addEventListener('keydown', function(e){

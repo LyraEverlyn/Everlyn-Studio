@@ -14,7 +14,9 @@
 (function(S){
   'use strict';
   var CREATIVE = 'creative', UI = 'ui';
-  var LABEL = { creative: 'Creative Tools', ui: 'UI Editor', other: 'Other files' };
+  // Tên hiển thị của các phạm vi: đọc lúc dùng nên luôn theo ngôn ngữ giao diện (tiếng Việt theo tên trong game)
+  var LABEL_EN = { creative: 'Creative Tools', ui: 'UI Editor', other: 'Other files' }, LABEL = {};
+  Object.keys(LABEL_EN).forEach(function(k){ Object.defineProperty(LABEL, k, { enumerable: true, get: function(){ return S.i18n.t(LABEL_EN[k]); } }); });
   var ws = null;
 
   //#region [Scope]
@@ -27,7 +29,7 @@
     if (parts[0] === CREATIVE && parts.length > 1) return { id: 'creative', kind: 'creative', label: LABEL.creative };
     if (parts[0] === UI) {
       // Tệp nằm thẳng trong ui/ không thuộc UI nào: tự đứng riêng
-      if (parts.length < 3) return { id: 'loose:' + path, kind: 'loose', label: LABEL.ui + ' (no UI)' };
+      if (parts.length < 3) return { id: 'loose:' + path, kind: 'loose', label: S.i18n.t('{0} (no UI)', LABEL.ui) };
       return { id: 'ui:' + parts[1], kind: 'ui', ui: parts[1], label: LABEL.ui + ' › ' + parts[1] };
     }
     return { id: 'other', kind: 'other', label: LABEL.other };

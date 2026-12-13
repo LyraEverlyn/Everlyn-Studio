@@ -19,11 +19,11 @@
  */
 (function(S){
   'use strict';
-  var P = S.luaParse, IS = S.intellisense;
+  var P = S.luaParse, IS = S.intellisense, t = S.i18n.t;
   var OWNER = 'everlyn', SOURCE = 'Everlyn Studio';
 
   //#region [Rules]
-  /** <summary>Các luật: id (dùng trong chú thích ---@diagnostic), mức mặc định, tên + mô tả (giao diện tiếng Anh).</summary> */
+  /** <summary>Các luật: id (dùng trong chú thích ---@diagnostic), mức mặc định, tên + mô tả (chuỗi gốc tiếng Anh, dịch lúc vẽ bằng t()).</summary> */
   var RULES = [
     { id: 'syntax', group: 'syntax', def: 'error', name: 'Syntax errors', note: 'Missing end, unfinished strings, code after return or break' },
     { id: 'undefined-global', group: 'names', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
@@ -80,7 +80,7 @@
   var BLOCKED = { require: 1, dofile: 1, loadfile: 1, loadstring: 2, load: 2, module: 1, io: 1, package: 1, setfenv: 1, getfenv: 1, collectgarbage: 1, newproxy: 1 };
   //#endregion
 
-  //#region [Messages] Thông điệp [en, vi]; {0}, {1}... được thay bằng tham số
+  //#region [Messages] Thông điệp [en, vi] theo ngôn ngữ giao diện; {0}, {1}... được thay bằng tham số
   var M = {
     expected: ["'{0}' expected", "Thiếu '{0}'"],
     closeEnd: ["Missing '{0}' to close this '{1}'", "Thiếu '{0}' để đóng '{1}' này"],
@@ -127,7 +127,7 @@
   var TYPE_VI = { number: 'một số', string: 'một chuỗi', boolean: 'một giá trị boolean' };
   var TYPE_EN = { number: 'number', string: 'string', boolean: 'boolean' };
 
-  function vi(){ return S.settings.get('docsLang') === 'vi'; }
+  function vi(){ return S.i18n.lang() === 'vi'; }
   /** <summary>Tên gần nhất trong danh sách (khoảng cách Levenshtein ≤ 1/3 độ dài, không phân biệt hoa thường), null nếu không có.</summary> */
   function closest(w, list){
     var best = null, bd = Math.max(2, Math.floor(w.length / 3)) + 1, lw = w.toLowerCase();
@@ -645,7 +645,7 @@
     installed = true;
     var reg = monaco.editor.registerCommand ? function(id, fn){ monaco.editor.registerCommand(id, fn); return id; } : function(){ return null; };
     var cmdIgnore = reg('everlyn.ignoreGlobal', function(_, name){ addIgnored(name); });
-    var cmdOff = reg('everlyn.ruleOff', function(_, rule){ setRule(rule, 'off'); S.ui.toast((vi() ? 'Đã tắt luật ' : 'Turned off the rule ') + rule + (vi() ? '. Bật lại trong Editor settings › Problems.' : '. Turn it back on in Editor settings › Problems.'), 'ok'); });
+    var cmdOff = reg('everlyn.ruleOff', function(_, rule){ setRule(rule, 'off'); S.ui.toast(t('Turned off the rule {0}. Turn it back on in Editor settings › Problems.', rule), 'ok'); });
 
     monaco.languages.registerCodeActionProvider('lua', {
       provideCodeActions: function(model, range, ctx){
@@ -658,7 +658,7 @@
             if (/^unused-/.test(rule) && /^[A-Za-z]\w*$/.test(word)) {
               var refs = S.symbols.references(path, model.getOffsetAt({ lineNumber: m.startLineNumber, column: m.startColumn }), true);
               if (refs && refs.sym.kind === 'local') acts.push({
-                title: vi() ? "Thêm _ trước '" + word + "' (đánh dấu cố ý không dùng)" : "Prefix '" + word + "' with _ (mark it as intentionally unused)",
+                title: t("Prefix '{0}' with _ (mark it as intentionally unused)", word),
                 kind: 'quickfix', diagnostics: [m], isPreferred: true,
                 edit: { edits: refs.locs.map(function(l){
                   var a = model.getPositionAt(l.at);
@@ -667,19 +667,19 @@
               });
             }
             if (rule === 'undefined-global' && cmdIgnore && /^[A-Za-z_]\w*$/.test(word)) acts.push({
-              title: vi() ? "Bỏ qua tên toàn cục '" + word + "' (thêm vào danh sách bỏ qua)" : "Ignore the global '" + word + "' (add it to ignored globals)",
-              kind: 'quickfix', diagnostics: [m], command: { id: cmdIgnore, title: 'Ignore global', arguments: [word] }
+              title: t("Ignore the global '{0}' (add it to ignored globals)", word),
+              kind: 'quickfix', diagnostics: [m], command: { id: cmdIgnore, title: t('Ignore global'), arguments: [word] }
             });
             if (rule) {
               var ln = m.startLineNumber, text = model.getLineContent(ln), indent = /^\s*/.exec(text)[0];
               acts.push({
-                title: vi() ? 'Bỏ qua ' + rule + ' ở dòng này' : 'Ignore ' + rule + ' on this line',
+                title: t('Ignore {0} on this line', rule),
                 kind: 'quickfix', diagnostics: [m],
                 edit: { edits: [{ resource: model.uri, versionId: model.getVersionId(), textEdit: { range: new monaco.Range(ln, 1, ln, 1), text: indent + '---@diagnostic disable-next-line: ' + rule + model.getEOL() } }] }
               });
               if (cmdOff && rule !== 'syntax') acts.push({
-                title: vi() ? 'Tắt luật ' + rule + ' cho mọi tệp' : 'Turn off the ' + rule + ' rule everywhere',
-                kind: 'quickfix', diagnostics: [m], command: { id: cmdOff, title: 'Turn off rule', arguments: [rule] }
+                title: t('Turn off the {0} rule everywhere', rule),
+                kind: 'quickfix', diagnostics: [m], command: { id: cmdOff, title: t('Turn off rule'), arguments: [rule] }
               });
             }
           });
@@ -708,7 +708,7 @@
     var cur = String(S.prefs.get('diagIgnore', '') || '').trim();
     if (ignored()[name]) return;
     setIgnore(cur ? cur + ', ' + name : name);
-    S.ui.toast((vi() ? 'Đã bỏ qua ' : 'Now ignoring ') + name + (vi() ? '. Sửa danh sách trong Editor settings › Problems.' : '. Edit the list in Editor settings › Problems.'), 'ok');
+    S.ui.toast(t('Now ignoring {0}. Edit the list in Editor settings › Problems.', name), 'ok');
   }
 
   /** <summary>HTML mục Problems của hộp Editor settings (_settings.js gọi khi vẽ).</summary> */
@@ -716,24 +716,24 @@
     var esc = S.ui.esc;
     function row(r){
         var cur = sevOf(r.id);
-        return '<div class="dg-rule"><span><b>' + esc(r.name) + '</b><small>' + esc(r.note) + ' · <code>' + r.id + '</code></small></span>' +
+        return '<div class="dg-rule"><span><b>' + esc(t(r.name)) + '</b><small>' + esc(t(r.note)) + ' · <code>' + r.id + '</code></small></span>' +
           '<span class="fs-steps dg-sevs">' + SEVS.map(function(s){
-            return '<button class="fs-step dg-' + s + (s === cur ? ' on' : '') + '" data-dg-rule="' + r.id + '" data-dg-sev="' + s + '" title="' + SEV_NAME[s] + (s === r.def ? ' (default)' : '') + '">' + SEV_NAME[s] + '</button>';
+            return '<button class="fs-step dg-' + s + (s === cur ? ' on' : '') + '" data-dg-rule="' + r.id + '" data-dg-sev="' + s + '" title="' + esc(t(SEV_NAME[s]) + (s === r.def ? ' ' + t('(default)') : '')) + '">' + esc(t(SEV_NAME[s])) + '</button>';
           }).join('') + '</span></div>';
     }
-    return '<p class="fs-zoom">How each check is reported. Turn one off for a single line with a comment like <code>---@diagnostic disable-next-line: unused-local</code>.</p>' +
+    return '<p class="fs-zoom">' + t('How each check is reported. Turn one off for a single line with a comment like {0}.', '<code>---@diagnostic disable-next-line: unused-local</code>') + '</p>' +
       GROUPS.map(function(g){
-        return '<h4 class="fs-h dg-group"><i class="' + g.icon + '"></i> ' + g.name + '</h4><div class="dg-rules">' +
+        return '<h4 class="fs-h dg-group"><i class="' + g.icon + '"></i> ' + esc(t(g.name)) + '</h4><div class="dg-rules">' +
           RULES.filter(function(r){ return r.group === g.id; }).map(row).join('') + '</div>';
       }).join('') +
-      '<h4 class="fs-h dg-group"><i class="fa-solid fa-ban"></i> Ignored names</h4>' +
-      '<div class="fs-toggle fs-choice dg-ignore"><span><b>Ignored globals</b><small>Global names made outside your scripts, separated by commas. Mini World API names (Game, Actor, Player, UI…) are always known.</small>' +
-        '<span class="field"><input id="dgIgnore" spellcheck="false" placeholder="e.g. MyLib, Config" value="' + esc(S.prefs.get('diagIgnore', '') || '') + '"></span></span></div>';
+      '<h4 class="fs-h dg-group"><i class="fa-solid fa-ban"></i> ' + esc(t('Ignored names')) + '</h4>' +
+      '<div class="fs-toggle fs-choice dg-ignore"><span><b>' + esc(t('Ignored globals')) + '</b><small>' + esc(t('Global names made outside your scripts, separated by commas. Mini World API names (Game, Actor, Player, UI…) are always known.')) + '</small>' +
+        '<span class="field"><input id="dgIgnore" spellcheck="false" placeholder="' + esc(t('e.g. MyLib, Config')) + '" value="' + esc(S.prefs.get('diagIgnore', '') || '') + '"></span></span></div>';
   }
   //#endregion
 
-  // Đổi ngôn ngữ tài liệu: thông điệp đổi theo
-  S.settings.on(function(k){ if (k === 'docsLang') schedule(0); });
+  // Đổi ngôn ngữ giao diện: thông điệp đổi theo
+  S.i18n.on(function(){ schedule(0); });
 
   S.diagnostics = {
     RULES: RULES, OWNER: OWNER, SOURCE: SOURCE, install: install, check: check, run: run, schedule: schedule, counts: counts,
