@@ -1,7 +1,8 @@
 /**
  * <summary>
  * [Op symbols] Hai tiện ích khi gõ toán tử Lua, mỗi cái bật/tắt riêng trong Editor settings › Editor:
- * - Vẽ toán tử nhiều ký tự thành ký hiệu dễ nhìn (ý tưởng từ Fira Code): == ~= <= >= .. ... ::
+ * - Vẽ toán tử nhiều ký tự thành ký hiệu dễ nhìn (ý tưởng từ Fira Code): == ~= <= >= ::
+ *   .. và ... (chấm giữa dòng) chỉ vẽ khi bật thêm opDots (mặc định tắt: người dùng muốn dấu chấm bình thường).
  *   Chỉ là phần hiển thị: tệp vẫn giữ nguyên chữ gốc (sao chép, lưu, tìm kiếm đều thấy ~=, <=...), mọi font đều dùng được.
  *   Cách làm: decoration của Monaco làm chữ gốc trong suốt (vẫn giữ đúng bề rộng cột) rồi vẽ ký hiệu đè lên bằng ::after (CSS).
  *   Con trỏ hoặc vùng chọn chạm vào toán tử thì hiện lại chữ gốc để dễ sửa.
@@ -16,6 +17,8 @@
   /** <summary>Toán tử → hậu tố class CSS (ký hiệu vẽ ở _op-symbols.css).</summary> */
   var CLS = { '==': 'eq', '~=': 'ne', '<=': 'le', '>=': 'ge', '..': 'cat', '...': 'va', '::': 'dc' };
   /** <summary>Toán tử gõ ngược → toán tử đúng.</summary> */
+  /** <summary>Toán tử chỉ vẽ khi bật opDots.</summary> */
+  var DOTS = { '..': 1, '...': 1 };
   var FIX = { '>': '>=', '<': '<=' };
   var MARGIN = 80; // số dòng vẽ thêm phía trên / dưới vùng đang thấy (cuộn nhanh không thấy chữ gốc)
   var lexed = new WeakMap(); // model → { v: versionId, L: kết quả lex }
@@ -54,10 +57,11 @@
       var a = m.getOffsetAt({ lineNumber: l0, column: 1 }), b = m.getOffsetAt({ lineNumber: l1, column: m.getLineMaxColumn(l1) });
       // Con trỏ / vùng chọn chạm toán tử nào thì để chữ gốc
       var sels = (ed.getSelections() || []).map(function(s){ return [m.getOffsetAt(s.getStartPosition()), m.getOffsetAt(s.getEndPosition())]; });
+      var dots = !!S.settings.get('opDots');
       var k = S.luaParse.tokenIndex({ tokens: toks }, a);
       for (; k < toks.length && toks[k].s <= b; k++) {
         var t = toks[k];
-        if (t.t !== 'op' || !CLS[t.v]) continue;
+        if (t.t !== 'op' || !CLS[t.v] || (DOTS[t.v] && !dots)) continue;
         if (sels.some(function(x){ return x[0] <= t.e && x[1] >= t.s; })) continue;
         var p = m.getPositionAt(t.s), q = m.getPositionAt(t.e);
         list.push({ range: new monaco.Range(p.lineNumber, p.column, q.lineNumber, q.column), options: { inlineClassName: 'ops-sym ops-' + CLS[t.v] } });
@@ -112,7 +116,7 @@
   //#endregion
 
   // Bật/tắt trong cài đặt: vẽ lại mọi editor
-  S.settings.on(function(k){ if (k === 'opSymbols') eds.forEach(function(x){ x.update(); }); });
+  S.settings.on(function(k){ if (k === 'opSymbols' || k === 'opDots') eds.forEach(function(x){ x.update(); }); });
 
   S.opSymbols = { attach: attach, CLS: CLS };
 })(window.Studio = window.Studio || {});

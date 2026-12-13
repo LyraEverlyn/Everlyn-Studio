@@ -17,7 +17,7 @@
 .monaco-editor .view-line .ops-ne::after{content:'\2260';transform:scale(1.25)} /* ~=  ≠ */
 .monaco-editor .view-line .ops-le::after{content:'\2264';transform:scale(1.25)} /* <=  ≤ */
 .monaco-editor .view-line .ops-ge::after{content:'\2265';transform:scale(1.25)} /* >=  ≥ */
-.monaco-editor .view-line .ops-cat::after{content:'\00B7\00B7'}                 /* ..  nối chuỗi: hai chấm giữa dòng */
+.monaco-editor .view-line .ops-cat::after{content:'\00B7\00B7'}                 /* ..  nối chuỗi: hai chấm giữa dòng (chỉ khi bật opDots) */
 .monaco-editor .view-line .ops-va::after{content:'\00B7\00B7\00B7'}             /* ... */
 .monaco-editor .view-line .ops-dc::after{content:'\2237';transform:scale(1.25)} /* ::  ∷ */
 /* #endregion */
