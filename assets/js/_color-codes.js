@@ -8,7 +8,12 @@
  * Mỗi mã màu hợp lệ có một ô màu nhỏ bên trái dấu #; bấm vào ô đó mở bảng chọn màu.
  * Gõ "#c" trong chuỗi thì bảng chọn màu tự hiện phía dưới bên phải con trỏ (vẫn gõ tiếp được chữ hex bằng tay).
  * Di chuột lên mã cho biết ý nghĩa (tiếng Anh / tiếng Việt theo docsLang).
- * Bật/tắt: Editor settings › Features (colorCodes: ô màu + hover, colorPicker: tự mở bảng khi gõ #c).
+ * Chữ phía sau mã được vẽ như trong game: đổi màu, #L gạch chân, #b nhấp nháy nhẹ, #n bỏ cả ba.
+ * Trạng thái chạy tiếp qua chuỗi tĩnh được nối bằng "..", kể cả qua biến/biểu thức ở giữa
+ * và qua biến cục bộ đã gán bằng chuỗi có mã (local a = "#R.." ; local b = a .. "chữ đỏ").
+ * Bản thân mã không tô nền (chỉ có ô màu nhỏ), màu quá sáng/tối so với nền có viền mờ để vẫn đọc được.
+ * Bật/tắt: Editor settings › Features (colorCodes: ô màu + hover, colorText: tô chữ theo mã,
+ * colorPicker: tự mở bảng khi gõ #c).
  * Màu của mã là dữ liệu trong code người dùng, không phải màu giao diện, nên tạo class CSS động cho từng màu.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -25,12 +30,12 @@
   /** <summary>Mã thuộc tính → [tên en, tên vi].</summary> */
   var ATTR = {
     L: ['Underline: the text after it is underlined', 'Gạch chân: chữ phía sau được gạch chân'],
-    n: ['Reset: turns off underline and blink after it', 'Reset: tắt gạch chân và nhấp nháy từ đây'],
+    n: ['Reset: turns off color, underline and blink after it', 'Reset: bỏ màu, gạch chân và nhấp nháy từ đây'],
     b: ['Blink: the text after it blinks', 'Nhấp nháy: chữ phía sau nhấp nháy']
   };
   var HEX = /[0-9A-Fa-f]/;
   var MARGIN = 80; // số dòng tính thêm phía trên / dưới vùng đang thấy
-  var lexed = new WeakMap();
+  var lexed = new WeakMap(), flowed = new WeakMap();
   var eds = [], made = {}, sheet = null;
   //#endregion
 
@@ -113,6 +118,99 @@
   }
   //#endregion
 
+  //#region [Flow] Trạng thái màu / gạch chân / nhấp nháy chạy qua chuỗi và phép nối ".."
+  var PLAIN = { c: null, u: 0, b: 0 };
+  function same(x, y){ return x.c === y.c && x.u === y.u && x.b === y.b; }
+
+  /** <summary>Đọc một chuỗi bắt đầu từ trạng thái st: ghi các đoạn chữ có thuộc tính vào out, trả trạng thái cuối chuỗi.</summary> */
+  function scan(src, t, st, out){
+    var r = body(src, t), i = r[0], from = r[0];
+    function seg(to){ if (to > from && (st.c || st.u || st.b)) out.push({ s: from, e: to, st: st }); }
+    while ((i = src.indexOf('#', i)) >= 0 && i < r[1]) {
+      var c = codeAt(src, i, r[1]);
+      if (!c || c.kind === 'empty') { i++; continue; }
+      seg(c.s);
+      if (c.kind === 'color') st = { c: c.hex, u: st.u, b: st.b };
+      else if (c.ch === 'L') st = { c: st.c, u: 1, b: st.b };
+      else if (c.ch === 'b') st = { c: st.c, u: st.u, b: 1 };
+      else st = PLAIN;
+      i = from = c.e;
+    }
+    from = Math.max(from, r[0]); seg(r[1]);
+    return st;
+  }
+
+  /**
+   * <summary>Mọi đoạn chữ bị mã ảnh hưởng trong cả tệp (lưu theo phiên bản model).
+   * Mỗi tầng ngoặc giữ một "chuỗi nối" riêng: chuỗi đứng sau ".." nhận trạng thái cuối của chuỗi trước,
+   * biến/biểu thức ở giữa coi như chữ không có mã. Gặp dấu phẩy, phép so sánh, từ khóa, "=", câu lệnh mới thì chuỗi nối kết thúc.
+   * NAME = <chuỗi nối> → nhớ trạng thái cuối cho NAME, dùng lại khi NAME xuất hiện trong chuỗi nối sau đó.</summary>
+   */
+  function flowOf(m){
+    var c = flowed.get(m), v = m.getVersionId();
+    if (c && c.v === v) return c.segs;
+    var src = m.getValue(), toks = lexOf(m).tokens, segs = [], vars = {};
+    var stack = [{ st: null, pend: null }];
+    function brk(f){
+      if (f.pend) { if (f.st && !same(f.st, PLAIN)) vars[f.pend] = f.st; else delete vars[f.pend]; f.pend = null; }
+      f.st = null;
+    }
+    function atomEnd(p){ return p && (p.t === 'name' || p.t === 'num' || p.t === 'str' || (p.t === 'kw' && /^(nil|true|false)$/.test(p.v)) || (p.t === 'op' && /^[)\]}]$/.test(p.v))); }
+    function isOp(x, v){ return x && x.t === 'op' && x.v === v; }
+    for (var k = 0; k < toks.length; k++) {
+      var t = toks[k], p = toks[k - 1], f = stack[stack.length - 1], cat = isOp(p, '..');
+      if (t.t === 'eof') { while (stack.length) brk(stack.pop()); break; }
+      if (t.t === 'str') {
+        if (!cat && atomEnd(p)) brk(f);
+        f.st = scan(src, t, cat && f.st ? f.st : PLAIN, segs);
+      } else if (t.t === 'name' || t.t === 'num' || (t.t === 'kw' && /^(nil|true|false)$/.test(t.v))) {
+        if (!cat && !isOp(p, '.') && !isOp(p, ':') && atomEnd(p)) brk(f);
+        var n = toks[k + 1], plain = t.t === 'name' && !isOp(p, '.') && !isOp(p, ':') && !(n && n.t === 'op' && /^[.:(\[{]$/.test(n.v)) && !(n && n.t === 'str');
+        if (plain && vars[t.v]) f.st = vars[t.v];
+        else if (!cat && !isOp(p, '.') && !isOp(p, ':')) f.st = null;
+      } else if (t.t === 'kw') brk(f);
+      else if (t.v === '(' || t.v === '[' || t.v === '{') stack.push({ st: null, pend: null });
+      else if (t.v === ')' || t.v === ']' || t.v === '}') { brk(f); if (stack.length > 1) stack.pop(); }
+      else if (t.v === '=') {
+        brk(f);
+        var q = toks[k - 2];
+        if (p && p.t === 'name' && !isOp(q, '.') && !isOp(q, ':') && !isOp(q, ',')) f.pend = p.v;
+      } else if (!/^(\.\.|\.|:|[-+*\/%^#])$/.test(t.v)) brk(f);
+    }
+    flowed.set(m, { v: v, segs: segs });
+    return segs;
+  }
+
+  /** <summary>Class CSS cho chữ mang trạng thái st (tạo rule màu lần đầu gặp).</summary> */
+  function lumOf(rgb){
+    var c = rgb.map(function(v){ v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  }
+  /** <summary>Độ sáng nền của editor (đọc từ màu nền thật, đổi theo theme).</summary> */
+  function bgLum(ed){
+    var el = ed.getDomNode(), bg = el && getComputedStyle(el.querySelector('.monaco-editor-background') || el).backgroundColor;
+    var m = /(\d+)\D+(\d+)\D+(\d+)/.exec(bg || '');
+    return m ? lumOf([+m[1], +m[2], +m[3]]) : 0;
+  }
+  function textCls(st, bl){
+    var out = 'mwc-t';
+    if (st.c) {
+      if (!made['t' + st.c]) {
+        cls(st.c);
+        sheet.insertRule('.monaco-editor .view-line span.mwc-t-' + st.c + '{color:#' + st.c + '}', sheet.cssRules.length);
+        made['t' + st.c] = 1;
+      }
+      out += ' mwc-t-' + st.c;
+      // Màu rất tối hoặc rất sáng: thêm viền mờ màu chữ của theme để đọc được trên cả nền sáng lẫn tối
+      var l = lumOf(hexToRgb(st.c)), ratio = (Math.max(l, bl) + 0.05) / (Math.min(l, bl) + 0.05);
+      if (ratio < 2.2) out += ' mwc-lc';
+    }
+    if (st.u) out += ' mwc-u';
+    if (st.b) out += ' mwc-bl';
+    return out;
+  }
+  //#endregion
+
   //#region [Color math]
   function hexToRgb(h){ var n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; }
   function rgbToHex(r, g, b){ return [r, g, b].map(function(v){ return ('0' + Math.round(v).toString(16)).slice(-2); }).join('').toUpperCase(); }
@@ -141,13 +239,20 @@
     function update(){
       raf = 0;
       var m = ed.getModel();
-      if (!isLua(m) || !S.settings.get('colorCodes')) { col.clear(); return; }
+      var sw = S.settings.get('colorCodes'), tx = S.settings.get('colorText');
+      if (!isLua(m) || (!sw && !tx)) { col.clear(); return; }
       var vr = ed.getVisibleRanges();
       if (!vr.length) { col.clear(); return; }
       var l0 = Math.max(1, vr[0].startLineNumber - MARGIN), l1 = Math.min(m.getLineCount(), vr[vr.length - 1].endLineNumber + MARGIN);
       var a = m.getOffsetAt({ lineNumber: l0, column: 1 }), b = m.getOffsetAt({ lineNumber: l1, column: m.getLineMaxColumn(l1) });
       var list = [];
-      codesIn(m, a, b).forEach(function(c){
+      var bl = tx ? bgLum(ed) : 0;
+      if (tx) flowOf(m).forEach(function(g){
+        if (g.e < a || g.s > b) return;
+        var p = m.getPositionAt(g.s), q = m.getPositionAt(g.e);
+        list.push({ range: new monaco.Range(p.lineNumber, p.column, q.lineNumber, q.column), options: { inlineClassName: textCls(g.st, bl) } });
+      });
+      if (sw) codesIn(m, a, b).forEach(function(c){
         if (c.kind === 'empty') return;
         var p = m.getPositionAt(c.s), q = m.getPositionAt(c.e);
         var o = c.kind === 'color'
@@ -385,9 +490,11 @@
   }
   //#endregion
 
+  // Đổi theme → nền đổi → tính lại chữ nào cần viền
+  document.addEventListener('studio-theme', function(){ setTimeout(function(){ eds.forEach(function(x){ x.update(); }); }, 50); });
   // Bật/tắt trong cài đặt: vẽ lại mọi editor
   S.settings.on(function(k){
-    if (k === 'colorCodes') eds.forEach(function(x){ x.update(); });
+    if (k === 'colorCodes' || k === 'colorText') eds.forEach(function(x){ x.update(); });
     if (k === 'colorPicker' && !S.settings.get('colorPicker')) eds.forEach(function(x){ picker.close(x.ed); });
   });
 

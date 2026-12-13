@@ -43,3 +43,11 @@
 .mwc-fixed button:active{transform:translateY(1px);box-shadow:0 1px 0 var(--line)}
 .mwc-fixed .mwc-sw{display:inline-block;width:10px;height:10px;border:1px solid var(--muted);border-radius:3px}
 /* #endregion */
+
+/* #region [Text] Chữ phía sau mã: màu (class .mwc-t-RRGGBB tạo động), #L gạch chân, #b nhấp nháy nhẹ */
+.monaco-editor .view-line span.mwc-lc{text-shadow:0 0 1px color-mix(in srgb,var(--ed-fg) 85%,transparent),0 0 1px color-mix(in srgb,var(--ed-fg) 85%,transparent)}
+.monaco-editor .view-line span.mwc-u{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
+.monaco-editor .view-line span.mwc-bl{animation:mwc-blink 1.8s ease-in-out infinite}
+@keyframes mwc-blink{0%,100%{opacity:1}50%{opacity:.45}}
+@media (prefers-reduced-motion:reduce){.monaco-editor .view-line span.mwc-bl{animation:none;text-decoration:underline dotted;text-underline-offset:3px}}
+/* #endregion */
