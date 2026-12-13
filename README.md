@@ -85,14 +85,15 @@ Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), 
 | `shadowing` | Warning | Biến cục bộ trùng tên che biến cục bộ khác, hoặc khai báo lại trong cùng khối |
 | `unreachable` | Warning | Code sau `return`, `break`, `error()`, `while true` không có `break` |
 | `arg-count` | Warning | Gọi hàm đã biết với thừa tham số, hoặc thiếu tham số bắt buộc (thư viện chuẩn; hàm có `---@param`) |
-| `undefined-field` | Warning | Trường không có trong thư viện Lua / chuỗi (`math.flor`, `s:lenght()`) |
+| `undefined-field` | Warning | Trường không có trong thư viện Lua / chuỗi (`math.flor`, `s:lenght()`), trong bảng tự tạo đã biết hết trường (`Store.nam`, chỉ khi bảng không bị truyền đi, không có khóa động hay metatable) và trong tham số hàm xử lý sự kiện (`e.notAField`, chỉ tên không thuộc sự kiện nào) |
+| `type-mismatch` | Warning | Phép toán chắc chắn lỗi khi chạy: `"abc" + 1`, `true .. "x"`, `1 < "2"`, `#5` (chuỗi số như `"10" + 1` vẫn hợp lệ) |
 | `not-callable` | Warning | Gọi một số, chuỗi, boolean |
 | `duplicate-key` | Warning | Cùng một khóa hai lần trong `{ }` |
 | `unknown-event` | Warning | `registerEvent("Player.Dye", ...)`: tên không phải sự kiện Mini World nên hàm xử lý không bao giờ chạy (gợi ý tên gần nhất) |
 
 Tên API Mini World (module, enum, `JSON`, `LoadLuaScript`...) luôn được coi là đã khai báo; thêm tên khác trong "Ignored globals". Tắt tại chỗ bằng chú thích như Lua Language Server: `---@diagnostic disable-next-line: unused-local`, `disable-line`, `disable` / `enable` (không ghi luật = mọi luật). Quick fix (Ctrl+.): thêm `_` trước tên không dùng, bỏ qua tên toàn cục, bỏ qua trên dòng, tắt luật.
 
-Tham chiếu: biến cục bộ theo phạm vi từ vựng, tên toàn cục trên mọi tệp cùng phạm vi, trường so theo kiểu suy luận (`Shop.buy`, `shop:buy()` của cùng bảng). Đổi tên (F2) sửa mọi tệp cùng phạm vi; tệp chưa mở thành "chưa lưu" (Ctrl+Alt+S lưu hết). CodeLens bật/tắt trong Editor settings › Code suggestions.
+Tham chiếu: biến cục bộ theo phạm vi từ vựng, tên toàn cục trên mọi tệp cùng phạm vi, trường so theo kiểu suy luận (`Shop.buy`, `shop:buy()` của cùng bảng). Đổi tên (F2) sửa mọi tệp cùng phạm vi; tệp chưa mở thành "chưa lưu" (Ctrl+Alt+S lưu hết). CodeLens bật/tắt trong Editor settings › Code suggestions; dòng khai báo nhiều biến (`local ok, x, y = ...`) không hiện CodeLens cho từng biến.
 
 ## Cấu trúc CSS
 

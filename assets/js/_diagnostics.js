@@ -6,7 +6,9 @@
  * - Tên toàn cục chưa khai báo trong phạm vi (tên API Mini World luôn được biết; thêm tên bỏ qua trong cài đặt).
  * - Code không bao giờ chạy (sau return, break, error(), vòng lặp vô tận); khóa trùng trong { }.
  * - Khai báo dư biến nhận giá trị trả về (local code, name, x = Player:getNickname(id) trong khi hàm chỉ trả 2 giá trị).
- * - Sai số lượng tham số khi gọi hàm đã biết; gọi giá trị không phải hàm; trường không có trong thư viện Lua (math.flor, s:lenght()).
+ * - Sai số lượng tham số khi gọi hàm đã biết; gọi giá trị không phải hàm; trường không có trong thư viện Lua (math.flor, s:lenght()),
+ *   trong bảng tự tạo chắc chắn đã biết hết trường (Store.nam) và trong tham số hàm xử lý sự kiện (e.notAField).
+ * - Phép toán chắc chắn lỗi khi chạy: "abc" + 1, true .. "x", 1 < "2", #5.
  * Mỗi luật chỉnh được mức độ (Off / Hint / Info / Warning / Error) trong Editor settings › Problems.
  * Tắt tại chỗ bằng chú thích (giống Lua Language Server): ---@diagnostic disable-next-line: unused-local
  *   (disable-line, disable / enable cho phần còn lại của tệp; không ghi luật = mọi luật).
@@ -31,7 +33,8 @@
     { id: 'shadowing', group: 'names', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
     { id: 'unreachable', group: 'flow', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
     { id: 'arg-count', group: 'calls', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
-    { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown library fields', note: 'Like math.flor or s:lenght() on Lua libraries and strings' },
+    { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown fields', note: 'Like math.flor, s:lenght(), Store.nam on a table whose fields are all known, or e.notAField in an event handler' },
+    { id: 'type-mismatch', group: 'calls', def: 'warning', name: 'Wrong value types', note: 'Operations that always fail at runtime, like "abc" + 1, true .. "x" or 1 < "2"' },
     { id: 'extra-return-vars', group: 'calls', def: 'warning', name: 'More variables than return values', note: 'Like local code, name, x = Player:getNickname(id) when the function returns only 2 values' },
     { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
     { id: 'unknown-event', group: 'names', def: 'warning', name: 'Unknown event names', note: 'Like registerEvent("Player.Dye", ...): a name that is not a Mini World event never fires' },
@@ -109,6 +112,12 @@
     extraRetNone: ["'{0}' gets no value: '{1}' returns nothing, so '{0}' is always nil", "'{0}' không nhận được giá trị nào: '{1}' không trả về gì, nên '{0}' luôn là nil"],
     notCallable: ["This is a {0}, not a function: calling it fails at runtime", "Đây là {0}, không phải hàm: gọi sẽ lỗi khi chạy"],
     noField: ["'{1}' has no field '{0}'", "'{1}' không có trường '{0}'"],
+    noTableField: ["'{1}' has no field '{0}', so this is always nil{2}", "'{1}' không có trường '{0}', nên giá trị này luôn là nil{2}"],
+    noEventField: ["The event '{1}' has no parameter '{0}', so this is always nil{2}", "Sự kiện '{1}' không có tham số '{0}', nên giá trị này luôn là nil{2}"],
+    badArith: ["Cannot do math with {0}: this fails at runtime", "Không thể tính toán với {0}: sẽ lỗi khi chạy"],
+    badConcat: ["Cannot join {0} with '..': this fails at runtime (use tostring)", "Không thể nối {0} bằng '..': sẽ lỗi khi chạy (dùng tostring)"],
+    badCompare: ["Cannot compare {0} with {1} using '{2}': this fails at runtime", "Không thể so sánh {0} với {1} bằng '{2}': sẽ lỗi khi chạy"],
+    badLen: ["Cannot take the length (#) of {0}: this fails at runtime", "Không thể lấy độ dài (#) của {0}: sẽ lỗi khi chạy"],
     unknownEvent: ["'{0}' is not a Mini World event, so this handler never runs{1}", "'{0}' không phải sự kiện của Mini World, nên hàm xử lý này không bao giờ chạy{1}"],
     didYouMean: ["Did you mean '{0}'?", "Có phải ý bạn là '{0}'?"],
     dupKey: ["Key '{0}' is already set on line {1} of this table; only the last value is kept", "Khóa '{0}' đã có ở dòng {1} của bảng này; chỉ giá trị cuối được giữ"]
@@ -356,10 +365,187 @@
     });
     //#endregion
 
+    //#region Trường không có trong bảng tự tạo đã biết hết trường (Store.nam) và trong tham số sự kiện (e.notAField)
+    var closed = closedNames(path, an, env), evParams = new Map();
+    an.fieldRefs.forEach(function(r){
+      if (r.table || r.write || r.fnDecl || (r.node && r.node.write) || !r.obj || r.obj.op !== 'name') return;
+      var o = r.obj, near;
+      if (o.sym && o.sym.kind === 'param') {
+        if (!S.mwEvents || !S.mwEvents.handlerParams) return;
+        if (!evParams.has(o.sym)) evParams.set(o.sym, paramInfo(an, o.sym));
+        var ep = evParams.get(o.sym);
+        // Chỉ báo tên không phải tham số của BẤT KỲ sự kiện nào (tài liệu một sự kiện có thể thiếu)
+        if (!ep || ep.params.indexOf(r.key) >= 0 || ep.all[r.key] || ep.written[r.key]) return;
+        near = r.key.length >= 3 ? closest(r.key, ep.params) : null;
+        add('undefined-field', r.at, r.key.length, msg('noEventField', r.key, ep.event, near ? '. ' + msg('didYouMean', near) : ''));
+        return;
+      }
+      if (!closed(o)) return;
+      var t = env.ev(o);
+      if (t.k !== 'table' || t.meta || t.lib || env.member(t, r.key, !!r.method).field) return;
+      near = r.key.length >= 3 ? closest(r.key, env.members(t).map(function(m){ return m.name; })) : null; // tên quá ngắn: gợi ý dễ sai
+      add('undefined-field', r.at, r.key.length, msg('noTableField', r.key, o.name, near ? '. ' + msg('didYouMean', near) : ''));
+    });
+    /** <summary>Sự kiện của tham số hàm xử lý + các trường mà chính hàm gán vào tham số (e.x = ...).</summary> */
+    function paramInfo(an, sym){
+      var hp = S.mwEvents.handlerParams(an.src, sym);
+      if (!hp || sym.assigns.length) return null;
+      hp.written = Object.create(null);
+      an.writes.forEach(function(w){ if (w.obj && w.obj.op === 'name' && w.obj.sym === sym) hp.written[w.key] = 1; });
+      if (an.dynWrites.some(function(w){ return w.obj && w.obj.op === 'name' && w.obj.sym === sym; })) return null;
+      return hp;
+    }
+    //#endregion
+
+    //#region Phép toán chắc chắn lỗi: "abc" + 1, true .. "x", 1 < "2", #5
+    an.ops.forEach(function(n){
+      var o = n.o;
+      if (n.op === 'un') {
+        if (o === 'not') return;
+        var a = known(n.e);
+        if (!a) return;
+        if (o === '-' && !numberLike(a)) add('type-mismatch', n.at, opEnd(n.e) - n.at, msg('badArith', what(a)));
+        else if (o === '#' && a.k !== 'string' && a.k !== 'table') add('type-mismatch', n.at, opEnd(n.e) - n.at, msg('badLen', what(a)));
+        return;
+      }
+      if (o === 'and' || o === 'or' || o === '==' || o === '~=') return;
+      var L = known(n.l), R = known(n.r);
+      if (o === '..') {
+        [[L, n.l], [R, n.r]].some(function(x){
+          if (!x[0] || x[0].k === 'string' || x[0].k === 'number') return false;
+          add('type-mismatch', opStart(x[1]), opEnd(x[1]) - opStart(x[1]), msg('badConcat', what(x[0])));
+          return true;
+        });
+      } else if (o === '<' || o === '>' || o === '<=' || o === '>=') {
+        if (!L || !R) return;
+        var ok = (L.k === 'number' && R.k === 'number') || (L.k === 'string' && R.k === 'string');
+        if (!ok) add('type-mismatch', n.at, o.length, msg('badCompare', what(L), what(R), o));
+      } else {
+        [[L, n.l], [R, n.r]].some(function(x){
+          if (!x[0] || numberLike(x[0])) return false;
+          add('type-mismatch', opStart(x[1]), opEnd(x[1]) - opStart(x[1]), msg('badArith', what(x[0])));
+          return true;
+        });
+      }
+    });
+    /** <summary>Đầu / cuối của một toán hạng (để gạch dưới đúng chỗ).</summary> */
+    function opStart(e){ return e.op === 'bin' ? opStart(e.l) : e.op === 'call' && e.s != null ? e.s : e.at; }
+    function opEnd(e){
+      if (e.op === 'bin') return opEnd(e.r);
+      if (e.op === 'un') return opEnd(e.e);
+      if (e.op === 'str' && e.e) return e.e;
+      if (e.op === 'table' && e.end) return e.end;
+      if (e.op === 'call' && e.e) return e.e;
+      var t = toks[P.tokenIndex(an, e.at)];
+      return t && t.s === e.at ? t.e : e.at + 1;
+    }
+    //#endregion
+
     //#region Duplicate keys
     an.dupKeys.forEach(function(d){ add('duplicate-key', d.at, d.len, msg('dupKey', d.key, lineOf(an, d.first))); });
     //#endregion
   }
+
+  //#region [Types] Kiểu CHẮC CHẮN của một biểu thức (chỉ dùng để báo lỗi chắc chắn; không chắc thì null)
+  /**
+   * <summary>{ k: 'number'|'string'|'boolean'|'nil'|'table'|'function', v?: nội dung chuỗi } hoặc null.
+   * Biến cục bộ chỉ được tính khi không bao giờ gán lại; kết quả lời gọi hàm, and/or, tham số... luôn là "không chắc".</summary>
+   */
+  function known(n, depth){
+    if (!n || (depth = depth || 0) > 8) return null;
+    switch (n.op) {
+      case 'num': return { k: 'number' };
+      case 'str': return { k: 'string', v: n.v, lit: true };
+      case 'true': case 'false': return { k: 'boolean' };
+      case 'nil': return { k: 'nil' };
+      case 'table': return { k: 'table' };
+      case 'func': return { k: 'function' };
+      case 'paren': return known(n.e, depth + 1);
+      case 'un': return n.o === 'not' ? { k: 'boolean' } : { k: 'number' };
+      case 'bin':
+        if (n.o === '..') return { k: 'string' };              // nội dung không rõ ("1" .. "2" vẫn là số)
+        if ('+-*/%^'.indexOf(n.o) >= 0) return { k: 'number' };
+        if (n.o === 'and' || n.o === 'or') return null;
+        return { k: 'boolean' };
+      case 'name':
+        var s = n.sym;
+        // Bảng / hàm qua tên có thể có metatable (__add, __concat...): chỉ giữ số, chuỗi, boolean, nil
+        if (!s || s.implicit || s.kind !== 'local' || s.assigns.length || !s.init || s.ann) return null;
+        var t = known(s.init, depth + 1);
+        return t && (t.k === 'table' || t.k === 'function') ? null : t;
+    }
+    return null;
+  }
+  /** <summary>Giá trị dùng được trong phép toán số: số, hoặc chuỗi mà Lua đổi được sang số ("10", " 0x1F ").</summary> */
+  function numberLike(t){
+    if (t.k === 'number') return true;
+    if (t.k !== 'string') return false;
+    if (t.v == null || /\\/.test(t.v)) return true; // không rõ nội dung / có ký tự thoát: coi như có thể là số
+    return /^\s*[+-]?(0[xX][0-9a-fA-F]+|(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?|inf(inity)?|nan)\s*$/i.test(t.v);
+  }
+  /** <summary>Mô tả giá trị cho thông điệp: the string "abc", a boolean...</summary> */
+  function what(t){
+    var V = vi();
+    if (t.k === 'string' && t.v != null) { var v = t.v.length > 24 ? t.v.slice(0, 24) + '…' : t.v; return (V ? 'chuỗi "' : 'the string "') + v + '"'; }
+    return ({ number: ['a number', 'một số'], string: ['a string', 'một chuỗi'], boolean: ['a boolean (true/false)', 'giá trị boolean (true/false)'],
+      nil: ['nil', 'nil'], table: ['a table', 'một bảng'], 'function': ['a function', 'một hàm'] })[t.k][V ? 1 : 0];
+  }
+  //#endregion
+
+  //#region [Closed tables] Bảng tự tạo mà mọi trường đều biết chắc (để báo Store.nam)
+  // Hàm thư viện nhận bảng mà không thêm trường có tên
+  var SAFE_FN = set(['pairs', 'ipairs', 'next', 'print', 'type', 'tostring', 'unpack', 'select', 'rawequal', 'rawlen']);
+  var SAFE_TABLE_FN = set(['concat', 'insert', 'remove', 'sort', 'unpack', 'getn', 'maxn']);
+
+  /**
+   * <summary>Các vị trí trong tệp nơi một tên được dùng "an toàn": làm đối tượng của a.b / a:b(), tham số của hàm thư viện trên,
+   * toán hạng của ==, ~=, not, #. Mọi chỗ dùng khác (truyền cho hàm tự viết, return, gán cho biến khác, setmetatable, rawset...)
+   * có thể thêm trường lúc chạy, nên bảng đó không được kiểm tra.</summary>
+   */
+  function safeUses(an){
+    if (an._safeUses) return an._safeUses;
+    var ok = Object.create(null), dyn = Object.create(null);
+    function name(e){ return e && e.op === 'name' ? e : null; }
+    // function A:m() có self = A: self có thể bị truyền đi nơi khác, nên A không được coi là an toàn
+    an.fieldRefs.forEach(function(r){ var o = name(r.obj); if (o && !(r.fnDecl && r.method)) ok[o.at] = 1; });
+    an.calls.forEach(function(c){
+      var f = c.fn, safe = !c.method && ((f.op === 'name' && !f.sym && SAFE_FN[f.name]) ||
+        (f.op === 'index' && f.key != null && SAFE_TABLE_FN[f.key] && f.obj.op === 'name' && !f.obj.sym && f.obj.name === 'table'));
+      if (safe) c.args.forEach(function(a){ if (name(a)) ok[a.at] = 1; });
+    });
+    an.ops.forEach(function(n){
+      if (n.op === 'un' && n.o !== '-' && name(n.e)) ok[n.e.at] = 1;
+      if (n.op === 'bin' && (n.o === '==' || n.o === '~=')) { if (name(n.l)) ok[n.l.at] = 1; if (name(n.r)) ok[n.r.at] = 1; }
+    });
+    an.dynWrites.forEach(function(w){ var o = name(w.obj); if (o) { delete ok[o.at]; dyn[o.at] = 1; } });
+    return (an._safeUses = { ok: ok, dyn: dyn });
+  }
+
+  /** <summary>Hàm kiểm tra "tên này là bảng đã biết hết trường" cho một tệp (nhớ kết quả theo ký hiệu / tên toàn cục).</summary> */
+  function closedNames(path, an, env){
+    var memo = new Map();
+    function isTable(n){ return n && n.op === 'table' && !n.dyn; }
+    return function(o){
+      var k = o.sym || ('g:' + o.name);
+      if (memo.has(k)) return memo.get(k);
+      var r = false;
+      if (o.sym) {
+        var s = o.sym, su = safeUses(an), w = set(s.sets);
+        r = s.kind === 'local' && !s.implicit && !s.ann && isTable(s.init) && !s.assigns.length &&
+          s.refs.every(function(a){ return su.ok[a] && !w[a]; });
+      } else if (!env.ext[o.name] && !MW[o.name] && env.defs[o.name] && !(env.defs[o.name].length > 1)) {
+        // Toàn cục: đúng một chỗ khai báo bằng { }, mọi chỗ dùng trong các tệp cùng phạm vi đều an toàn
+        r = isTable(env.defs[o.name][0].node) && [path].concat(S.scopes.peers(path)).every(function(p){
+          var a = IS.analysis(p), su = safeUses(a), w = Object.create(null);
+          (a.globals[o.name] || []).forEach(function(d){ w[d.at] = 1; });
+          return a.globalRefs.every(function(g){ return g.name !== o.name || w[g.at] || (su.ok[g.at] && !g.viaG); });
+        });
+      }
+      memo.set(k, r);
+      return r;
+    };
+  }
+  //#endregion
 
   /** <summary>Áp mức độ + chú thích ---@diagnostic, đổi offset ra dòng/cột, sắp xếp.</summary> */
   function finish(path, an, raw){

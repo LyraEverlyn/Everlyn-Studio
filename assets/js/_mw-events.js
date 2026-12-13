@@ -515,6 +515,19 @@
     count: function(){ return data ? Object.keys(data.e).length : 0; },
     /** <summary>Bảng sự kiện đã nạp { tên: {...} } (null = chưa nạp).</summary> */
     events: function(){ return data ? data.e : null; },
+    /**
+     * <summary>Tham số hàm xử lý sự kiện (s = ký hiệu tham số) → { event, params: tên trường của sự kiện đó, all: tên trường của mọi sự kiện };
+     * null nếu không phải hàm xử lý sự kiện đã biết, hoặc tài liệu sự kiện chưa đủ (có tham số chưa rõ).</summary>
+     */
+    handlerParams: function(text, s){
+      if (!data || !s || s.kind !== 'param') return null;
+      var ev = eventOfParam(text, s.at), e = ev && data.e[ev];
+      if (!e || e.u) return null;
+      // Hàm đặt tên đăng ký cho nhiều sự kiện: tham số có thể là của sự kiện khác, không kiểm tra
+      var m = /function\s+([A-Za-z_][\w.:]*)\s*\(\s*$/.exec(text.slice(Math.max(0, s.at - 300), s.at));
+      if (m && (text.match(new RegExp('registerEvent\\s*\\(\\s*["\'][\\w.]+["\']\\s*,\\s*' + m[1].replace(/[.:]/g, '\\$&') + '\\s*\\)', 'g')) || []).length > 1) return null;
+      return { event: ev, params: e.p, all: data.p };
+    },
     _build: build, _eventOfParam: eventOfParam
   };
 })(window.Studio = window.Studio || {});
