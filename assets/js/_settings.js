@@ -258,6 +258,26 @@
         '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="' + k + '"><kbd>' + esc(get(k)) + '</kbd></button>' +
         (get(k) !== DEF[k] ? '<button class="fs-step" data-kbreset="' + k + '">' + esc(t('Reset to {0}', DEF[k])) + '</button>' : '') + '</span></span></div>';
     }
+    /** <summary>Ngôn ngữ tài liệu l đang bị khoá (vừa đổi ngôn ngữ, Worker bắt chờ hết cooldown).</summary> */
+    function docLocked(l){ var c = S.apiSession && S.apiSession.cooldown(); return !!(c && c.remaining > 0 && c.lang && c.lang !== l); }
+    /** <summary>Ghi chú dưới Docs language: đồng hồ đếm ngược khi đang khoá, nếu không thì nói đổi ngôn ngữ sẽ tải lại Studio.</summary> */
+    function docNote(){
+      var c = S.apiSession && S.apiSession.cooldown();
+      if (c && c.remaining > 0) { tickDoc(); return t('You can switch the docs language again in {0}.', S.apiSession.clock(c.remaining)); }
+      return t('Saving a new docs language reloads Studio. After a switch you have to wait {0} minutes before switching again.', 10);
+    }
+    /** <summary>Cập nhật đồng hồ mỗi giây khi tab Language đang mở; hết giờ thì vẽ lại để mở khoá nút.</summary> */
+    function tickDoc(){
+      if (tickDoc.t) return;
+      tickDoc.t = setInterval(function(){
+        var el = document.getElementById('fsDocCd'), c = S.apiSession.cooldown();
+        if (!el) { clearInterval(tickDoc.t); tickDoc.t = 0; return; }
+        if (c.remaining > 0) { el.textContent = t('You can switch the docs language again in {0}.', S.apiSession.clock(c.remaining)); return; }
+        clearInterval(tickDoc.t); tickDoc.t = 0;
+        if (drawRef) drawRef();
+      }, 1000);
+    }
+    var drawRef = null;
     function head(icon, name){ return '<h4 class="fs-h"><i class="' + icon + '"></i> ' + esc(t(name)) + '</h4>'; }
 
     function pane(tab){
@@ -302,7 +322,8 @@
           '<div class="fs-toggle fs-choice"><span><b>' + esc(t('Interface language')) + '</b><small>' + esc(t('Menus, buttons, dialogs, settings, Get started, the Explorer, problem messages and the status bar')) + '</small>' +
             '<span class="fs-steps fs-langs">' + S.i18n.LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('uiLang') ? ' on' : '') + '" data-uilang="' + l.id + '" lang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
           '<div class="fs-toggle fs-choice"><span><b>' + esc(t('Docs language')) + '</b><small>' + esc(t('Used in suggestions, hovers, function signatures and the API reference')) + '</small>' +
-            '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '" lang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
+            '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '" lang="' + l.id + '"' + (docLocked(l.id) ? ' disabled' : '') + '>' + esc(l.name) + '</button>'; }).join('') + '</span>' +
+            '<small class="fs-doc-cd" id="fsDocCd">' + esc(docNote()) + '</small></span></div>' +
         '</div>' +
         '<p class="ft-note">' + esc(t('Block, item and creature names have only one language for now, so they look the same in both.')) + '</p>';
       return head('fa-solid fa-message', 'Popups') + '<div class="fs-toggles">' +
@@ -351,9 +372,15 @@
 
     S.ui.settingsDialog({
       title: 'Editor settings', tabs: TABS, tab: tab, render: pane,
-      onShow: function(id){ tab = id; S.prefs.set('settingsTab', id); },
+      onShow: function(id){
+        tab = id; S.prefs.set('settingsTab', id);
+        // Hỏi Worker thời gian cooldown còn lại rồi vẽ lại tab Language
+        if (id === 'lang' && S.apiSession) S.apiSession.status().then(function(){ if (tab === 'lang' && drawRef) drawRef(); }, function(){});
+      },
       onOpen: function(d, api){
         var draw = api.draw;
+        drawRef = draw;
+        if (tab === 'lang' && S.apiSession) S.apiSession.status().then(function(){ if (tab === 'lang') draw(); }, function(){});
         d.addEventListener('click', function(e){
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
           var ul = e.target.closest('[data-uilang]');
@@ -537,6 +564,13 @@
     if ((keys.indexOf('diagRules') >= 0 || keys.indexOf('diagIgnore') >= 0) && S.diagnostics) S.diagnostics.schedule(0);
   });
   //#endregion
+
+  // Lưu ngôn ngữ tài liệu khác ngôn ngữ của phiên API: tải lại Studio để mở phiên mới (trình duyệt hỏi nếu còn tệp chưa lưu)
+  S.prefs.onCommit(function(keys){
+    if (keys.indexOf(KEY.docsLang) < 0 || !S.apiSession || !S.apiSession.lang() || S.apiSession.lang() === get('docsLang')) return;
+    S.ui.toast('Reloading Studio to switch the docs language…');
+    setTimeout(function(){ location.reload(); }, 900);
+  });
 
   S.settings = {
     SIZES: SIZES, FONTS: FONTS, DOC_LANGS: DOC_LANGS, comboOf: comboOf,
