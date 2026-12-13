@@ -7,7 +7,7 @@
 
 /* #region [Dusk] */
 :root{
-  --ed-fg:#EEE8FA; --ed-comment:#7E7A9E; --ed-keyword:#C9A6FF; --ed-string:#FFB199; --ed-number:#8FE3C8; --ed-func:#8FC8FF; --ed-global:#FF9FC8; --ed-op:#CBC2E6;
-  --ed-mw-module:#6EE7C8; --ed-mw-method:#FF9FC8; --ed-mw-const:#F2E86B; --ed-mw-event:#8FC8FF;
+  --ed-fg:#EFEBF7; --ed-comment:#827F99; --ed-keyword:#CCB2F3; --ed-string:#F1B9A7; --ed-number:#9BD7C4; --ed-func:#9FC8EF; --ed-global:#F2ACCA; --ed-op:#CEC7E1;
+  --ed-mw-module:#7FD6C0; --ed-mw-method:#F2ACCA; --ed-mw-const:#DFD87E; --ed-mw-event:#9FC8EF;
 }
 /* #endregion */

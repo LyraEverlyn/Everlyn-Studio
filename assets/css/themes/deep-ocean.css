@@ -7,15 +7,15 @@
 
 /* #region [Deep Ocean] */
 :root{
-  --page:#0D1A2B; --panel:#102036; --surface:#152840; --row:#1C3452; --row-on:#244063; --input:#0A1422;
-  --text:#E2EEFA; --muted:#92AECB; --faint:#627E9C; --line:#213A58; --line-soft:#1A2F48;
-  --lav:#7FDBFF; --lav-d:#4FB8E6; --lav-s:rgba(127,219,255,.14); --lav-t:#B5EBFF;
-  --sky:#9DB8FF; --sky-s:rgba(157,184,255,.14); --meadow:#7BE0B5; --rose:#FF8F7A;
-  --on-accent:#0D1A2B; --btn-lav-d:#1F6E96;
-  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(127,219,255,.15),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(255,143,122,.10),transparent 70%),#0A1626;
-  --ic-project:#7FDBFF; --ic-lua:#9DB8FF; --ic-file:#92AECB;
-  --card:#152840; --card-h:#1C3452; --card-shadow:0 3px 0 #050C16; --rose-s:rgba(255,143,122,.14);
-  --overlay:rgba(4,10,20,.66); --scroll:rgba(127,219,255,.18); --scroll-h:rgba(127,219,255,.32);
-  --status:#1B4F7A; --on-status:#EEF7FF;
+  --page:#111B27; --panel:#152131; --surface:#1B293A; --row:#24354A; --row-on:#2D415A; --input:#0D151F;
+  --text:#E5EEF7; --muted:#9AAEC3; --faint:#6A7E94; --line:#293B50; --line-soft:#203042;
+  --lav:#91D3ED; --lav-d:#64B0D1; --lav-s:rgba(145,211,237,.14); --lav-t:#BFE6F5;
+  --sky:#ABBEF1; --sky-s:rgba(171,190,241,.14); --meadow:#89D2B3; --rose:#EC9C8D;
+  --on-accent:#111B27; --btn-lav-d:#306985;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(145,211,237,.15),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(236,156,141,.10),transparent 70%),#0E1722;
+  --ic-project:#91D3ED; --ic-lua:#ABBEF1; --ic-file:#9AAEC3;
+  --card:#1B293A; --card-h:#24354A; --card-shadow:0 3px 0 #070C14; --rose-s:rgba(236,156,141,.14);
+  --overlay:rgba(6,11,18,.66); --scroll:rgba(145,211,237,.18); --scroll-h:rgba(145,211,237,.32);
+  --status:#284E6D; --on-status:#F0F7FD;
 }
 /* #endregion */

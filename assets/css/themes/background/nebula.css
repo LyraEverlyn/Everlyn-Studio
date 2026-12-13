@@ -7,6 +7,6 @@
 
 /* #region [Nebula] */
 :root{
-  --ed-base:dark; --ed-bg:#1A1220; --ed-line:#24182B; --ed-sel:#4A2E55; --ed-gutter:#7A5C70; --ed-gutter-on:#FFC4DD; --ed-cursor:#FFC94D;
+  --ed-base:dark; --ed-bg:#1A141E; --ed-line:#231B28; --ed-sel:#483350; --ed-gutter:#76606F; --ed-gutter-on:#F7CCDE; --ed-cursor:#FFC94D;
 }
 /* #endregion */

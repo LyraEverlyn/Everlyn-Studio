@@ -7,6 +7,6 @@
 
 /* #region [Blossom] */
 :root{
-  --ed-base:light; --ed-bg:#FFF9FB; --ed-line:#FBEEF3; --ed-sel:#F5D3E2; --ed-gutter:#C2A0B2; --ed-gutter-on:#9A2F69; --ed-cursor:#D2559A;
+  --ed-base:light; --ed-bg:#FEFAFB; --ed-line:#F9F0F3; --ed-sel:#F0D8E3; --ed-gutter:#BDA5B2; --ed-gutter-on:#8B3E68; --ed-cursor:#C06698;
 }
 /* #endregion */

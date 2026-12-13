@@ -8,16 +8,16 @@
 /* #region [Sakura Morning] */
 :root{
   color-scheme:light;
-  --page:#FCF3F6; --panel:#F7E9EF; --surface:#FFFFFF; --row:#F6E1EA; --row-on:#EFD0DD; --input:#FFFFFF;
-  --text:#3A1F35; --muted:#7A5670; --faint:#A88599; --line:#EFD9E3; --line-soft:#F5E6EC;
-  --lav:#D2559A; --lav-d:#BC4387; --lav-s:#FCE4EF; --lav-t:#9A2F69;
-  --sky:#5B6BD8; --sky-s:#E6E9FF; --gold:#FFC94D; --gold-s:#FFF3D1; --meadow:#2E9B5F; --rose:#D64560;
-  --on-accent:#FFFFFF; --gold-d:#D9981C; --on-gold:#4A3200; --gold-ic:#C98A12; --grp:#9A6A08; --btn-lav-d:#F2C2D9;
-  --start-bg:linear-gradient(160deg,#FFE6F0 0%,#F3E6FF 55%,#FFF1DA 100%);
-  --star:rgba(210,85,154,.32);
-  --ic-project:#D2559A; --ic-folder:#D9981C; --ic-lua:#5B6BD8; --ic-json:#C98A12; --ic-file:#7A5670;
-  --card:#FFFFFF; --card-h:#FFF7FA; --card-shadow:0 4px 0 #EFD9E3; --rose-s:#FFE3E8;
-  --overlay:rgba(58,31,53,.35); --drop:0 12px 32px rgba(140,50,100,.16); --scroll:rgba(210,85,154,.25); --scroll-h:rgba(210,85,154,.45);
-  --status:#C24A8C; --on-status:#FFFFFF;
+  --page:#FBF4F6; --panel:#F5EBEF; --surface:#FFFFFF; --row:#F3E4EA; --row-on:#EBD4DE; --input:#FFFFFF;
+  --text:#362333; --muted:#755B6E; --faint:#A38A98; --line:#ECDCE3; --line-soft:#F3E8EC;
+  --lav:#C06698; --lav-d:#AB5485; --lav-s:#F9E7EF; --lav-t:#8B3E68;
+  --sky:#6D78C6; --sky-s:#EAECFB; --gold:#FFC94D; --gold-s:#FFF3D1; --meadow:#3D8C61; --rose:#C2596D;
+  --on-accent:#FFFFFF; --gold-d:#D9981C; --on-gold:#4A3200; --gold-ic:#C98A12; --grp:#9A6A08; --btn-lav-d:#EBC9D9;
+  --start-bg:linear-gradient(160deg,#FBEAF1 0%,#F3EAFB 55%,#FAF0DF 100%);
+  --star:rgba(192,102,152,.32);
+  --ic-project:#C06698; --ic-folder:#D9981C; --ic-lua:#6D78C6; --ic-json:#C98A12; --ic-file:#755B6E;
+  --card:#FFFFFF; --card-h:#FEF8FA; --card-shadow:0 4px 0 #ECDCE3; --rose-s:#FBE7EB;
+  --overlay:rgba(54,35,51,.35); --drop:0 12px 32px rgba(127,63,99,.16); --scroll:rgba(192,102,152,.25); --scroll-h:rgba(192,102,152,.45);
+  --status:#B15B8A; --on-status:#FFFFFF;
 }
 /* #endregion */

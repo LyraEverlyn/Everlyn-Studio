@@ -7,15 +7,15 @@
 
 /* #region [Ember Hearth] */
 :root{
-  --page:#1C1613; --panel:#211A16; --surface:#29201B; --row:#342922; --row-on:#41332A; --input:#161110;
-  --text:#F5EADF; --muted:#C2A88F; --faint:#8C7663; --line:#3A2E26; --line-soft:#2E241E;
-  --lav:#FFB86B; --lav-d:#E0954A; --lav-s:rgba(255,184,107,.14); --lav-t:#FFD3A1;
-  --sky:#9DC4FF; --sky-s:rgba(157,196,255,.14); --meadow:#A8D98A; --rose:#FF8A7A;
-  --on-accent:#1C1613; --btn-lav-d:#9A5A1E;
-  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(255,170,90,.15),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(255,110,80,.10),transparent 70%),#181210;
-  --ic-project:#FFB86B; --ic-lua:#9DC4FF; --ic-file:#C2A88F;
-  --card:#29201B; --card-h:#342922; --card-shadow:0 3px 0 #0C0807; --rose-s:rgba(255,138,122,.14);
-  --overlay:rgba(14,9,6,.66); --star:rgba(255,220,170,.7); --scroll:rgba(255,184,107,.18); --scroll-h:rgba(255,184,107,.32);
-  --status:#7A3F1A; --on-status:#FFF4E8;
+  --page:#1B1614; --panel:#1F1A18; --surface:#27211D; --row:#312A25; --row-on:#3E342D; --input:#151211;
+  --text:#F2EAE2; --muted:#BBA896; --faint:#867669; --line:#372F29; --line-soft:#2C2520;
+  --lav:#EAB780; --lav-d:#CB955F; --lav-s:rgba(234,183,128,.14); --lav-t:#F2D2AE;
+  --sky:#ABC7F1; --sky-s:rgba(171,199,241,.14); --meadow:#ABCE95; --rose:#EC988D;
+  --on-accent:#1B1614; --btn-lav-d:#895B2F;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(232,171,113,.15),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(231,126,104,.10),transparent 70%),#171311;
+  --ic-project:#EAB780; --ic-lua:#ABC7F1; --ic-file:#BBA896;
+  --card:#27211D; --card-h:#312A25; --card-shadow:0 3px 0 #0B0808; --rose-s:rgba(236,152,141,.14);
+  --overlay:rgba(13,9,7,.66); --star:rgba(243,218,182,.7); --scroll:rgba(234,183,128,.18); --scroll-h:rgba(234,183,128,.32);
+  --status:#6D4227; --on-status:#FCF4EB;
 }
 /* #endregion */
