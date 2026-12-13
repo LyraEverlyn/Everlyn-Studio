@@ -345,6 +345,8 @@
         add('extra-return-vars', x.at, x.name.length, fnT.retCount ? msg('extraRet', x.name, label, what, names ? ' (' + names + ')' : '') : msg('extraRetNone', x.name, label), true);
       });
     });
+    /** <summary>Bảng CurEventParam (chính nó hoặc bản bọc của Env), null nếu không phải.</summary> */
+    function curOf(t){ return t.mwCur ? t : (t.mixins || []).filter(function(m){ return m.mwCur; })[0] || null; }
     /** <summary>Tên ngắn của bảng gọi hàm (Player trong Player:getNickname).</summary> */
     function c0(n){ return n.op === 'name' ? n.name : n.op === 'index' && n.key != null ? c0(n.obj) + '.' + n.key : '…'; }
     //#endregion
@@ -359,8 +361,15 @@
         strExt = strExt || env.globalType('string');
         if (env.member(strExt, r.key, true).field) return; // hàm tự thêm vào string
         add('undefined-field', r.at, r.key.length, msg('noField', r.key, 'string'));
-      } else if (t.k === 'table' && t.lib && t.name) {
+      } else if (t.k === 'table' && (t.lib || t.sealed) && t.name) { // sealed: bảng dữ liệu biết hết trường (EventTargetPos {x, y, z})
         if (!env.member(t, r.key, !!r.method).field) add('undefined-field', r.at, r.key.length, msg('noField', r.key, t.name));
+      } else if (t.k === 'table' && curOf(t)) {
+        // CurEventParam (cả param.CurEventParam, data.curparams): engine chép trước khóa của param.def, nên chỉ báo tên không phải tham số của sự kiện nào
+        var ct = curOf(t);
+        if (ct.strict && !env.member(t, r.key, !!r.method).field && !(ct.evAll && ct.evAll[r.key])) {
+          var nearC = r.key.length >= 3 ? closest(r.key, env.members(t).map(function(m){ return m.name; })) : null;
+          add('undefined-field', r.at, r.key.length, msg('noField', r.key, 'CurEventParam') + (nearC ? '. ' + msg('didYouMean', nearC) : ''));
+        }
       }
     });
     //#endregion

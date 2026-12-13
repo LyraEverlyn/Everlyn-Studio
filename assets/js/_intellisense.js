@@ -237,7 +237,7 @@
       var colon = prev.v === ':', b = back(an, k - 2, 0);
       if (!b) return { suggestions: extra };
       var bt = env.ev(b.node);
-      return { suggestions: extra.concat(callParens(memberItems(env, bt, colon, range, path), model, pos, an, off - typed.length)) };
+      return { suggestions: extra.concat(callParens(memberItems(env, bt, colon, range, path, { an: an, off: off }), model, pos, an, off - typed.length)) };
     }
 
     // Đặt tên mới: không gợi ý (trừ "local function")
@@ -306,9 +306,11 @@
   }
 
   /** <summary>Gợi ý trường của một kiểu. Sau ":" chỉ hiện hàm và bỏ tham số đầu (self) khi hiển thị chữ ký.</summary> */
-  function memberItems(env, t, colon, range, path){
+  function memberItems(env, t, colon, range, path, ctx){
     var K = monaco.languages.CompletionItemKind;
-    return env.members(t).filter(function(m){ return !colon || m.type.k === 'function'; }).map(function(m){
+    // Kiểu có deco(items, ctx) (vd CurEventParam: xếp trường sự kiện hiện tại điền lên đầu)
+    var deco = t && t.k === 'table' ? (t.deco || (t.mixins || []).reduce(function(d, m){ return d || m.deco; }, null)) : null;
+    var items = env.members(t).filter(function(m){ return !colon || m.type.k === 'function'; }).map(function(m){
       var f = m.field, ft = m.type, owner = t.k === 'string' ? 'string' : (t.name || '');
       var label = ft.k === 'function' ? (owner ? owner + (colon || ft.method ? ':' : '.') : '') + m.name : (owner ? owner + '.' : '') + m.name;
       var code = ft.k === 'function'
@@ -322,6 +324,7 @@
         sortText: (m.name.indexOf('__') === 0 ? '9' : f.internal ? '8' : '0') + m.name
       };
     });
+    return deco ? deco(items, ctx) : items;
   }
 
   /**

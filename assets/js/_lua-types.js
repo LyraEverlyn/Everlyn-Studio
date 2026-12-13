@@ -38,15 +38,38 @@
   function parseType(s, named){
     s = (s || '').trim().replace(/\.\.\.$/, '').replace(/\?$/, '');
     if (!s) return ANY;
-    var parts = s.split('|').map(function(x){ return x.trim(); }).filter(Boolean);
+    var parts = splitTop(s, '|').map(function(x){ return x.trim(); }).filter(Boolean);
     var ts = parts.map(function(x){
       if (PRIM[x]) return PRIM[x];
       if (x === 'table') return table();
       if (x === 'function') return func({});
+      var fm = /^function\s*\((.*)\)$/.exec(x);
+      if (fm) return func({ params: paramsOf(fm[1], named) }); // hàm gọi lại: function(a:boolean, b:Kiểu)
       return named ? named(x) : { k: 'any', label: x };
     });
     if (ts.length === 1) return ts[0];
     return { k: 'union', of: ts };
+  }
+
+  /** <summary>Tách chuỗi theo dấu sep ở cấp ngoài cùng (bỏ qua dấu nằm trong ngoặc).</summary> */
+  function splitTop(s, sep){
+    var out = [], depth = 0, cur = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (c === '(' || c === '{') depth++;
+      else if (c === ')' || c === '}') depth--;
+      if (c === sep && depth === 0) { out.push(cur); cur = ''; } else cur += c;
+    }
+    out.push(cur);
+    return out;
+  }
+
+  /** <summary>Danh sách tham số "a:number, b:Kiểu" → [{ name, type, label }].</summary> */
+  function paramsOf(s, named){
+    return splitTop(s, ',').map(function(x){ return x.trim(); }).filter(Boolean).map(function(x){
+      var m = /^([A-Za-z_]\w*|\.\.\.)\s*(?::\s*(.+))?$/.exec(x);
+      return m ? { name: m[1], type: parseType(m[2], named), label: m[2] || '' } : null;
+    }).filter(Boolean);
   }
 
   function parseSig(sig, doc){
@@ -169,7 +192,7 @@
       else {
         t = ev(s.init);
         for (var i = 0; vague(t) && i < s.assigns.length; i++) t = ev(s.assigns[i]);
-        if (s.kind === 'param' && vague(t)) t = ANY;
+        if (s.kind === 'param' && vague(t)) t = ctxParam(s) || ANY;
       }
       if (t.k === 'table' && !t.name) t.name = s.name;
       symMemo.set(s, t);
@@ -180,6 +203,46 @@
     function annType(s){
       return parseType(s, function(x){ var g = globalType(x); return g.k === 'table' ? g : { k: 'any', label: x }; });
     }
+
+    //#region [Context] Kiểu tham số theo nơi hàm được truyền vào: registerEvent("X", function(e) ...), Trigger:setTriggerFunc(id, function(a, data) ...)
+    var fnCtx = null;
+    /** <summary>Hàm (node) → lời gọi nhận nó làm đối số: viết liền, hoặc tên hàm local / toàn cục truyền vào.</summary> */
+    function ctxMap(){
+      if (fnCtx) return fnCtx;
+      fnCtx = new Map();
+      files.forEach(function(f){
+        f.an.calls.forEach(function(c){
+          (c.args || []).forEach(function(a, i){
+            var fn = null;
+            if (a.op === 'func') fn = a;
+            else if (a.op === 'name' && a.sym && a.sym.init && a.sym.init.op === 'func' && !a.sym.assigns.length) fn = a.sym.init;
+            else if (a.op === 'name' && !a.sym && defs[a.name] && defs[a.name].length === 1 && defs[a.name][0].node && defs[a.name][0].node.op === 'func') fn = defs[a.name][0].node;
+            if (fn && !fnCtx.has(fn)) fnCtx.set(fn, { call: c, idx: i });
+          });
+        });
+      });
+      return fnCtx;
+    }
+    /**
+     * <summary>Kiểu của tham số s khi hàm chứa nó là đối số của một lời gọi đã biết kiểu: tham số kiểu hàm có params (function(a:boolean, ...))
+     * hoặc có cb(call, vị trí tham số) tự tính (vd theo tên sự kiện ở đối số đầu).</summary>
+     */
+    function ctxParam(s){
+      if (!s.fn) return null;
+      var c = ctxMap().get(s.fn);
+      if (!c) return null;
+      var fnT = callee(c.call);
+      if (!fnT || fnT.k !== 'function') return null;
+      var idx = c.idx;
+      if (c.call.method && !fnT.method) idx++;      // obj:f(...) với hàm khai báo bằng "." → bỏ self
+      else if (!c.call.method && fnT.method) idx--; // obj.f(obj, ...) với hàm khai báo bằng ":"
+      var p = fnT.params[idx];
+      if (!p) return null;
+      if (p.cb) return p.cb(c.call, s.pi, env) || null;
+      var cb = p.type && p.type.k === 'function' ? p.type.params[s.pi] : null;
+      return cb && cb.type && !vague(cb.type) ? cb.type : null;
+    }
+    //#endregion
 
     function tableType(n){
       var t = table(), path = pathOf(n);
@@ -358,7 +421,7 @@
     //#endregion
 
     env.ev = ev; env.symType = symType; env.globalType = globalType; env.member = member; env.members = members; env.fieldType = fieldType;
-    env.callee = callee; env.annType = annType;
+    env.callee = callee; env.annType = annType; env.ctxParam = ctxParam;
     env.defs = defs; env.ext = ext;
     /** <summary>Danh sách tên toàn cục do code người dùng khai báo trong phạm vi.</summary> */
     env.userGlobals = function(){ return Object.keys(defs).map(function(nm){ return { name: nm, defs: defs[nm], type: globalType(nm) }; }); };
@@ -396,7 +459,7 @@
 
   S.luaTypes = {
     ANY: ANY, NIL: NIL, NUM: NUM, STR: STR, BOOL: BOOL, vague: vague,
-    table: table, func: func, parseSig: parseSig, parseType: parseType, std: std, Env: Env,
+    table: table, func: func, parseSig: parseSig, parseType: parseType, splitTop: splitTop, std: std, Env: Env,
     text: text, show: show, paramList: paramList, retText: retText
   };
 })(window.Studio = window.Studio || {});

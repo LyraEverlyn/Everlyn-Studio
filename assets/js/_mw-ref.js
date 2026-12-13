@@ -195,7 +195,10 @@
       groups.glob.push({ v: 'CurEventParam', label: 'CurEventParam', desc: txt(d.c.doc) });
       Object.keys(cur).forEach(function(k){
         var full = 'CurEventParam.' + k;
-        rows.push({ k: 'glob', name: full, right: /^table\b/.test(cur[k]) ? 'table' : 'field', desc: firstLine(txt(cur[k])), doc: txt(cur[k]) + '\n\n' + txt(d.c.doc), grp: 'CurEventParam', gl: 'CurEventParam', snip: function(){ return full; } });
+        // Tài liệu từ kiểu CurEventParam (_mw-events.js): kiểu, objid của ai, sự kiện nào điền
+        var f = d.curT && d.curT.fields[k], ty = f && f.type, right = !ty || ty.k === 'any' ? 'field' : ty.k === 'table' && ty.sealed ? '{' + Object.keys(ty.fields).join(', ') + '}' : ty.k;
+        var doc = f ? f.doc : txt(cur[k].d);
+        rows.push({ k: 'glob', name: full, right: right, desc: firstLine(cur[k].d), doc: doc + '\n\n' + txt(d.c.doc), grp: 'CurEventParam', gl: 'CurEventParam', snip: function(){ return full; } });
       });
     }
 
