@@ -312,10 +312,13 @@
       box.innerHTML =
         '<div class="mwc-sv"><div class="mwc-sv-w"></div><div class="mwc-sv-k"></div><i class="mwc-sv-dot"></i></div>' +
         '<div class="mwc-hue"><i class="mwc-hue-dot"></i></div>' +
-        '<div class="mwc-row"><span class="mwc-prev"></span><label class="mwc-hex"><b>#c</b><input maxlength="6" spellcheck="false" aria-label="Hex color"></label></div>' +
+        '<div class="mwc-row"><span class="mwc-prev"></span><label class="mwc-hex"><b>#c</b><input maxlength="6" spellcheck="false" aria-label="' + S.ui.esc(S.i18n.t('Hex color')) + '"></label></div>' +
         '<div class="mwc-rgb">' + ['R', 'G', 'B'].map(function(n, i){ return '<label><b>' + n + '</b><input type="number" min="0" max="255" data-ch="' + i + '"></label>'; }).join('') + '</div>' +
         '<div class="mwc-fixed">' + Object.keys(FIXED).map(function(k){ return '<button type="button" data-fixed="' + k + '" title="#' + k + ' ' + FIXED[k][1] + '"><span class="' + cls(FIXED[k][0]) + '"></span>#' + k + '</button>'; }).join('') + '</div>';
       document.body.appendChild(box);
+      // Tên màu trên nút: theo ngôn ngữ giao diện
+      function names(){ box.querySelectorAll('[data-fixed]').forEach(function(b){ var f = FIXED[b.dataset.fixed]; b.title = '#' + b.dataset.fixed + ' ' + f[S.i18n.lang() === 'vi' ? 2 : 1]; }); }
+      names(); S.i18n.on(names);
       drag(box.querySelector('.mwc-sv'), function(x, y){ st.hsv[1] = x; st.hsv[2] = 1 - y; fromHsv(); });
       drag(box.querySelector('.mwc-hue'), function(x){ st.hsv[0] = Math.min(359.9, x * 360); fromHsv(); });
       var hexIn = box.querySelector('.mwc-hex input');

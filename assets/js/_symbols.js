@@ -12,10 +12,9 @@
  */
 (function(S){
   'use strict';
-  var P = S.luaParse, IS = S.intellisense;
+  var P = S.luaParse, IS = S.intellisense, tr = S.i18n.t, tn = S.i18n.tn; // tr: chữ giao diện (t dùng cho token)
 
   //#region [Helpers]
-  function lang(){ return S.settings.get('docsLang') === 'vi' ? 'vi' : 'en'; }
   function isOp(t, v){ return t && (t.t === 'op' || t.t === 'kw') && t.v === v; }
 
   /** <summary>Các tệp cùng phạm vi với path (gồm chính nó, kể cả khi nó đang tắt).</summary> */
@@ -123,11 +122,10 @@
   //#region [Rename]
   var NAME = /^[A-Za-z_]\w*$/;
 
-  /** <summary>Lỗi khi đổi tên (chuỗi theo ngôn ngữ tài liệu) hoặc null nếu hợp lệ.</summary> */
+  /** <summary>Lỗi khi đổi tên (theo ngôn ngữ giao diện) hoặc null nếu hợp lệ.</summary> */
   function renameError(r, newName){
-    var vi = lang() === 'vi';
-    if (!NAME.test(newName)) return vi ? '“' + newName + '” không phải tên hợp lệ trong Lua.' : '“' + newName + '” is not a valid Lua name.';
-    if (P.KEYWORDS[newName]) return vi ? '“' + newName + '” là từ khóa của Lua.' : '“' + newName + '” is a Lua keyword.';
+    if (!NAME.test(newName)) return tr('“{0}” is not a valid Lua name.', newName);
+    if (P.KEYWORDS[newName]) return tr('“{0}” is a Lua keyword.', newName);
     if (r.sym.kind === 'local') {
       // Tên mới bị một biến cục bộ khác thấy được ở chỗ dùng nào đó → code đổi nghĩa
       var an = IS.analysis(r.sym.path), clash = null;
@@ -135,14 +133,14 @@
         if (clash) return;
         P.visible(an, l.at).forEach(function(v){ if (v.name === newName && v !== r.sym.sym) clash = v; });
       });
-      if (clash) return vi ? 'Đã có biến cục bộ “' + newName + '” ở đây; đổi tên sẽ làm code đổi nghĩa.' : 'A local named “' + newName + '” is already visible here; renaming would change what the code means.';
+      if (clash) return tr('A local named “{0}” is already visible here; renaming would change what the code means.', newName);
     }
     return null;
   }
 
   /** <summary>Không đổi tên được: hàm/bảng của thư viện chuẩn hoặc API có sẵn.</summary> */
   function builtinMsg(name){
-    return lang() === 'vi' ? '“' + name + '” có sẵn trong Lua / Mini World, không đổi tên được.' : '“' + name + '” is built in (Lua / Mini World) and cannot be renamed.';
+    return tr('“{0}” is built in (Lua / Mini World) and cannot be renamed.', name);
   }
   //#endregion
 
@@ -193,8 +191,7 @@
   }
 
   function lensTitle(n){
-    if (lang() === 'vi') return n + ' tham chiếu';
-    return n + (n === 1 ? ' reference' : ' references');
+    return tn(n, '{0} reference', '{0} references');
   }
   //#endregion
 
@@ -240,7 +237,7 @@
     monaco.languages.registerRenameProvider('lua', {
       resolveRenameLocation: safe(function(model, pos){
         var path = pathOf(model), r = path && references(path, model.getOffsetAt(pos));
-        if (!r) return { rejectReason: lang() === 'vi' ? 'Hãy đặt con trỏ vào tên biến hoặc hàm.' : 'Put the cursor on a variable or function name.' };
+        if (!r) return { rejectReason: tr('Put the cursor on a variable or function name.') };
         if (r.builtin) return { rejectReason: builtinMsg(r.sym.name) };
         return { range: location(path, r.sym.at, r.sym.len).range, text: r.sym.name };
       }, null),
@@ -257,7 +254,7 @@
         });
         var others = Object.keys(files).filter(function(p){ return p !== path && S.editors.openPaths().indexOf(p) < 0; });
         if (others.length) setTimeout(function(){
-          S.ui.toast((lang() === 'vi' ? 'Đã đổi tên trong ' + (others.length + 1) + ' tệp. Ctrl+Alt+S để lưu tất cả.' : 'Renamed in ' + (others.length + 1) + ' files. Ctrl+Alt+S saves them all.'), 'ok');
+          S.ui.toast(tr('Renamed in {0} files. Ctrl+Alt+S saves them all.', others.length + 1), 'ok');
         }, 50);
         return { edits: edits };
       }, null)
@@ -272,7 +269,11 @@
       ed.focus();
       ed.trigger('codelens', 'editor.action.referenceSearch.trigger', null);
     });
+    // Đổi ngôn ngữ giao diện: vẽ lại chữ "N references"
+    var lensChanged = new monaco.Emitter();
+    S.i18n.on(function(){ lensChanged.fire(); });
     monaco.languages.registerCodeLensProvider('lua', {
+      onDidChange: lensChanged.event,
       provideCodeLenses: safe(function(model){
         var path = pathOf(model);
         if (!path || !S.settings.get('codeLens')) return { lenses: [], dispose: function(){} };

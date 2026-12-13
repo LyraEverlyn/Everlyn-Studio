@@ -5,13 +5,13 @@
  *   tệp ghi kèm phạm vi Mini World (Creative Tools, UI › tên UI). Bấm một dòng để mở tệp đúng vị trí.
  * - Lọc theo chữ (thông điệp, tên tệp, mã luật), bật/tắt từng mức độ, chỉ tệp đang mở; thu gọn từng tệp.
  * - Kéo mép trên để đổi chiều cao; trạng thái mở và chiều cao được nhớ.
- * Giao diện tiếng Anh; nội dung thông điệp theo ngôn ngữ tài liệu (English / Tiếng Việt).
+ * Chữ giao diện và thông điệp theo ngôn ngữ giao diện (English / Tiếng Việt, _i18n.js).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc, D = S.diagnostics, E = S.editors;
+  var esc = S.ui.esc, t = S.i18n.t, tn = S.i18n.tn, D = S.diagnostics, E = S.editors;
   var $ = function(id){ return document.getElementById(id); };
   var panel = $('problems'), list = $('pbList'), filterEl = $('pbFilter'), stBtn = $('stProblems');
   var ICON = { error: 'fa-solid fa-circle-xmark', warning: 'fa-solid fa-triangle-exclamation', info: 'fa-solid fa-circle-info', hint: 'fa-regular fa-lightbulb' };
@@ -43,16 +43,16 @@
       items.forEach(function(d){
         html += '<button class="pb-item pb-' + d.sev + '" data-p="' + esc(p) + '" data-l="' + d.line + '" data-c="' + d.col + '" title="' + esc(d.msg) + '">' +
           '<i class="' + ICON[d.sev] + '"></i><span class="pb-msg">' + esc(d.msg) + '</span>' +
-          '<code>' + d.rule + '</code><span class="pb-pos">[Ln ' + d.line + ', Col ' + d.col + ']</span></button>';
+          '<code>' + d.rule + '</code><span class="pb-pos">[' + esc(t('Ln {0}, Col {1}', d.line, d.col)) + ']</span></button>';
       });
     });
     var ws = S.scopes.workspace(), all = 0;
     Object.keys(data).forEach(function(p){ all += data[p].length; });
     // Có vấn đề nhưng bộ lọc ẩn hết: nói rõ số bị ẩn, không báo "không có vấn đề"
-    if (!html && ws && all) html = '<p class="pb-empty pb-hidden"><i class="fa-solid fa-filter"></i> ' + all + ' problem' + (all > 1 ? 's are' : ' is') +
-      ' hidden by the current filters.<button class="btn btn-sm pb-showall" data-pb="showall">Show all</button></p>';
+    if (!html && ws && all) html = '<p class="pb-empty pb-hidden"><i class="fa-solid fa-filter"></i> ' + esc(tn(all, '{0} problem is hidden by the current filters.', '{0} problems are hidden by the current filters.')) +
+      '<button class="btn btn-sm pb-showall" data-pb="showall">' + esc(t('Show all')) + '</button></p>';
     list.innerHTML = html || '<p class="pb-empty"><i class="fa-solid fa-circle-check"></i> ' +
-      (!ws ? 'Open a project to see its problems.' : 'No problems have been detected in the project.') + '</p>';
+      esc(t(!ws ? 'Open a project to see its problems.' : 'No problems have been detected in the project.')) + '</p>';
     $('pbCount').textContent = total ? total : '';
     panel.querySelectorAll('[data-sev]').forEach(function(b){ b.classList.toggle('on', !!show[b.dataset.sev]); });
     panel.querySelector('[data-pb=active]').classList.toggle('on', onlyActive);
@@ -65,7 +65,7 @@
     stBtn.innerHTML = '<i class="fa-solid fa-circle-xmark"></i> ' + n.error + ' <i class="fa-solid fa-triangle-exclamation"></i> ' + n.warning +
       (n.info ? ' <i class="fa-solid fa-circle-info"></i> ' + n.info : '');
     stBtn.classList.toggle('has-err', n.error > 0);
-    stBtn.title = n.error + ' error(s), ' + n.warning + ' warning(s)' + (n.info ? ', ' + n.info + ' info' : '') + ' in the project. Click to toggle Problems (Ctrl+Shift+M).';
+    stBtn.title = (n.info ? t('{0} error(s), {1} warning(s), {2} info in the project.', n.error, n.warning, n.info) : t('{0} error(s), {1} warning(s) in the project.', n.error, n.warning)) + ' ' + t('Click to toggle Problems (Ctrl+Shift+M).');
   }
   //#endregion
 
@@ -81,6 +81,7 @@
 
   //#region [Events]
   D.on(function(r){ data = r; render(); });
+  S.i18n.on(render);
 
   stBtn.addEventListener('click', toggle);
   filterEl.addEventListener('input', render);

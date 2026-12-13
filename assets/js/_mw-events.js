@@ -20,6 +20,7 @@
   //#region [Config]
   /** <summary>Worker cấp token và phần khóa (dùng chung với logo).</summary> */
   var API = 'https://image.lyraeverlyn.workers.dev';
+  var t = S.i18n.t; // chữ giao diện của hộp Register event (mô tả sự kiện theo ngôn ngữ tài liệu)
   var PAGE = '/Everlyn-Studio/';
   /** <summary>Thư mục API Pack trong repo (pack.json + vi/, en/).</summary> */
   var PACK = 'assets/data/API%20Pack/';
@@ -462,7 +463,7 @@
   /** <summary>Mở hộp "Register event". Cần một editor đang mở.</summary> */
   function form(){
     var editor = S.editors.editor && S.editors.editor();
-    if (!editor || !editor.getModel()) { S.ui.toast('Open a script first, then press ' + S.settings.get('eventKey') + ' to add an event.', 'err'); return; }
+    if (!editor || !editor.getModel()) { S.ui.toast(t('Open a script first, then press {0} to add an event.', S.settings.get('eventKey')), 'err'); return; }
     // Chưa có bản đúng ngôn ngữ tài liệu: chờ nạp (lỗi thì dùng bản đang có, nếu có)
     if (data && !byLang[docLang()] && !form._wait) {
       form._wait = true;
@@ -480,8 +481,8 @@
     var html =
       '<div class="evf">' +
         '<div class="evf-top">' +
-          '<div class="field search"><input id="evfQ" type="search" placeholder="' + esc(L('Search events (name or description)', 'Tìm sự kiện (tên hoặc mô tả)')) + '" spellcheck="false" autocomplete="off"><i class="fa-solid fa-magnifying-glass"></i></div>' +
-          '<div class="field evf-grp"><select id="evfG"><option value="">' + esc(L('All groups', 'Mọi nhóm')) + '</option>' +
+          '<div class="field search"><input id="evfQ" type="search" placeholder="' + esc(t('Search events (name or description)')) + '" spellcheck="false" autocomplete="off"><i class="fa-solid fa-magnifying-glass"></i></div>' +
+          '<div class="field evf-grp"><select id="evfG"><option value="">' + esc(t('All groups')) + '</option>' +
             groups.map(function(g){ return '<option value="' + esc(g) + '">' + esc(g + ' · ' + txt(data.g[g])) + '</option>'; }).join('') + '</select></div>' +
         '</div>' +
         '<div class="evf-main">' +
@@ -512,7 +513,7 @@
             var ev = data.e[n];
             return '<div class="evf-item' + (n === sel ? ' on' : '') + (ev.u ? ' unknown' : '') + '" role="option" data-ev="' + esc(n) + '">' +
               '<b>' + esc(n) + '</b><span>' + esc(txt(ev.d)) + '</span></div>';
-          }).join('') : '<p class="evf-empty">' + esc(L('No event matches.', 'Không có sự kiện nào khớp.')) + '</p>';
+          }).join('') : '<p class="evf-empty">' + esc(t('No event matches.')) + '</p>';
           renderDetail();
           var on = list.querySelector('.on');
           if (on) on.scrollIntoView({ block: 'nearest' });
@@ -523,21 +524,21 @@
           if (!picks[sel]) picks[sel] = ev.p.slice();
           det.innerHTML =
             '<h4>' + esc(sel) + '</h4><p class="evf-desc">' + esc(txt(ev.d)) + '</p>' +
-            (ev.u ? '<p class="field-hint">' + esc(L('Parameters for this event are not known yet.', 'Chưa biết tham số của sự kiện này.')) + '</p>' : '') +
-            (ev.p.length ? '<div class="field-lab">' + esc(L('Parameters (checked = copy into a local variable)', 'Tham số (đánh dấu = gán ra biến local)')) + '</div>' +
+            (ev.u ? '<p class="field-hint">' + esc(t('Parameters for this event are not known yet.')) + '</p>' : '') +
+            (ev.p.length ? '<div class="field-lab">' + esc(t('Parameters (checked = copy into a local variable)')) + '</div>' +
               '<div class="evf-params">' + ev.p.map(function(n){
                 var p = data.p[n] || {};
                 return '<label class="evf-p"><input type="checkbox" data-p="' + esc(n) + '"' + (picks[sel].indexOf(n) >= 0 ? ' checked' : '') + '>' +
                   '<code>' + esc(n) + '</code><em>' + esc(p.t || 'any') + '</em><span>' + esc(p.d ? txt(p.d) : '') + '</span></label>';
-              }).join('') + '</div>' : (ev.u ? '' : '<p class="field-hint">' + esc(L('This event has no parameters.', 'Sự kiện này không có tham số.')) + '</p>')) +
-            '<div class="field-lab">' + esc(L('Handler', 'Hàm xử lý')) + '</div>' +
+              }).join('') + '</div>' : (ev.u ? '' : '<p class="field-hint">' + esc(t('This event has no parameters.')) + '</p>')) +
+            '<div class="field-lab">' + esc(t('Handler')) + '</div>' +
             '<div class="evf-opts">' +
-              '<label><input type="radio" name="evfH" value="inline"' + (last.named ? '' : ' checked') + '> ' + esc(L('Inline function', 'Hàm viết liền')) + '</label>' +
-              '<label><input type="radio" name="evfH" value="named"' + (last.named ? ' checked' : '') + '> ' + esc(L('Named local function', 'Hàm local có tên')) + '</label>' +
+              '<label><input type="radio" name="evfH" value="inline"' + (last.named ? '' : ' checked') + '> ' + esc(t('Inline function')) + '</label>' +
+              '<label><input type="radio" name="evfH" value="named"' + (last.named ? ' checked' : '') + '> ' + esc(t('Named local function')) + '</label>' +
             '</div>' +
             '<div class="evf-names">' +
-              '<div class="field"><input id="evfFn" spellcheck="false" placeholder="' + esc(handlerName(sel)) + '"' + (last.named ? '' : ' disabled') + ' aria-label="Function name"></div>' +
-              '<div class="field evf-arg"><input id="evfArg" spellcheck="false" value="' + esc(last.arg) + '" aria-label="Parameter name" title="' + esc(L('Name of the handler parameter', 'Tên tham số của hàm xử lý')) + '"></div>' +
+              '<div class="field"><input id="evfFn" spellcheck="false" placeholder="' + esc(handlerName(sel)) + '"' + (last.named ? '' : ' disabled') + ' aria-label="' + esc(t('Function name')) + '"></div>' +
+              '<div class="field evf-arg"><input id="evfArg" spellcheck="false" value="' + esc(last.arg) + '" aria-label="' + esc(t('Parameter name')) + '" title="' + esc(t('Name of the handler parameter')) + '"></div>' +
             '</div>' +
             '<pre class="evf-preview" id="evfPrev"></pre>';
           preview();

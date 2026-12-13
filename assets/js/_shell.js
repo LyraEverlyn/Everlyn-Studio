@@ -12,7 +12,7 @@
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc, W = S.Workspace, E = S.editors;
+  var esc = S.ui.esc, t = S.i18n.t, tn = S.i18n.tn, W = S.Workspace, E = S.editors;
   var $ = function(id){ return document.getElementById(id); };
   var treeEl = $('tree'), sidebar = $('sidebar');
 
@@ -46,16 +46,16 @@
   function saveStatus(){
     if (!ws) { stSave.hidden = true; return; }
     var st = E.saveState(), auto = S.settings.get('autoSave'), ic, txt, cls = '', tip;
-    if (access !== 'granted') { ic = 'fa-solid fa-lock'; txt = 'No access – click to allow'; cls = 'warn'; tip = 'The browser no longer lets Everlyn Studio edit this folder. Click to allow it again.'; }
-    else if (st.failed.length) { ic = 'fa-solid fa-circle-exclamation'; txt = (st.failed.length > 1 ? st.failed.length + ' files' : W.baseOf(st.failed[0])) + ': not saved – how to fix'; cls = 'err'; tip = 'Click to see why and how to fix it.'; }
-    else if (st.saving) { ic = 'fa-solid fa-circle-notch fa-spin'; txt = 'Saving…'; tip = 'Writing to your computer'; }
-    else if (st.dirty) { ic = 'fa-solid fa-circle'; txt = st.dirty + ' unsaved'; cls = 'dirty'; tip = 'Ctrl+S saves the current file, Ctrl+Alt+S saves all. ' + AUTO_LAB[auto] + '.'; }
-    else { ic = 'fa-solid fa-check'; txt = 'Saved'; tip = 'Every change is saved on your computer. ' + AUTO_LAB[auto] + '.'; }
-    if (st.gone.length && access === 'granted') tip += ' ' + st.gone.length + ' open file(s) were deleted on disk.';
+    if (access !== 'granted') { ic = 'fa-solid fa-lock'; txt = t('No access – click to allow'); cls = 'warn'; tip = t('The browser no longer lets Everlyn Studio edit this folder. Click to allow it again.'); }
+    else if (st.failed.length) { ic = 'fa-solid fa-circle-exclamation'; txt = t('{0}: not saved – how to fix', st.failed.length > 1 ? tn(st.failed.length, '{0} file', '{0} files') : W.baseOf(st.failed[0])); cls = 'err'; tip = t('Click to see why and how to fix it.'); }
+    else if (st.saving) { ic = 'fa-solid fa-circle-notch fa-spin'; txt = t('Saving…'); tip = t('Writing to your computer'); }
+    else if (st.dirty) { ic = 'fa-solid fa-circle'; txt = t('{0} unsaved', st.dirty); cls = 'dirty'; tip = t('Ctrl+S saves the current file, Ctrl+Alt+S saves all.') + ' ' + t(AUTO_LAB[auto]) + '.'; }
+    else { ic = 'fa-solid fa-check'; txt = t('Saved'); tip = t('Every change is saved on your computer.') + ' ' + t(AUTO_LAB[auto]) + '.'; }
+    if (st.gone.length && access === 'granted') tip += ' ' + tn(st.gone.length, '{0} open file was deleted on disk.', '{0} open files were deleted on disk.');
     stSave.hidden = false;
     stSave.className = 'st-btn st-save ' + cls;
     stSave.innerHTML = '<i class="' + ic + '"></i> ' + esc(txt) + (auto !== 'off' && !cls ? ' <span class="st-auto">AUTO</span>' : '');
-    stSave.title = tip + ' (click for options)';
+    stSave.title = tip + ' ' + t('(click for options)');
   }
 
   stSave.onclick = async function(){
@@ -112,10 +112,10 @@
       S.scopes.attach(ws); // phân tích lại code (gợi ý, tham chiếu, Problems)
       renderTree(); scopeStatus(E.active());
       var msg = [];
-      if (d.reloaded.length) msg.push(d.reloaded.length + ' open file' + (d.reloaded.length > 1 ? 's were' : ' was') + ' updated from disk');
-      if (d.kept.length) msg.push(d.kept.map(W.baseOf).join(', ') + ' changed on disk while you have unsaved edits: saving will let you compare');
-      if (d.gone.length) msg.push(d.gone.map(W.baseOf).join(', ') + ' was deleted on disk: Ctrl+S creates it again');
-      if (r.added.length && !msg.length) msg.push(r.added.length + ' new file' + (r.added.length > 1 ? 's' : '') + ' found');
+      if (d.reloaded.length) msg.push(tn(d.reloaded.length, '{0} open file was updated from disk', '{0} open files were updated from disk'));
+      if (d.kept.length) msg.push(t('{0} changed on disk while you have unsaved edits: saving will let you compare', d.kept.map(W.baseOf).join(', ')));
+      if (d.gone.length) msg.push(t('{0} was deleted on disk: Ctrl+S creates it again', d.gone.map(W.baseOf).join(', ')));
+      if (r.added.length && !msg.length) msg.push(tn(r.added.length, '{0} new file found', '{0} new files found'));
       if (msg.length) S.ui.toast(msg.join('. ') + '.', d.kept.length || d.gone.length ? 'err' : '');
       saveStatus();
     })().finally(function(){ syncing = null; });
@@ -183,14 +183,14 @@
     if (k === 'grp' || k === 'scr' || (k === 'ui' && ws.selfOff(p))) { // UI không có checkbox (như trong game), trừ khi đã bị tắt từ trước
       var self = !ws.selfOff(p);
       if (!self) cls += ' off'; else if (!ws.enabled(p)) cls += ' off-in';
-      chk = '<span class="tr-chk' + (self ? ' on' : '') + '" role="checkbox" aria-checked="' + self + '" title="' + (self ? 'Enabled. Click to disable (disabled code does not run in the game)' : 'Disabled. Click to enable') + '"><i class="fa-solid fa-check"></i></span>';
+      chk = '<span class="tr-chk' + (self ? ' on' : '') + '" role="checkbox" aria-checked="' + self + '" title="' + esc(t(self ? 'Enabled. Click to disable (disabled code does not run in the game)' : 'Disabled. Click to enable')) + '"><i class="fa-solid fa-check"></i></span>';
     } else if (k === 'dir') ic = '<i class="ic dir fa-regular fa-folder' + (isOpen ? '-open' : '') + '"></i>';
     else if (k === 'file') { var fi = S.ui.fileIcon(p); ic = '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i>'; }
     if (k === 'scr' && !/\.lua$/i.test(p)) { var f2 = S.ui.fileIcon(p); ic = '<i class="ic ' + f2.cls + ' ' + f2.ic + '"></i>'; }
-    if (p === 'creative') add = '<span class="tr-add" data-add="group" title="New group"><i class="fa-solid fa-plus"></i></span>';
-    else if (p === 'ui') add = '<span class="tr-add" data-add="ui" title="New UI"><i class="fa-solid fa-plus"></i></span>';
-    else if (k === 'ui') add = '<span class="tr-add" data-add="group" title="New group in ' + esc(name) + '"><i class="fa-solid fa-plus"></i></span>';
-    else if (k === 'grp') add = '<span class="tr-add" data-add="script" title="New script in ' + esc(name) + '"><i class="fa-solid fa-plus"></i></span>';
+    if (p === 'creative') add = '<span class="tr-add" data-add="group" title="' + esc(t('New group')) + '"><i class="fa-solid fa-plus"></i></span>';
+    else if (p === 'ui') add = '<span class="tr-add" data-add="ui" title="' + esc(t('New UI')) + '"><i class="fa-solid fa-plus"></i></span>';
+    else if (k === 'ui') add = '<span class="tr-add" data-add="group" title="' + esc(t('New group in {0}', name)) + '"><i class="fa-solid fa-plus"></i></span>';
+    else if (k === 'grp') add = '<span class="tr-add" data-add="script" title="' + esc(t('New script in {0}', name)) + '"><i class="fa-solid fa-plus"></i></span>';
     return '<button class="' + cls + '" role="treeitem"' + (dir ? ' aria-expanded="' + isOpen + '" data-dir' : '') + (k === 'sec' ? '' : ' draggable="true"') +
       ' data-p="' + esc(p) + '" style="--d:' + depth + '">' + (dir ? '<i class="chev fa-solid fa-chevron-down"></i>' : '<i class="chev"></i>') +
       chk + ic + '<span class="nm">' + esc(name) + '</span>' + add + '</button>';
@@ -199,8 +199,8 @@
   function renderTree(){
     if (S.diagnostics) S.diagnostics.schedule(); // tệp thêm/xóa/đổi tên, bật/tắt script: chẩn đoán lại
     if (!ws) {
-      treeEl.innerHTML = '<div class="tr-empty">You have not yet opened a folder.<br>' +
-        '<button class="btn btn-primary" data-act="open-folder">Open folder</button> <button class="btn" data-act="new-project">New project</button></div>';
+      treeEl.innerHTML = '<div class="tr-empty">' + esc(t('You have not yet opened a folder.')) + '<br>' +
+        '<button class="btn btn-primary" data-act="open-folder">' + esc(t('Open folder')) + '</button> <button class="btn" data-act="new-project">' + esc(t('New project')) + '</button></div>';
       return;
     }
     var html = '', tree = buildTree();
@@ -219,7 +219,7 @@
       html += rowHtml(s[0], 0, LABEL[s[0]]);
       if (!open[s[0]]) return;
       if (node && (Object.keys(node.dirs).length || node.files.length)) walk(node, 1);
-      else html += '<div class="tr-hint" style="--d:1">' + s[1] + '</div>';
+      else html += '<div class="tr-hint" style="--d:1">' + esc(t(s[1])) + '</div>';
     });
     // Tệp ngoài creative/ và ui/ (dự án tạo trước khi có cấu trúc Mini World)
     var rest = { dirs: {}, files: tree.files };
@@ -266,11 +266,11 @@
 
   /** <summary>Kiểm tra tên tệp/thư mục hợp lệ và không trùng. flat = không cho dấu / (tên nhóm, UI, script trong nhóm).</summary> */
   function nameError(dir, name, self, flat){
-    if (!name) return 'Please enter a name.';
-    if (flat && name.indexOf('/') >= 0) return 'The name cannot contain /.';
-    if (/[\\:*?"<>|]/.test(name) || /^\/|\/$|\/\//.test(name) || name.split('/').some(function(p){ return p === '.' || p === '..' || /^\./.test(p); })) return 'This name is not valid.';
+    if (!name) return t('Please enter a name.');
+    if (flat && name.indexOf('/') >= 0) return t('The name cannot contain /.');
+    if (/[\\:*?"<>|]/.test(name) || /^\/|\/$|\/\//.test(name) || name.split('/').some(function(p){ return p === '.' || p === '..' || /^\./.test(p); })) return t('This name is not valid.');
     var p = (dir ? dir + '/' : '') + name;
-    if (p !== self && ws.exists(p)) return 'A file or folder “' + name + '” already exists here.';
+    if (p !== self && ws.exists(p)) return t('A file or folder “{0}” already exists here.', name);
     return '';
   }
 
@@ -280,7 +280,7 @@
     var dir = typeof dirArg === 'string' ? dirArg : scriptDir();
     if (dir == null) dir = 'creative/' + DEFAULT_GROUP;
     var flat = dir.split('/')[0] === 'creative' || dir.split('/')[0] === 'ui';
-    var name = await S.ui.prompt('New script', 'File name in ' + niceDir(dir), 'script.lua', function(v){
+    var name = await S.ui.prompt('New script', t('File name in {0}', niceDir(dir)), 'script.lua', function(v){
       if (v && !/\.[a-z0-9]+$/i.test(v)) v += '.lua';
       return nameError(dir, v, null, flat);
     });
@@ -290,7 +290,7 @@
     try {
       if (W.parentOf(p)) await ws.mkdir(W.parentOf(p));
       await ws.write(p, '');
-    } catch(e) { S.ui.toast('Could not create ' + name + ': ' + e.message, 'err'); return; }
+    } catch(e) { S.ui.toast(t('Could not create {0}: {1}', name, e.message), 'err'); return; }
     revealInTree(p); E.open(p);
   }
 
@@ -299,13 +299,13 @@
     var name = await S.ui.prompt(title, label, def && !ws.exists(parent + '/' + def) ? def : '', function(v){ return nameError(parent, v, null, true); });
     if (!name) return null;
     var p = (parent ? parent + '/' : '') + name;
-    try { await ws.mkdir(p); } catch(e) { S.ui.toast('Could not create “' + name + '”: ' + e.message, 'err'); return null; }
+    try { await ws.mkdir(p); } catch(e) { S.ui.toast(t('Could not create “{0}”: {1}', name, e.message), 'err'); return null; }
     revealInTree(p + '/x'); open[p] = 1; selected = p; renderTree();
     return p;
   }
 
   /** <summary>Thêm nhóm (như "Bộ kích hoạt") vào Công cụ sáng tạo hoặc vào một UI.</summary> */
-  function newGroup(parent){ return makeDir(parent, 'New group', 'Group name in ' + niceDir(parent), DEFAULT_GROUP); }
+  function newGroup(parent){ return makeDir(parent, 'New group', t('Group name in {0}', niceDir(parent)), DEFAULT_GROUP); }
 
   /** <summary>Thêm một UI (giao diện) vào Chỉnh sửa UI, kèm nhóm mặc định. Code của mỗi UI chạy riêng.</summary> */
   async function newUI(){
@@ -321,7 +321,7 @@
     var p = selected || '', top = p.split('/')[0];
     if (p === OTHER || (p && top !== 'creative' && top !== 'ui')) {
       var dir = targetDir();
-      return makeDir(dir, 'New folder', 'Folder name in ' + niceDir(dir), '');
+      return makeDir(dir, 'New folder', t('Folder name in {0}', niceDir(dir)), '');
     }
     if (p === 'ui') return newUI();
     if (top === 'ui') return newGroup(p.split('/').slice(0, 2).join('/'));
@@ -340,25 +340,25 @@
   /** <summary>Đổi tên/di chuyển, giữ nguyên tab và nội dung chưa lưu. Báo khi script đổi sang phạm vi khác.</summary> */
   async function moveEntry(from, to){
     if (to === from || to.indexOf(from + '/') === 0) return;
-    if (ws.exists(to)) { S.ui.toast('“' + W.baseOf(to) + '” already exists there.', 'err'); return; }
+    if (ws.exists(to)) { S.ui.toast(t('“{0}” already exists there.', W.baseOf(to)), 'err'); return; }
     var moved;
-    try { moved = await ws.rename(from, to); } catch(e) { S.ui.toast('Could not move ' + W.baseOf(from) + ': ' + e.message, 'err'); return; }
+    try { moved = await ws.rename(from, to); } catch(e) { S.ui.toast(t('Could not move {0}: {1}', W.baseOf(from), e.message), 'err'); return; }
     E.renamed(moved);
     if (open[from]) { delete open[from]; open[to] = 1; }
     selected = to; revealInTree(to);
     renderTree(); scopeStatus(E.active());
     var a = SC.scopeOf(from), b = SC.scopeOf(to);
     if (a.id !== b.id && Object.keys(moved).some(function(p){ return /\.lua$/i.test(p); }))
-      S.ui.toast('Moved to ' + b.label + '. This code now runs there and no longer sees ' + a.label + '.');
+      S.ui.toast(t('Moved to {0}. This code now runs there and no longer sees {1}.', b.label, a.label));
   }
 
   async function deleteEntry(path){
     if (ws.single) { S.ui.toast('Delete the file on your computer instead.'); return; }
     if (kindOf(path) === 'sec') return;
     var dir = isDir(path);
-    var ok = await S.ui.confirm('Delete “' + W.baseOf(path) + '”?', dir ? 'The folder and everything in it will be deleted from your computer. This cannot be undone.' : 'This file will be deleted from your computer. This cannot be undone.', 'Delete');
+    var ok = await S.ui.confirm(t('Delete “{0}”?', W.baseOf(path)), dir ? 'The folder and everything in it will be deleted from your computer. This cannot be undone.' : 'This file will be deleted from your computer. This cannot be undone.', 'Delete');
     if (!ok) return;
-    try { await ws.remove(path); } catch(e) { S.ui.toast('Could not delete: ' + e.message, 'err'); return; }
+    try { await ws.remove(path); } catch(e) { S.ui.toast(t('Could not delete: {0}', e.message), 'err'); return; }
     E.openPaths().filter(function(p){ return p === path || p.indexOf(path + '/') === 0; }).forEach(function(p){ E.closePath(p, true); }); // không hỏi lưu tệp đã xóa
     if (selected === path) selected = null;
     renderTree();
@@ -366,7 +366,7 @@
 
   /** <summary>Bật/tắt nhóm hoặc script (checkbox). Code bị tắt không chạy trong game và không được gợi ý ở tệp khác.</summary> */
   async function toggleEntry(path){
-    try { await ws.setEnabled(path, ws.selfOff(path)); } catch(e) { S.ui.toast('Could not save the setting: ' + e.message, 'err'); }
+    try { await ws.setEnabled(path, ws.selfOff(path)); } catch(e) { S.ui.toast(t('Could not save the setting: {0}', e.message), 'err'); }
     renderTree(); scopeStatus(E.active());
   }
 
@@ -407,7 +407,7 @@
     else items.push({ label: 'New script…', icon: 'fa-regular fa-file', kbd: 'Alt+N', run: newFile }, { label: 'New folder…', icon: 'fa-regular fa-folder', run: newFolder });
     if (k === 'grp' || k === 'scr') items.push('-', { label: ws.selfOff(p) ? 'Enable' : 'Disable', icon: ws.selfOff(p) ? 'fa-regular fa-square-check' : 'fa-regular fa-square', run: function(){ toggleEntry(p); } });
     // Dự án cũ: đưa mục ở "Other files" vào Công cụ sáng tạo
-    if ((k === 'dir' || k === 'file') && p.indexOf('/') < 0) items.push({ label: 'Move into ' + LABEL.creative, icon: 'fa-solid fa-wand-magic-sparkles', run: function(){
+    if ((k === 'dir' || k === 'file') && p.indexOf('/') < 0) items.push({ label: t('Move into {0}', LABEL.creative), icon: 'fa-solid fa-wand-magic-sparkles', run: function(){
       moveEntry(p, k === 'dir' ? 'creative/' + p : 'creative/' + DEFAULT_GROUP + '/' + p);
     } });
     if (p && k !== 'sec') {
@@ -492,8 +492,8 @@
     var sc = SC.scopeOf(path), on = ws.enabled(path);
     el.hidden = false;
     el.classList.toggle('off', !on);
-    el.innerHTML = '<i class="fa-solid ' + (sc.kind === 'ui' ? 'fa-window-maximize' : sc.kind === 'creative' ? 'fa-wand-magic-sparkles' : 'fa-folder') + '"></i> ' + esc(sc.label) + (on ? '' : ' · disabled');
-    el.title = on ? 'Code here only sees code in ' + sc.label + '.' : 'This script is disabled and does not run in the game.';
+    el.innerHTML = '<i class="fa-solid ' + (sc.kind === 'ui' ? 'fa-window-maximize' : sc.kind === 'creative' ? 'fa-wand-magic-sparkles' : 'fa-folder') + '"></i> ' + esc(sc.label) + (on ? '' : ' · ' + esc(t('disabled')));
+    el.title = on ? t('Code here only sees code in {0}.', sc.label) : t('This script is disabled and does not run in the game.');
   }
   //#endregion
 
@@ -514,7 +514,7 @@
       });
       if (hits) html += '<div class="fr-file">' + esc(p) + '</div>' + hits;
     });
-    findResults.innerHTML = html || '<p class="tr-empty">No results.</p>';
+    findResults.innerHTML = html || '<p class="tr-empty">' + esc(t('No results.')) + '</p>';
   }
   findInput.addEventListener('input', function(){ clearTimeout(findTimer); findTimer = setTimeout(runFind, 150); saveUi(); });
   findResults.addEventListener('click', function(e){ var h = e.target.closest('.fr-hit'); if (h) E.open(h.dataset.p, { line: +h.dataset.l }); });
@@ -526,7 +526,7 @@
     if (!force && view === v && !sidebar.classList.contains('closed')) { sidebar.classList.add('closed'); markView(null); saveUi(); return; }
     view = v;
     sidebar.classList.remove('closed');
-    $('sbTitle').textContent = v === 'search' ? 'Search' : 'Explorer';
+    $('sbTitle').textContent = t(v === 'search' ? 'Search' : 'Explorer');
     $('sbSearch').hidden = v !== 'search';
     treeEl.hidden = $('sbProject').hidden = v === 'search';
     document.querySelector('.sb-acts').hidden = v === 'search';
@@ -658,7 +658,7 @@
 
   function shortcuts(){
     var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (change in Editor settings)'], ['Insert a block, item or creature ID', S.settings.get('idKey') + ' (change in Editor settings)'], ['API reference: look up and insert', S.settings.get('apiKey') + ' (change in Editor settings)'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
-    S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + r[0] + '</b> <kbd>' + r[1] + '</kbd></li>'; }).join('') + '</ul>' });
+    S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + esc(t(r[0])) + '</b> <kbd>' + esc(t(r[1])) + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
   var menubar = $('menubar'), openMenu = null;
@@ -806,8 +806,8 @@
     setScreen('shell');
     $('shellTitle').textContent = rec ? rec.name + ' – Everlyn Studio' : 'Everlyn Studio';
     document.title = rec ? rec.name + ' – Everlyn Studio' : 'Everlyn Studio';
-    $('sbProject').textContent = rec ? rec.name : 'No folder opened';
-    $('stProject').querySelector('span').textContent = rec ? rec.name : 'No project';
+    $('sbProject').textContent = rec ? rec.name : t('No folder opened');
+    $('stProject').querySelector('span').textContent = rec ? rec.name : t('No project');
     $('stProject').title = rec ? rec.location : '';
     saveStatus();
     history.replaceState(null, '', rec ? '#p=' + encodeURIComponent(rec.id) : location.pathname);
@@ -828,6 +828,14 @@
     if (first && ws && first in ws.files) E.open(first);
     else E.load().catch(function(){}); // nạp sẵn để lần mở tệp đầu tiên nhanh hơn
   }
+
+  // Đổi ngôn ngữ giao diện: vẽ lại phần do JS dựng (cây, thanh trạng thái, tiêu đề sidebar)
+  S.i18n.on(function(){
+    $('sbTitle').textContent = t(view === 'search' ? 'Search' : 'Explorer');
+    if (!ws) { $('sbProject').textContent = t('No folder opened'); $('stProject').querySelector('span').textContent = t('No project'); }
+    renderTree(); saveStatus(); scopeStatus(E.active());
+    if (view === 'search' && findInput.value) runFind();
+  });
 
   S.shell = { open: openShell, home: home };
   //#endregion

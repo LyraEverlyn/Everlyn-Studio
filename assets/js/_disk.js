@@ -12,7 +12,7 @@
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc;
+  var esc = S.ui.esc, t = S.i18n.t;
   var supported = 'showDirectoryPicker' in window && 'showSaveFilePicker' in window && window.isSecureContext !== false;
 
   //#region [Browser] Trình duyệt không ghi được ra máy: vì sao và cách bật
@@ -25,7 +25,7 @@
     if (/OPR\//.test(ua)) return 'Opera';
     if (/Chrome\//.test(ua)) return 'Chrome';
     if (/Safari\//.test(ua)) return 'Safari';
-    return 'This browser';
+    return t('This browser');
   }
 
   /**
@@ -34,23 +34,23 @@
    */
   function blockedInfo(){
     var b = browserName(), mobile = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
-    if (window.isSecureContext === false) return { browser: b, cause: 'The page was opened over plain http://, and browsers only allow saving to your computer on https:// pages.',
-      steps: ['Open Everlyn Studio from its <b>https://</b> address.'] };
-    if (mobile) return { browser: b, cause: 'Phones and tablets cannot give websites access to a folder.',
-      steps: ['Open Everlyn Studio on a computer in <b>Chrome</b>, <b>Edge</b> or <b>Opera</b>.'] };
-    if (b === 'Brave') return { browser: b, cause: 'Brave turns off folder access for websites by default.',
-      steps: ['Open a new tab and go to <b>brave://flags/#file-system-access-api</b>.', 'Set <b>File System Access API</b> to <b>Enabled</b>.', 'Click <b>Relaunch</b> at the bottom, then open Everlyn Studio again.'] };
-    if (b === 'Firefox' || b === 'Safari') return { browser: b, cause: b + ' does not let websites save into a folder on your computer.',
-      steps: ['Open Everlyn Studio in <b>Chrome</b>, <b>Edge</b> or <b>Opera</b> (free, on Windows, macOS and Linux).', 'Your existing projects are plain folders, so you just open the same folder there.'] };
-    return { browser: b, cause: b + ' does not let websites save into a folder on your computer.',
-      steps: ['Open Everlyn Studio in the latest <b>Chrome</b>, <b>Edge</b> or <b>Opera</b>.'] };
+    if (window.isSecureContext === false) return { browser: b, cause: t('The page was opened over plain http://, and browsers only allow saving to your computer on https:// pages.'),
+      steps: [t('Open Everlyn Studio from its <b>https://</b> address.')] };
+    if (mobile) return { browser: b, cause: t('Phones and tablets cannot give websites access to a folder.'),
+      steps: [t('Open Everlyn Studio on a computer in <b>Chrome</b>, <b>Edge</b> or <b>Opera</b>.')] };
+    if (b === 'Brave') return { browser: b, cause: t('Brave turns off folder access for websites by default.'),
+      steps: [t('Open a new tab and go to <b>brave://flags/#file-system-access-api</b>.'), t('Set <b>File System Access API</b> to <b>Enabled</b>.'), t('Click <b>Relaunch</b> at the bottom, then open Everlyn Studio again.')] };
+    if (b === 'Firefox' || b === 'Safari') return { browser: b, cause: t('{0} does not let websites save into a folder on your computer.', b),
+      steps: [t('Open Everlyn Studio in <b>Chrome</b>, <b>Edge</b> or <b>Opera</b> (free, on Windows, macOS and Linux).'), t('Your existing projects are plain folders, so you just open the same folder there.')] };
+    return { browser: b, cause: t('{0} does not let websites save into a folder on your computer.', b),
+      steps: [t('Open Everlyn Studio in the latest <b>Chrome</b>, <b>Edge</b> or <b>Opera</b>.')] };
   }
 
   /** <summary>HTML giải thích + các bước bật (dùng trong hộp thoại và trên màn hình Get started).</summary> */
   function blockedHtml(){
     var i = blockedInfo();
-    return '<p>Everlyn Studio keeps your code only in files on your computer, never inside the browser, so nothing is lost when the browser clears its data. ' + esc(i.cause) + '</p>' +
-      '<p><b>How to fix</b></p><ol class="np-steps">' + i.steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol>';
+    return '<p>' + esc(t('Everlyn Studio keeps your code only in files on your computer, never inside the browser, so nothing is lost when the browser clears its data.')) + ' ' + esc(i.cause) + '</p>' +
+      '<p><b>' + esc(t('How to fix')) + '</b></p><ol class="np-steps">' + i.steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol>';
   }
 
   /** <summary>Hộp thoại chặn khi trình duyệt không ghi được ra máy.</summary> */
@@ -87,7 +87,7 @@
 
   //#region [Explain] Lỗi → nguyên nhân + cách khắc phục
   /** <summary>Tạo lỗi "tệp đã bị đổi ở ngoài" (diskText: nội dung trên ổ đĩa hiện tại).</summary> */
-  function conflict(path, diskText){ var e = new Error('“' + path + '” was changed outside Everlyn Studio.'); e.name = 'ConflictError'; e.path = path; e.diskText = diskText; return e; }
+  function conflict(path, diskText){ var e = new Error(t('“{0}” was changed outside Everlyn Studio.', path)); e.name = 'ConflictError'; e.path = path; e.diskText = diskText; return e; }
 
   /**
    * <summary>Đổi lỗi thành lời giải thích.</summary>
@@ -97,32 +97,33 @@
    */
   function explain(err, ctx){
     ctx = ctx || {};
-    var n = esc(ctx.name || 'the file'), op = ctx.op || 'save', what = ctx.project ? 'folder' : 'file';
-    var verb = { save: 'save', open: 'open', read: 'read', create: 'create' }[op] || op;
-    var title = 'Could not ' + verb + ' “' + (ctx.name || 'the file') + '”';
+    var op = ctx.op || 'save', P = !!ctx.project, nm = ctx.name || t('the file');
+    // Chuỗi riêng cho tệp và thư mục (tiếng Việt không ghép được "The " + what)
+    function fx(file, folder){ return t(P ? folder : file); }
+    var title = t({ save: 'Could not save “{0}”', open: 'Could not open “{0}”', read: 'Could not read “{0}”', create: 'Could not create “{0}”' }[op] || 'Could not save “{0}”', nm);
     switch (err && err.name) {
-      case 'ConflictError': return { title: '“' + (ctx.name || err.path) + '” changed on disk', cause: 'Another program (Mini World, a text editor, a sync app…) changed this file after Everlyn Studio opened it. Saving now would replace those changes.',
-        steps: ['Click <b>Compare</b> to see both versions side by side.', '<b>Overwrite</b> keeps your version, <b>Use disk version</b> throws your unsaved edits away.'], actions: ['compare', 'reload', 'overwrite'] };
-      case 'NotAllowedError': return { title: title, cause: 'The browser has no permission to edit this ' + what + ' right now. This happens after the browser restarts, or when the permission was blocked in the site settings.',
-        steps: ['Click <b>Allow access</b> and choose <b>Allow</b> (or <b>Edit files</b>) in the browser prompt.', 'If no prompt appears: click the icon left of the address bar › <b>Site settings</b> › <b>File editing</b> › <b>Ask</b>, then try again.', 'Tip: choose <b>Allow on every visit</b> when the browser offers it, so it stops asking.'],
+      case 'ConflictError': return { title: t('“{0}” changed on disk', ctx.name || err.path), cause: t('Another program (Mini World, a text editor, a sync app…) changed this file after Everlyn Studio opened it. Saving now would replace those changes.'),
+        steps: [t('Click <b>Compare</b> to see both versions side by side.'), t('<b>Overwrite</b> keeps your version, <b>Use disk version</b> throws your unsaved edits away.')], actions: ['compare', 'reload', 'overwrite'] };
+      case 'NotAllowedError': return { title: title, cause: fx('The browser has no permission to edit this file right now. This happens after the browser restarts, or when the permission was blocked in the site settings.', 'The browser has no permission to edit this folder right now. This happens after the browser restarts, or when the permission was blocked in the site settings.'),
+        steps: [t('Click <b>Allow access</b> and choose <b>Allow</b> (or <b>Edit files</b>) in the browser prompt.'), t('If no prompt appears: click the icon left of the address bar › <b>Site settings</b> › <b>File editing</b> › <b>Ask</b>, then try again.'), t('Tip: choose <b>Allow on every visit</b> when the browser offers it, so it stops asking.')],
         actions: ['allow'] };
-      case 'NotFoundError': return { title: title, cause: 'The ' + what + ' is not where it was: it was moved, renamed or deleted outside Everlyn Studio' + (ctx.project ? ' (or the drive is not connected).' : '.'),
-        steps: ctx.project ? ['If it is on a USB drive or network folder, connect it and click <b>Try again</b>.', 'If you moved or renamed the folder, click <b>Locate folder…</b> and pick it in its new place.', 'If you deleted it, restore it from the Recycle Bin / Trash, or remove it from the list.']
-          : ['<b>Try again</b> creates the file again with your text.', 'Or click <b>Save as…</b> to save your text somewhere else.'],
-        actions: ctx.project ? ['retry', 'locate', 'remove'] : ['retry', 'saveAs'] };
-      case 'NoModificationAllowedError': return { title: title, cause: 'The ' + what + ' is locked: another program has it open, it is marked read-only, or it is in a protected folder.',
-        steps: ['Close programs that may be using it (another editor, an antivirus scan, a sync app).', 'On Windows: right click the file › Properties › clear <b>Read-only</b>.', 'Then click <b>Try again</b>, or <b>Save as…</b> to save a copy elsewhere.'],
+      case 'NotFoundError': return { title: title, cause: fx('The file is not where it was: it was moved, renamed or deleted outside Everlyn Studio.', 'The folder is not where it was: it was moved, renamed or deleted outside Everlyn Studio (or the drive is not connected).'),
+        steps: P ? [t('If it is on a USB drive or network folder, connect it and click <b>Try again</b>.'), t('If you moved or renamed the folder, click <b>Locate folder…</b> and pick it in its new place.'), t('If you deleted it, restore it from the Recycle Bin / Trash, or remove it from the list.')]
+          : [t('<b>Try again</b> creates the file again with your text.'), t('Or click <b>Save as…</b> to save your text somewhere else.')],
+        actions: P ? ['retry', 'locate', 'remove'] : ['retry', 'saveAs'] };
+      case 'NoModificationAllowedError': return { title: title, cause: fx('The file is locked: another program has it open, it is marked read-only, or it is in a protected folder.', 'The folder is locked: another program has it open, it is marked read-only, or it is in a protected folder.'),
+        steps: [t('Close programs that may be using it (another editor, an antivirus scan, a sync app).'), t('On Windows: right click the file › Properties › clear <b>Read-only</b>.'), t('Then click <b>Try again</b>, or <b>Save as…</b> to save a copy elsewhere.')],
         actions: ['retry', 'saveAs'] };
-      case 'InvalidStateError': return { title: title, cause: 'The ' + what + ' changed while Everlyn Studio was working with it (it was replaced, moved, or the drive was disconnected).',
-        steps: ['Click <b>Try again</b>.', 'If it keeps failing, reopen the project from Get started.'], actions: ['retry', 'saveAs'] };
-      case 'QuotaExceededError': return { title: title, cause: 'The drive is full.',
-        steps: ['Free some space on the drive (empty the Recycle Bin / Trash, delete big files).', 'Then click <b>Try again</b>, or <b>Save as…</b> on another drive.'], actions: ['retry', 'saveAs'] };
-      case 'TypeMismatchError': return { title: title, cause: 'There is now a folder where the file was (or a file where the folder was).',
-        steps: ['Rename or move that item on your computer, then click <b>Try again</b>.'], actions: ['retry', 'saveAs'] };
-      case 'SecurityError': return { title: title, cause: 'The browser blocked access for security reasons (a system folder, or the page is shown inside another site).',
-        steps: ['Open Everlyn Studio directly in its own tab.', 'Keep projects in a normal folder such as Documents › Everlyn Studio, not in a system folder.'], actions: ['retry', 'saveAs'] };
+      case 'InvalidStateError': return { title: title, cause: fx('The file changed while Everlyn Studio was working with it (it was replaced, moved, or the drive was disconnected).', 'The folder changed while Everlyn Studio was working with it (it was replaced, moved, or the drive was disconnected).'),
+        steps: [t('Click <b>Try again</b>.'), t('If it keeps failing, reopen the project from Get started.')], actions: ['retry', 'saveAs'] };
+      case 'QuotaExceededError': return { title: title, cause: t('The drive is full.'),
+        steps: [t('Free some space on the drive (empty the Recycle Bin / Trash, delete big files).'), t('Then click <b>Try again</b>, or <b>Save as…</b> on another drive.')], actions: ['retry', 'saveAs'] };
+      case 'TypeMismatchError': return { title: title, cause: t('There is now a folder where the file was (or a file where the folder was).'),
+        steps: [t('Rename or move that item on your computer, then click <b>Try again</b>.')], actions: ['retry', 'saveAs'] };
+      case 'SecurityError': return { title: title, cause: t('The browser blocked access for security reasons (a system folder, or the page is shown inside another site).'),
+        steps: [t('Open Everlyn Studio directly in its own tab.'), t('Keep projects in a normal folder such as Documents › Everlyn Studio, not in a system folder.')], actions: ['retry', 'saveAs'] };
       default: return { title: title, cause: (err && err.message) || String(err),
-        steps: ['Click <b>Try again</b>.', 'If it keeps failing, use <b>Save as…</b> to keep a copy of your text, then reopen the project.'], actions: ['retry', 'saveAs'] };
+        steps: [t('Click <b>Try again</b>.'), t('If it keeps failing, use <b>Save as…</b> to keep a copy of your text, then reopen the project.')], actions: ['retry', 'saveAs'] };
     }
   }
 
@@ -140,9 +141,9 @@
     return S.ui.dialog({
       title: x.title, wide: true,
       html: '<div class="dk-cause"><i class="fa-solid fa-circle-exclamation"></i><p>' + esc(x.cause) + '</p></div>' +
-        '<p><b>How to fix</b></p><ol class="np-steps">' + x.steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol>' +
-        '<div class="dk-acts">' + acts.map(function(a, i){ return '<button class="btn' + (i ? '' : ' btn-primary') + '" data-x="' + a + '"><i class="' + ACT[a][1] + '"></i> ' + ACT[a][0] + '</button>'; }).join('') + '</div>' +
-        (err && err.name && err.name !== 'ConflictError' ? '<p class="dk-tech">Browser message: ' + esc(err.name + (err.message ? ': ' + err.message : '')) + '</p>' : '')
+        '<p><b>' + esc(t('How to fix')) + '</b></p><ol class="np-steps">' + x.steps.map(function(s){ return '<li>' + s + '</li>'; }).join('') + '</ol>' +
+        '<div class="dk-acts">' + acts.map(function(a, i){ return '<button class="btn' + (i ? '' : ' btn-primary') + '" data-x="' + a + '"><i class="' + ACT[a][1] + '"></i> ' + esc(t(ACT[a][0])) + '</button>'; }).join('') + '</div>' +
+        (err && err.name && err.name !== 'ConflictError' ? '<p class="dk-tech">' + esc(t('Browser message:')) + ' ' + esc(err.name + (err.message ? ': ' + err.message : '')) + '</p>' : '')
     });
   }
   //#endregion

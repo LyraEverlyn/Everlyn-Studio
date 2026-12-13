@@ -3,14 +3,15 @@
  * [Settings] Cài đặt của vùng code: font chữ (vài font có sẵn nạp từ Google Fonts + font tự nhập),
  * cỡ chữ mặc định theo nấc cố định, zoom (Ctrl + lăn chuột, Ctrl+= / Ctrl+- / Ctrl+0), minimap, ngắt dòng, ligature,
  * vẽ toán tử thành ký hiệu, tự sửa => / =< (_op-symbols.js),
- * gợi ý code: ngôn ngữ tài liệu (English / Tiếng Việt) và bật/tắt snippet.
+ * ngôn ngữ giao diện và ngôn ngữ tài liệu (English / Tiếng Việt, tab Language), gợi ý code: bật/tắt snippet.
+ * Chữ hiển thị viết bằng tiếng Anh gốc, dịch lúc vẽ bằng S.i18n.t (_i18n.js).
  * Mọi cài đặt lưu trong localStorage (S.prefs). Trong hộp cài đặt: xem trước ngay, chỉ lưu khi bấm Save (_settings-dialog.js).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
 (function(S){
   'use strict';
-  var esc = S.ui.esc;
+  var esc = S.ui.esc, t = S.i18n.t;
 
   //#region [Data]
   /** <summary>Các nấc cỡ chữ (px). Cỡ mặc định và zoom đều đi theo các nấc này.</summary> */
@@ -33,10 +34,11 @@
     { id: 'inconsolata', name: 'Inconsolata', note: 'Light and slim', gf: 'Inconsolata' }
   ];
 
-  // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
+  // uiLang: ngôn ngữ giao diện (menu, nút, hộp thoại, thông điệp Problems...): 'en' | 'vi' (_i18n.js); chưa chọn thì theo trình duyệt
+  // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet, API reference): 'en' | 'vi'
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
   // opSymbols: vẽ == ~= <= >= :: thành ký hiệu (chỉ hiển thị); opDots: vẽ thêm .. ... thành chấm giữa dòng (mặc định tắt, người dùng không thích); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', bracketPairs: true, nameColors: true,
+  var DEF = { uiLang: S.i18n.DEFAULT, font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, folding: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
     cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
@@ -47,7 +49,7 @@
     mwEventColor: false,
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
     restoreSession: true, reopenLast: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
+  var KEY = { uiLang: 'uiLang', font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
@@ -139,6 +141,8 @@
     ] }
   ];
   var subs = [];
+  // Ngôn ngữ giao diện đổi (chọn, nhập file cài đặt, hoặc Reset bản nháp): dịch lại toàn app
+  subs.push(function(k){ if (k === 'uiLang') S.i18n.refresh(); });
 
   function get(k){ return S.prefs.get(KEY[k], DEF[k]); }
   function set(k, v){
@@ -235,99 +239,113 @@
     var TABS = [
       { id: 'font', name: 'Font and size', icon: 'fa-solid fa-font' },
       { id: 'editor', name: 'Editor', icon: 'fa-solid fa-sliders' },
+      { id: 'lang', name: 'Language', icon: 'fa-solid fa-language' },
       { id: 'suggest', name: 'Code suggestions', icon: 'fa-solid fa-wand-magic-sparkles' },
       { id: 'problems', name: 'Problems', icon: 'fa-solid fa-triangle-exclamation' },
       { id: 'features', name: 'Features', icon: 'fa-solid fa-toggle-on' }
     ];
-    var tab = typeof section === 'string' && TABS.some(function(t){ return t.id === section; }) ? section : S.prefs.get('settingsTab', 'font');
-    if (!TABS.some(function(t){ return t.id === tab; })) tab = 'font';
+    var tab = typeof section === 'string' && TABS.some(function(x){ return x.id === section; }) ? section : S.prefs.get('settingsTab', 'font');
+    if (!TABS.some(function(x){ return x.id === tab; })) tab = 'font';
+
+    /** <summary>Một dòng lựa chọn: tên + mô tả + các nút (opts: [[giá trị, nhãn gốc]]), attr = thuộc tính data của nút.</summary> */
+    function choice(name, note, opts, cur, attr, wide){
+      return '<div class="fs-toggle fs-choice' + (wide ? ' fs-wide' : '') + '"><span><b>' + esc(t(name)) + '</b><small>' + esc(t(note)) + '</small>' +
+        '<span class="fs-steps fs-langs">' + opts.map(function(o){ return '<button class="fs-step' + (o[0] === cur ? ' on' : '') + '" ' + attr + '="' + o[0] + '">' + esc(t(o[1])) + '</button>'; }).join('') + '</span></span></div>';
+    }
+    /** <summary>Dòng đặt phím tắt: bấm vào phím rồi bấm tổ hợp mới.</summary> */
+    function keyRow(k, name, note){
+      return '<div class="fs-toggle fs-choice"><span><b>' + esc(t(name)) + '</b><small>' + esc(t(note)) + ' ' + esc(t('Click the key, then press the new one (Esc cancels)')) + '</small>' +
+        '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="' + k + '"><kbd>' + esc(get(k)) + '</kbd></button>' +
+        (get(k) !== DEF[k] ? '<button class="fs-step" data-kbreset="' + k + '">' + esc(t('Reset to {0}', DEF[k])) + '</button>' : '') + '</span></span></div>';
+    }
+    function head(icon, name){ return '<h4 class="fs-h"><i class="' + icon + '"></i> ' + esc(t(name)) + '</h4>'; }
 
     function pane(tab){
       var cur = get('font'), base = get('fontSize'), z = get('zoom');
       var cards = FONTS.map(function(f){
         return '<button class="th-card fs-card' + (f.id === cur ? ' on' : '') + '" data-font="' + f.id + '">' +
           '<span class="fs-sample" style="font-family:' + esc(f.gf ? '"' + f.gf + '", monospace' : f.css) + '">' + esc(SAMPLE) + '</span>' +
-          '<b>' + esc(f.name) + '</b><small>' + esc(f.note) + '</small></button>';
+          '<b>' + esc(t(f.name)) + '</b><small>' + esc(t(f.note)) + '</small></button>';
       }).join('');
       var cf = get('customFont');
       cards += '<div class="th-card fs-card fs-custom' + (cur === 'custom' ? ' on' : '') + '" data-font="custom">' +
         '<span class="fs-sample" style="font-family:' + esc(cf ? '"' + cf.replace(/["\\]/g, '') + '", monospace' : 'monospace') + '">' + esc(SAMPLE) + '</span>' +
-        '<b>Custom font</b><div class="field"><input id="fsCustom" spellcheck="false" placeholder="Name of a font on this computer" value="' + esc(cf) + '"></div></div>';
+        '<b>' + esc(t('Custom font')) + '</b><div class="field"><input id="fsCustom" spellcheck="false" placeholder="' + esc(t('Name of a font on this computer')) + '" value="' + esc(cf) + '"></div></div>';
 
       var sizes = SIZES.map(function(s){ return '<button class="fs-step' + (s === base ? ' on' : '') + '" data-size="' + s + '">' + s + '</button>'; }).join('');
 
-      if (tab === 'font') return '<h4 class="fs-h"><i class="fa-solid fa-font"></i> Font</h4><div class="th-grid fs-grid">' + cards + '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-text-height"></i> Default size</h4><div class="fs-steps">' + sizes + '</div>' +
-        '<p class="fs-zoom">Ctrl + mouse wheel, Ctrl+= and Ctrl+- zoom by one step. Ctrl+0 goes back to the default.' +
-          (z ? ' <b>Now zoomed to ' + fontSize() + 'px.</b> <button class="link-btn" data-zoom-reset><i class="fa-solid fa-rotate-left"></i> Reset zoom</button>' : '') + '</p>';
-      if (tab === 'editor') return '<h4 class="fs-h"><i class="fa-solid fa-sliders"></i> View</h4><div class="fs-toggles">' +
+      if (tab === 'font') return head('fa-solid fa-font', 'Font') + '<div class="th-grid fs-grid">' + cards + '</div>' +
+        head('fa-solid fa-text-height', 'Default size') + '<div class="fs-steps">' + sizes + '</div>' +
+        '<p class="fs-zoom">' + esc(t('Ctrl + mouse wheel, Ctrl+= and Ctrl+- zoom by one step. Ctrl+0 goes back to the default.')) +
+          (z ? ' <b>' + esc(t('Now zoomed to {0}px.', fontSize())) + '</b> <button class="link-btn" data-zoom-reset><i class="fa-solid fa-rotate-left"></i> ' + esc(t('Reset zoom')) + '</button>' : '') + '</p>';
+      if (tab === 'editor') return head('fa-solid fa-sliders', 'View') + '<div class="fs-toggles">' +
           toggle('minimap', 'Minimap', 'A small map of the file on the right side', get('minimap')) +
           toggle('wrap', 'Word wrap', 'Wrap long lines to fit the editor (Alt+Z)', get('wrap') === 'on') +
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
           toggle('opSymbols', 'Operator symbols', 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. Only the look changes, the file keeps the real text', get('opSymbols')) +
           toggle('opDots', 'Centered dots for ..', 'Also draw .. and ... as dots in the middle of the line (··). Off keeps normal dots', get('opDots')) +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-keyboard"></i> Typing</h4><div class="fs-toggles">' +
+        head('fa-solid fa-keyboard', 'Typing') + '<div class="fs-toggles">' +
           toggle('fixOps', 'Fix reversed operators', 'Typing => becomes >= and =< becomes <=. Ctrl+Z undoes the fix', get('fixOps')) +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-regular fa-floppy-disk"></i> Saving</h4><div class="fs-toggles">' +
-          '<div class="fs-toggle fs-choice"><span><b>Auto save</b><small>Your code is saved only as files on your computer. Ctrl+S saves the current file, Ctrl+Alt+S saves all. The status bar shows what is not saved yet.</small>' +
-            '<span class="fs-steps fs-langs">' + AUTO_SAVE.map(function(a){ return '<button class="fs-step' + (a.id === get('autoSave') ? ' on' : '') + '" data-autosave="' + a.id + '">' + esc(a.name) + '</button>'; }).join('') + '</span></span></div>' +
+        head('fa-regular fa-floppy-disk', 'Saving') + '<div class="fs-toggles">' +
+          choice('Auto save', 'Your code is saved only as files on your computer. Ctrl+S saves the current file, Ctrl+Alt+S saves all. The status bar shows what is not saved yet.',
+            AUTO_SAVE.map(function(a){ return [a.id, a.name]; }), get('autoSave'), 'data-autosave') +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-diagram-project"></i> References</h4><div class="fs-toggles">' +
+        head('fa-solid fa-diagram-project', 'References') + '<div class="fs-toggles">' +
           toggle('codeLens', 'Reference counts', 'Show “N references” above functions and file-level variables', get('codeLens')) +
         '</div>';
       if (tab === 'problems') return S.diagnostics ? S.diagnostics.settingsHtml() : '';
       if (tab === 'features') return featuresHtml();
-      return '<h4 class="fs-h"><i class="fa-solid fa-language"></i> Language</h4><div class="fs-toggles">' +
-          '<div class="fs-toggle fs-choice"><span><b>Docs language</b><small>Used in suggestions, hovers, function signatures and problem messages</small>' +
-            '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
+      // Ngôn ngữ: tên ngôn ngữ luôn viết bằng chính ngôn ngữ đó (không dịch) để ai cũng tìm ra
+      if (tab === 'lang') return head('fa-solid fa-language', 'Language') + '<div class="fs-toggles">' +
+          '<div class="fs-toggle fs-choice"><span><b>' + esc(t('Interface language')) + '</b><small>' + esc(t('Menus, buttons, dialogs, settings, Get started, the Explorer, problem messages and the status bar')) + '</small>' +
+            '<span class="fs-steps fs-langs">' + S.i18n.LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('uiLang') ? ' on' : '') + '" data-uilang="' + l.id + '" lang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
+          '<div class="fs-toggle fs-choice"><span><b>' + esc(t('Docs language')) + '</b><small>' + esc(t('Used in suggestions, hovers, function signatures and the API reference')) + '</small>' +
+            '<span class="fs-steps fs-langs">' + DOC_LANGS.map(function(l){ return '<button class="fs-step' + (l.id === get('docsLang') ? ' on' : '') + '" data-doclang="' + l.id + '" lang="' + l.id + '">' + esc(l.name) + '</button>'; }).join('') + '</span></span></div>' +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-message"></i> Popups</h4><div class="fs-toggles">' +
-          '<div class="fs-toggle fs-choice fs-wide"><span><b>Popup text size</b><small>Hovers, parameter hints and the docs beside suggestions. A fixed size does not grow with code zoom</small>' +
-            '<span class="fs-steps fs-langs">' + POPUP_SIZES.map(function(o){ return '<button class="fs-step' + (o.v === (+get('popupSize') || 0) ? ' on' : '') + '" data-popsize="' + o.v + '">' + esc(o.name) + '</button>'; }).join('') + '</span></span></div>' +
+        '<p class="ft-note">' + esc(t('Block, item and creature names have only one language for now, so they look the same in both.')) + '</p>';
+      return head('fa-solid fa-message', 'Popups') + '<div class="fs-toggles">' +
+          choice('Popup text size', 'Hovers, parameter hints and the docs beside suggestions. A fixed size does not grow with code zoom',
+            POPUP_SIZES.map(function(o){ return [o.v, o.name]; }), +get('popupSize') || 0, 'data-popsize', true) +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-solid fa-wand-magic-sparkles"></i> Suggestion list</h4><div class="fs-toggles">' +
+        head('fa-solid fa-wand-magic-sparkles', 'Suggestion list') + '<div class="fs-toggles">' +
           toggle('snippets', 'Snippets', 'Suggest code templates like for, if, function, class', get('snippets')) +
           toggle('callParens', 'Add parentheses to functions', 'Picking a function adds ( ) with its parameters to fill in', get('callParens')) +
           toggle('suggestDocs', 'Show docs beside suggestions', 'Off keeps the list compact. Ctrl+Space while the list is open shows or hides the docs', get('suggestDocs')) +
         '</div>' +
-        '<h4 class="fs-h"><i class="fa-regular fa-keyboard"></i> Shortcuts</h4><div class="fs-toggles">' +
-          '<div class="fs-toggle fs-choice"><span><b>Register a Mini World event</b><small>Opens the box that inserts ScriptSupportEvent:registerEvent. Click the key, then press the new one (Esc cancels)</small>' +
-            '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="eventKey"><kbd>' + esc(get('eventKey')) + '</kbd></button>' +
-            (get('eventKey') !== DEF.eventKey ? '<button class="fs-step" data-kbreset="eventKey">Reset to ' + DEF.eventKey + '</button>' : '') + '</span></span></div>' +
-          '<div class="fs-toggle fs-choice"><span><b>Insert a block, item or creature ID</b><small>Opens the ID list (on a number: pick another ID for it). Click the key, then press the new one (Esc cancels)</small>' +
-            '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="idKey"><kbd>' + esc(get('idKey')) + '</kbd></button>' +
-            (get('idKey') !== DEF.idKey ? '<button class="fs-step" data-kbreset="idKey">Reset to ' + DEF.idKey + '</button>' : '') + '</span></span></div>' +
-          '<div class="fs-toggle fs-choice"><span><b>API reference</b><small>Opens the box to look up modules, events, enums, IDs and color codes, and insert them. Click the key, then press the new one (Esc cancels)</small>' +
-            '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="apiKey"><kbd>' + esc(get('apiKey')) + '</kbd></button>' +
-            (get('apiKey') !== DEF.apiKey ? '<button class="fs-step" data-kbreset="apiKey">Reset to ' + DEF.apiKey + '</button>' : '') + '</span></span></div>' +
+        head('fa-regular fa-keyboard', 'Shortcuts') + '<div class="fs-toggles">' +
+          keyRow('eventKey', 'Register a Mini World event', 'Opens the box that inserts ScriptSupportEvent:registerEvent.') +
+          keyRow('idKey', 'Insert a block, item or creature ID', 'Opens the ID list (on a number: pick another ID for it).') +
+          keyRow('apiKey', 'API reference', 'Opens the box to look up modules, events, enums, IDs and color codes, and insert them.') +
         '</div>';
     }
     /** <summary>Tab Features: thanh tìm + xuất/nhập cài đặt, rồi mọi công tắc theo nhóm.</summary> */
     function featuresHtml(){
       var changed = 0;
       var groups = FEATURES.map(function(G){
-        return '<div class="ft-group"><h4 class="fs-h"><i class="' + G.icon + '"></i> ' + esc(G.g) + '</h4><div class="fs-toggles">' + G.items.map(function(f){
+        return '<div class="ft-group">' + head(G.icon, G.g) + '<div class="fs-toggles">' + G.items.map(function(f){
           var v = get(f.k), dv = DEF[f.k], mine = JSON.stringify(v) !== JSON.stringify(dv);
           if (mine) changed++;
-          var rs = mine ? '<button class="ft-reset" data-ftreset="' + f.k + '" title="Back to default"><i class="fa-solid fa-rotate-left"></i></button>' : '';
-          var key = esc((f.name + ' ' + f.note + ' ' + G.g).toLowerCase());
-          if (f.ch) return '<div class="fs-toggle fs-choice" data-find="' + key + '"><span><b>' + esc(f.name) + rs + '</b><small>' + esc(f.note) + '</small>' +
-            '<span class="fs-steps fs-langs">' + f.ch.map(function(c){ return '<button class="fs-step' + (c[0] === v ? ' on' : '') + '" data-ftch="' + f.k + '" data-v="' + c[0] + '">' + esc(c[1]) + '</button>'; }).join('') + '</span></span></div>';
+          var rs = mine ? '<button class="ft-reset" data-ftreset="' + f.k + '" title="' + esc(t('Back to default')) + '"><i class="fa-solid fa-rotate-left"></i></button>' : '';
+          // Tìm được bằng cả tiếng Anh lẫn bản dịch
+          var key = esc((f.name + ' ' + f.note + ' ' + G.g + ' ' + t(f.name) + ' ' + t(f.note) + ' ' + t(G.g)).toLowerCase());
+          if (f.ch) return '<div class="fs-toggle fs-choice" data-find="' + key + '"><span><b>' + esc(t(f.name)) + rs + '</b><small>' + esc(t(f.note)) + '</small>' +
+            '<span class="fs-steps fs-langs">' + f.ch.map(function(c){ return '<button class="fs-step' + (c[0] === v ? ' on' : '') + '" data-ftch="' + f.k + '" data-v="' + c[0] + '">' + esc(t(c[1])) + '</button>'; }).join('') + '</span></span></div>';
           var on = f.k === 'wrap' ? v === 'on' : v !== false;
-          return toggle(f.k, esc(f.name) + rs, esc(f.note), on).replace('<label class="fs-toggle"', '<label class="fs-toggle" data-find="' + key + '"');
+          return toggle(f.k, f.name, f.note, on, rs).replace('<label class="fs-toggle"', '<label class="fs-toggle" data-find="' + key + '"');
         }).join('') + '</div></div>';
       }).join('');
       return '<div class="ft-bar">' +
-          '<button class="btn" data-ftact="import"><i class="fa-solid fa-file-import"></i> Import settings</button>' +
-          '<button class="btn" data-ftact="export"><i class="fa-solid fa-file-export"></i> Export settings</button>' +
-          (changed ? '<button class="btn" data-ftact="reset"><i class="fa-solid fa-rotate-left"></i> Reset ' + changed + '</button>' : '') + '</div>' +
-        '<p class="ft-note">Turn any part of the editor on or off. Export settings saves everything (fonts, features, problems, themes and syntax colors) to one .json file you can import on another computer.</p>' +
+          '<button class="btn" data-ftact="import"><i class="fa-solid fa-file-import"></i> ' + esc(t('Import settings')) + '</button>' +
+          '<button class="btn" data-ftact="export"><i class="fa-solid fa-file-export"></i> ' + esc(t('Export settings')) + '</button>' +
+          (changed ? '<button class="btn" data-ftact="reset"><i class="fa-solid fa-rotate-left"></i> ' + esc(t('Reset {0}', changed)) + '</button>' : '') + '</div>' +
+        '<p class="ft-note">' + esc(t('Turn any part of the editor on or off. Export settings saves everything (fonts, features, problems, themes and syntax colors) to one .json file you can import on another computer.')) + '</p>' +
         groups;
     }
-    function toggle(k, label, note, on){
-      return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + label + '</b><small>' + note + '</small></span></label>';
+    /** <summary>Công tắc bật/tắt. label, note = chuỗi gốc (tự dịch); extra = HTML thêm sau tên (nút đặt lại).</summary> */
+    function toggle(k, label, note, on, extra){
+      return '<label class="fs-toggle"><input type="checkbox" data-opt="' + k + '"' + (on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + esc(t(label)) + (extra || '') + '</b><small>' + esc(t(note)) + '</small></span></label>';
     }
 
     S.ui.settingsDialog({
@@ -337,6 +355,8 @@
         var draw = api.draw;
         d.addEventListener('click', function(e){
           var c = e.target.closest('[data-font]'), s = e.target.closest('[data-size]'), dl = e.target.closest('[data-doclang]'), dg = e.target.closest('[data-dg-sev]');
+          var ul = e.target.closest('[data-uilang]');
+          if (ul) { set('uiLang', ul.dataset.uilang); draw(); return; }
           var kr = e.target.closest('[data-kbrec]'), kz = e.target.closest('[data-kbreset]');
           if (kz) { set(kz.dataset.kbreset, DEF[kz.dataset.kbreset]); draw(); return; }
           if (kr) { recordKey(kr, kr.dataset.kbrec); return; }
@@ -346,7 +366,7 @@
           if (fa) {
             if (fa.dataset.ftact === 'export') exportAll();
             else if (fa.dataset.ftact === 'import') importAll().then(function(ok){ if (ok) draw(); });
-            else if (!fa.dataset.armed) { fa.dataset.armed = '1'; fa.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Click again to reset'; }
+            else if (!fa.dataset.armed) { fa.dataset.armed = '1'; fa.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + esc(t('Click again to reset')); }
             else { FEATURES.forEach(function(G){ G.items.forEach(function(f){ if (JSON.stringify(get(f.k)) !== JSON.stringify(DEF[f.k])) set(f.k, DEF[f.k]); }); }); draw(); }
             return;
           }
@@ -365,7 +385,7 @@
         });
         /** <summary>Chờ người dùng bấm tổ hợp phím mới cho một phím tắt.</summary> */
         function recordKey(btn, k){
-          btn.innerHTML = '<kbd>Press keys…</kbd>'; btn.classList.add('rec');
+          btn.innerHTML = '<kbd>' + esc(t('Press keys…')) + '</kbd>'; btn.classList.add('rec');
           function onKey(ev){
             if (/^(Shift|Control|Alt|Meta)/.test(ev.code || '')) return;
             ev.preventDefault(); ev.stopPropagation();
@@ -373,9 +393,9 @@
             var c = comboOf(ev);
             if (!c) return;
             if (!/^F\d/.test(c.replace(/^(Ctrl\+|Alt\+|Shift\+)+/, '')) && !/^(Ctrl|Alt)\+/.test(c)) { S.ui.toast('Use Ctrl or Alt with a key, or an F key.', 'err'); return; }
-            if (KEY_TAKEN.indexOf(c) >= 0) { S.ui.toast(c + ' is already used by the browser or the editor. Try another.', 'err'); return; }
+            if (KEY_TAKEN.indexOf(c) >= 0) { S.ui.toast(t('{0} is already used by the browser or the editor. Try another.', c), 'err'); return; }
             var other = SHORTCUTS.filter(function(x){ return x !== k && get(x) === c; })[0];
-            if (other) { S.ui.toast(c + ' is already the shortcut for ' + SHORTCUT_NAMES[other] + '. Try another.', 'err'); return; }
+            if (other) { S.ui.toast(t('{0} is already the shortcut for {1}. Try another.', c, t(SHORTCUT_NAMES[other])), 'err'); return; }
             set(k, c); done();
           }
           function done(){ document.removeEventListener('keydown', onKey, true); draw(); }
@@ -430,6 +450,7 @@
     if (ch) return ch.indexOf(v) >= 0;
     if (k === 'wrap') return v === 'on' || v === 'off';
     if (k === 'docsLang') return DOC_LANGS.some(function(l){ return l.id === v; });
+    if (k === 'uiLang') return S.i18n.LANGS.some(function(l){ return l.id === v; });
     if (k === 'fontSize') return SIZES.indexOf(v) >= 0;
     if (k === 'popupSize') return POPUP_SIZES.some(function(o){ return o.v === v; });
     if (k === 'zoom') return Math.abs(v) <= SIZES.length;
@@ -459,7 +480,7 @@
     if (o.theme && S.theme) ['ui', 'bg', 'code'].forEach(function(l){ if (typeof o.theme[l] === 'string' && S.theme.find(l, o.theme[l])) { S.theme.set(l, o.theme[l]); n++; } });
     if (o.syntax && S.syntax && S.syntax.setData(o.syntax)) n++;
     if (S.diagnostics && S.diagnostics.setIgnore && !(o.problems && typeof o.problems.ignore === 'string')) S.diagnostics.setIgnore(S.prefs.get('diagIgnore', '') || ''); // chạy lại kiểm tra với luật mới
-    if (bad) S.ui.toast(bad + ' setting' + (bad === 1 ? ' was' : 's were') + ' skipped because the value is not valid.', 'err');
+    if (bad) S.ui.toast(S.i18n.tn(bad, '{0} setting was skipped because the value is not valid.', '{0} settings were skipped because the value is not valid.'), 'err');
     return n;
   }
   function importAll(){
@@ -473,7 +494,7 @@
           var o; try { o = JSON.parse(txt); } catch (e) { S.ui.toast('This file is not valid JSON.', 'err'); return res(false); }
           var n = applyAll(o);
           if (n < 0) { S.ui.toast('This is not an Everlyn Studio settings file.', 'err'); return res(false); }
-          S.ui.toast('Settings imported (' + n + ' items).', 'ok');
+          S.ui.toast(t('Settings imported ({0} items).', n), 'ok');
           res(true);
         }, function(){ res(false); });
       };

@@ -41,8 +41,11 @@
   //#region [Helpers]
   function esc(s){ return S.ui.esc(s); }
   function vi(){ return S.settings.get('docsLang') === 'vi'; }
-  function L(en, v){ return vi() ? v : en; }
+  function L(en, v){ return vi() ? v : en; } // nội dung tài liệu (theo ngôn ngữ tài liệu)
+  var tr = S.i18n.t; // chữ giao diện của hộp (theo ngôn ngữ giao diện)
   function txt(d){ return S.luaTypes.text(d); }
+  /** <summary>Định dạng số theo ngôn ngữ giao diện.</summary> */
+  function nf(){ return S.i18n.lang() === 'vi' ? 'vi-VN' : 'en-US'; }
   function tabOf(id){ return TABS.filter(function(t){ return t.id === id; })[0] || null; }
   /** <summary>Bỏ dấu + chữ thường (tìm "lay vi tri" ra "Lấy vị trí").</summary> */
   function fold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase(); }
@@ -322,31 +325,31 @@
   }
 
   function detailHtml(r, o){
-    if (!r) return '<p class="evf-empty">' + esc(L('Nothing selected.', 'Chưa chọn mục nào.')) + '</p>';
+    if (!r) return '<p class="evf-empty">' + esc(tr('Nothing selected.')) + '</p>';
     var t = tabOf(r.k), h = [];
-    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(t.one || t.name) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">internal</span>' : '') + '</div>');
+    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(tr(t.one || t.name)) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">' + esc(tr('internal')) + '</span>' : '') + '</div>');
     h.push('<h4>' + (r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '') + esc(r.label ? r.label : r.name) + (r.params ? '<small>' + esc(sigShort(r.params)) + '</small>' : '') + '</h4>');
     if (r.scope) h.push('<p class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</p>');
     if (r.label) h.push('<p class="apr-id">ID <b>' + esc(r.name) + '</b></p>');
     if (r.doc) h.push('<p class="evf-desc">' + mdLite(r.doc) + '</p>');
-    if (r.value != null) h.push('<p class="apr-val">' + esc(L('Value', 'Giá trị')) + ' <code>' + esc(r.value) + '</code></p>');
-    if (r.unknown) h.push('<p class="field-hint">' + esc(L('Parameters for this event are not known yet.', 'Chưa biết tham số của sự kiện này.')) + '</p>');
+    if (r.value != null) h.push('<p class="apr-val">' + esc(tr('Value')) + ' <code>' + esc(r.value) + '</code></p>');
+    if (r.unknown) h.push('<p class="field-hint">' + esc(tr('Parameters for this event are not known yet.')) + '</p>');
     if (r.params && r.params.length) {
-      h.push('<div class="field-lab">' + esc(r.k === 'ev' ? L('Handler parameters (e.name)', 'Tham số hàm xử lý (e.tên)') : L('Parameters', 'Tham số')) + '</div><div class="apr-params">');
+      h.push('<div class="field-lab">' + esc(r.k === 'ev' ? tr('Handler parameters (e.name)') : tr('Parameters')) + '</div><div class="apr-params">');
       r.params.forEach(function(p){
         h.push('<div class="apr-p"><code>' + esc(p.n) + (p.opt ? '<i>?</i>' : '') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '') + '</span></div>');
       });
       h.push('</div>');
-    } else if (r.params && r.k !== 'ev') h.push('<p class="field-hint">' + esc(L('No parameters.', 'Không có tham số.')) + '</p>');
+    } else if (r.params && r.k !== 'ev') h.push('<p class="field-hint">' + esc(tr('No parameters.')) + '</p>');
     if (r.rets && r.rets.length) {
-      h.push('<div class="field-lab">' + esc(L('Returns', 'Trả về')) + '</div><div class="apr-params">');
+      h.push('<div class="field-lab">' + esc(tr('Returns')) + '</div><div class="apr-params">');
       r.rets.forEach(function(p){ h.push('<div class="apr-p"><code>' + esc(p.n || '—') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + '</span></div>'); });
       if (r.retsMore) h.push('<div class="apr-p"><code>…</code><em></em><span></span></div>');
       h.push('</div>');
     }
     if (r.note) h.push('<p class="field-hint">' + esc(r.note) + '</p>');
-    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(L('Store the results in local variables', 'Gán kết quả vào biến local')) + '</label>');
-    h.push('<div class="apr-prev-h"><span class="field-lab">' + esc(L('Inserts', 'Sẽ chèn')) + '</span><button class="btn apr-copy" data-copy title="Copy to the clipboard"><i class="fa-regular fa-copy"></i> Copy</button></div>');
+    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
+    h.push('<div class="apr-prev-h"><span class="field-lab">' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
     h.push('<pre class="evf-preview apr-prev">' + esc(plainOf(r, o)) + '</pre>');
     return h.join('');
   }
@@ -434,26 +437,26 @@
     var html =
       '<div class="apr-root">' +
       // Đầu hộp giống hộp cài đặt: tiêu đề trái, ô tìm (viên thuốc) ở giữa, X phải
-      '<div class="sd-head"><h3>API reference</h3>' +
-        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="aprQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name or description" aria-label="Search the API"></div>' +
-        '<button class="sd-x" data-x="cancel" title="Close (Esc)" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>' +
+      '<div class="sd-head"><h3>' + esc(tr('API reference')) + '</h3>' +
+        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="aprQ" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(tr('Search by name or description')) + '" aria-label="' + esc(tr('Search the API')) + '"></div>' +
+        '<button class="sd-x" data-x="cancel" title="' + esc(tr('Close (Esc)')) + '" aria-label="' + esc(tr('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
       '<div class="side-dlg idp apr">' +
         '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + TABS.map(function(t){
           if (t === '-') return '<hr class="apr-sep">';
-          return '<button role="tab" data-apt="' + t.id + '"><i class="' + t.icon + '"></i> ' + esc(t.name) + '<small data-cnt="' + t.id + '"></small></button>';
+          return '<button role="tab" data-apt="' + t.id + '"><i class="' + t.icon + '"></i> ' + esc(tr(t.name)) + '<small data-cnt="' + t.id + '"></small></button>';
         }).join('') + '</div>' +
         '<div class="apr-pane">' +
           '<div class="apr-top">' +
-            '<div class="field apr-grp"><select id="aprG" aria-label="Filter by group"></select></div>' +
+            '<div class="field apr-grp"><select id="aprG" aria-label="' + esc(tr('Filter by group')) + '"></select></div>' +
             '<span class="apr-count" id="aprCount"></span>' +
           '</div>' +
           '<div class="apr-main">' +
             '<div class="apr-col">' +
               '<div class="evf-list apr-list" id="aprList" role="listbox" tabindex="-1"></div>' +
               '<div class="idp-pager" id="aprPager">' +
-                '<button class="btn idp-pg" data-pg="-1" title="Previous page (Alt+←)"><i class="fa-solid fa-chevron-left"></i></button>' +
+                '<button class="btn idp-pg" data-pg="-1" title="' + esc(tr('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
                 '<span id="aprMore"></span>' +
-                '<button class="btn idp-pg" data-pg="1" title="Next page (Alt+→)"><i class="fa-solid fa-chevron-right"></i></button>' +
+                '<button class="btn idp-pg" data-pg="1" title="' + esc(tr('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
               '</div>' +
             '</div>' +
             '<div class="evf-detail apr-detail" id="aprDetail"></div>' +
@@ -461,9 +464,9 @@
         '</div>' +
       '</div>' +
       // Chân hộp: ngôn ngữ tài liệu (một cài đặt chung cho cả app) bên trái, nút bên phải
-      '<div class="dlg-acts apr-acts"><button class="apr-langlink" data-apr-lang title="Docs language for the whole app: suggestions, hovers, events and this box">' +
-        '<i class="fa-solid fa-language"></i> Docs: <b>' + (vi() ? 'Tiếng Việt' : 'English') + '</b> <u>Change</u></button>' +
-        '<button class="btn" data-x="cancel">Cancel</button><button class="btn btn-primary" data-x="ok">' + ok0 + '</button></div>' +
+      '<div class="dlg-acts apr-acts"><button class="apr-langlink" data-apr-lang title="' + esc(tr('Docs language for the whole app: suggestions, hovers, events and this box')) + '">' +
+        '<i class="fa-solid fa-language"></i> ' + esc(tr('Docs:')) + ' <b>' + (vi() ? 'Tiếng Việt' : 'English') + '</b> <u>' + esc(tr('Change')) + '</u></button>' +
+        '<button class="btn" data-x="cancel">' + esc(tr('Cancel')) + '</button><button class="btn btn-primary" data-x="ok">' + esc(tr(ok0)) + '</button></div>' +
       '</div>';
 
     var cur = null, shown = [], page = 0, all = [];
@@ -479,7 +482,7 @@
             if (t === '-') return;
             var s = d.querySelector('[data-cnt="' + t.id + '"]'), rs = null;
             try { rs = rowsOf(t.id); } catch (e) { rs = null; }
-            if (s) s.textContent = rs ? rs.length.toLocaleString('en-US') : '';
+            if (s) s.textContent = rs ? rs.length.toLocaleString(nf()) : '';
           });
         }
 
@@ -494,22 +497,22 @@
         function fill(){
           var t = tabOf(k), rs = rowsOf(k);
           if (!rs) {
-            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>'; det.innerHTML = ''; pager.hidden = true; g.parentNode.hidden = true;
+            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> ' + esc(tr('Loading…')) + '</p>'; det.innerHTML = ''; pager.hidden = true; g.parentNode.hidden = true;
             var want = k, p = t.ids ? S.mwIds.load(k) : S.mwEvents.load();
             p.then(function(){ counts(); if (k === want) fill(); }, function(){
-              if (k === want) list.innerHTML = '<p class="evf-empty">Could not load ' + esc(t.ids ? 'the ID list' : 'the Mini World API') + '. Check your connection and try again.</p>';
+              if (k === want) list.innerHTML = '<p class="evf-empty">' + esc(tr(t.ids ? 'Could not load the ID list. Check your connection and try again.' : 'Could not load the Mini World API. Check your connection and try again.')) + '</p>';
             });
             return;
           }
           all = rs;
           var gs = groupsOf(k);
           g.parentNode.hidden = !gs.length && k !== 'all';
-          if (k === 'all') g.innerHTML = '<option value="">Everything</option>' + TABS.filter(function(x){ return x.api && x.id !== 'all'; }).map(function(x){ return '<option value="' + x.id + '">' + esc(x.name) + '</option>'; }).join('');
+          if (k === 'all') g.innerHTML = '<option value="">' + esc(tr('Everything')) + '</option>' + TABS.filter(function(x){ return x.api && x.id !== 'all'; }).map(function(x){ return '<option value="' + x.id + '">' + esc(tr(x.name)) + '</option>'; }).join('');
           else {
             var cats = {}, order = [];
             gs.forEach(function(x){ var c = x.cat || ''; if (!cats[c]) { cats[c] = []; order.push(c); } cats[c].push(x); });
-            g.innerHTML = '<option value="">' + esc(t.grp || 'All') + '</option>' + order.map(function(c){
-              var opts = cats[c].map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(x.label + (x.desc ? ' · ' + scopeOf(x.desc) : '')) + '</option>'; }).join('');
+            g.innerHTML = '<option value="">' + esc(tr(t.grp || 'All')) + '</option>' + order.map(function(c){
+              var opts = cats[c].map(function(x){ return '<option value="' + esc(x.v) + '">' + esc(tr(x.label) + (x.desc ? ' · ' + scopeOf(x.desc) : '')) + '</option>'; }).join('');
               return c ? '<optgroup label="' + esc(c) + '">' + opts + '</optgroup>' : opts;
             }).join('');
           }
@@ -539,12 +542,12 @@
             var on = r.name === cur ? ' on' : '';
             if (t.ids) return '<div class="evf-item idp-item' + on + '" role="option" data-n="' + esc(r.name) + '"><em>' + esc(r.name) + '</em><div><b>' + esc(r.label) + '</b>' + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '') + '</div></div>';
             return '<div class="evf-item apr-row' + on + (r.unknown || r.internal ? ' unknown' : '') + '" role="option" data-n="' + esc(r.name) + '">' +
-              (k === 'all' ? '<i class="apr-dot apr-' + r.k + '" title="' + esc(tabOf(r.k).name) + '"></i>' : r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '<i></i>') +
+              (k === 'all' ? '<i class="apr-dot apr-' + r.k + '" title="' + esc(tr(tabOf(r.k).name)) + '"></i>' : r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '<i></i>') +
               '<b>' + esc(r.name) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
-          }).join('') : '<p class="evf-empty">' + esc(L('Nothing matches.', 'Không có mục nào khớp.')) + '</p>';
-          d.querySelector('#aprCount').textContent = res.length.toLocaleString('en-US') + (res.length === 1 ? ' result' : ' results');
+          }).join('') : '<p class="evf-empty">' + esc(tr('Nothing matches.')) + '</p>';
+          d.querySelector('#aprCount').textContent = S.i18n.tn(res.length, '{0} result', '{0} results').replace(String(res.length), res.length.toLocaleString(nf()));
           pager.hidden = res.length <= PAGE;
-          more.textContent = res.length ? (page * PAGE + 1).toLocaleString('en-US') + '–' + (page * PAGE + shown.length).toLocaleString('en-US') + ' of ' + res.length.toLocaleString('en-US') : '';
+          more.textContent = res.length ? tr('{0}–{1} of {2}', (page * PAGE + 1).toLocaleString(nf()), (page * PAGE + shown.length).toLocaleString(nf()), res.length.toLocaleString(nf())) : '';
           pager.querySelector('[data-pg="-1"]').disabled = page === 0;
           pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
           if (to != null) list.scrollTop = 0;
@@ -556,7 +559,7 @@
           det.innerHTML = detailHtml(r, opts); det.scrollTop = 0;
           // Chỉ "Replace" khi mục đang chọn cùng loại với tên dưới con trỏ (vd hàm thay hàm); loại khác thì chèn mới
           var okb = d.querySelector('[data-x=ok]');
-          if (okb && editor) okb.textContent = sameKind(r) ? 'Replace' : 'Insert';
+          if (okb && editor) okb.textContent = tr(sameKind(r) ? 'Replace' : 'Insert');
         }
         function choose(n){
           cur = n; last.sel[k] = n;
@@ -589,8 +592,8 @@
           var r = rowByName(cur);
           if (r) copy(plainOf(r, opts));
         });
-        // Đổi ngôn ngữ tài liệu ở một chỗ duy nhất (Editor settings › Code suggestions), áp cho cả app
-        d.querySelector('[data-apr-lang]').addEventListener('click', function(){ S.ui.closeDialog(); setTimeout(function(){ S.settings.open('suggest'); }, 0); });
+        // Đổi ngôn ngữ tài liệu ở một chỗ duy nhất (Editor settings › Language), áp cho cả app
+        d.querySelector('[data-apr-lang]').addEventListener('click', function(){ S.ui.closeDialog(); setTimeout(function(){ S.settings.open('lang'); }, 0); });
         q.addEventListener('keydown', function(e){ if (e.key === 'Escape' && q.value) { e.preventDefault(); e.stopPropagation(); q.value = ''; last.q[k] = ''; cur = null; render(); } });
         tab(k);
         counts();

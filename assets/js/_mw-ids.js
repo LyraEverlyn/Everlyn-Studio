@@ -17,6 +17,7 @@
 
   //#region [Config]
   var BASE = 'assets/data/ids/';
+  var t = S.i18n.t; // chữ giao diện của hộp Insert ID (tên khối/vật phẩm/sinh vật chưa có bản dịch riêng)
   /**
    * <summary>Các loại ID. param = tên tham số / tên biến thuộc loại này. Loại sau (trong danh sách) không ghi đè loại trước.</summary>
    */
@@ -193,10 +194,13 @@
     editor.pushUndoStop();
   }
 
+  /** <summary>Định dạng số theo ngôn ngữ giao diện (2,040 / 2.040).</summary> */
+  function nf(){ return S.i18n.lang() === 'vi' ? 'vi-VN' : 'en-US'; }
+
   /** <summary>Mở hộp chọn ID. Cần một editor đang mở.</summary> */
   function form(){
     var editor = S.editors.editor && S.editors.editor();
-    if (!editor || !editor.getModel()) { S.ui.toast('Open a script first, then press ' + S.settings.get('idKey') + ' to insert an ID.', 'err'); return; }
+    if (!editor || !editor.getModel()) { S.ui.toast(t('Open a script first, then press {0} to insert an ID.', S.settings.get('idKey')), 'err'); return; }
     var model = editor.getModel(), pos = editor.getPosition(), sel = editor.getSelection();
     var at = sel && sel.isEmpty() ? numberAt(model, pos) : null, ctx = null;
     try { ctx = kindAt(model, pos); } catch (e) { ctx = null; }
@@ -205,18 +209,18 @@
     var html =
       '<div class="side-dlg idp">' +
         '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + CATS.map(function(c){
-          return '<button role="tab" data-idk="' + c.id + '"><i class="' + c.icon + '"></i> ' + esc(c.name) + '<small data-cnt="' + c.id + '"></small></button>';
+          return '<button role="tab" data-idk="' + c.id + '"><i class="' + c.icon + '"></i> ' + esc(t(c.name)) + '<small data-cnt="' + c.id + '"></small></button>';
         }).join('') + '</div>' +
         '<div class="idp-pane">' +
-          '<div class="field search"><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="Search by name, ID or description"><i class="fa-solid fa-magnifying-glass"></i></div>' +
-          (ctx ? '<p class="idp-ctx"><i class="fa-solid fa-location-crosshairs"></i> ' + esc('Here the code expects ' + cat(ctx.kind).name.toLowerCase() + ' (' + ctx.why + (ctx.fn ? ' of ' + ctx.fn : '') + ')') + '</p>' : '') +
+          '<div class="field search"><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search by name, ID or description')) + '"><i class="fa-solid fa-magnifying-glass"></i></div>' +
+          (ctx ? '<p class="idp-ctx"><i class="fa-solid fa-location-crosshairs"></i> ' + esc(t(ctx.fn ? 'Here the code expects {0} ({1} of {2})' : 'Here the code expects {0} ({1})', t(cat(ctx.kind).name).toLowerCase(), ctx.why, ctx.fn)) + '</p>' : '') +
           '<div class="evf-list idp-list" id="idpList" role="listbox" tabindex="-1"></div>' +
           '<div class="idp-pager" id="idpPager">' +
-            '<button class="btn idp-pg" data-pg="-1" title="Previous page (Alt+←)"><i class="fa-solid fa-chevron-left"></i></button>' +
+            '<button class="btn idp-pg" data-pg="-1" title="' + esc(t('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
             '<span id="idpMore"></span>' +
-            '<button class="btn idp-pg" data-pg="1" title="Next page (Alt+→)"><i class="fa-solid fa-chevron-right"></i></button>' +
+            '<button class="btn idp-pg" data-pg="1" title="' + esc(t('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
           '</div>' +
-          '<label class="idp-opt"><input type="checkbox" id="idpName"' + (S.prefs.get('idComment', false) ? ' checked' : '') + '> Add the name as a comment, like <code>12 --[[Name]]</code></label>' +
+          '<label class="idp-opt"><input type="checkbox" id="idpName"' + (S.prefs.get('idComment', false) ? ' checked' : '') + '> ' + t('Add the name as a comment, like {0}', '<code>12 --[[' + esc(t('Name')) + ']]</code>') + '</label>' +
         '</div>' +
       '</div>';
 
@@ -233,13 +237,13 @@
           cur = pick != null && find(k, pick) ? pick : last.sel[k] || null;
           pick = null;
           if (!data[k]) {
-            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> Loading…</p>'; pager.hidden = true;
-            load(k).then(function(){ if (kind === k) { counts(); render(); } }, function(){ if (kind === k) list.innerHTML = '<p class="evf-empty">Could not load the list. Check your connection and try again.</p>'; });
+            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> ' + esc(t('Loading…')) + '</p>'; pager.hidden = true;
+            load(k).then(function(){ if (kind === k) { counts(); render(); } }, function(){ if (kind === k) list.innerHTML = '<p class="evf-empty">' + esc(t('Could not load the list. Check your connection and try again.')) + '</p>'; });
             return;
           }
           render();
         }
-        function counts(){ CATS.forEach(function(c){ var s = d.querySelector('[data-cnt="' + c.id + '"]'); if (s && data[c.id]) s.textContent = data[c.id].rows.length.toLocaleString('en-US'); }); }
+        function counts(){ CATS.forEach(function(c){ var s = d.querySelector('[data-cnt="' + c.id + '"]'); if (s && data[c.id]) s.textContent = data[c.id].rows.length.toLocaleString(nf()); }); }
         /**
          * <summary>Vẽ một trang kết quả. to: số trang muốn đến (bỏ trống = trang có dòng đang chọn).</summary>
          */
@@ -255,10 +259,10 @@
           list.innerHTML = shownList.length ? shownList.map(function(r){
             return '<div class="evf-item idp-item' + (r[0] === cur ? ' on' : '') + '" role="option" data-id="' + r[0] + '">' +
               '<em>' + r[0] + '</em><div><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</div></div>';
-          }).join('') : '<p class="evf-empty">No ' + cat(kind).name.toLowerCase() + ' match.</p>';
+          }).join('') : '<p class="evf-empty">' + esc(t('No {0} match.', t(cat(kind).name).toLowerCase())) + '</p>';
           // "201–400 of 2,040" + mũi tên trang trước / sau
           pager.hidden = !res.total;
-          more.textContent = res.total ? (page * PAGE + 1).toLocaleString('en-US') + '–' + (page * PAGE + shownList.length).toLocaleString('en-US') + ' of ' + res.total.toLocaleString('en-US') : '';
+          more.textContent = res.total ? t('{0}–{1} of {2}', (page * PAGE + 1).toLocaleString(nf()), (page * PAGE + shownList.length).toLocaleString(nf()), res.total.toLocaleString(nf())) : '';
           pager.querySelector('[data-pg="-1"]').disabled = page === 0;
           pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
           if (to != null) list.scrollTop = 0;

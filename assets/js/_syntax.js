@@ -229,7 +229,7 @@
     var c = clean(v);
     if (!c) { S.ui.toast('No syntax colors found in this file.', 'err'); return false; }
     c.on = true; cur = c; save();
-    S.ui.toast('Imported “' + c.name + '”: ' + Object.keys(c.tokens).length + ' custom colors.');
+    S.ui.toast(S.i18n.t('Imported “{0}”: {1} custom colors.', c.name, Object.keys(c.tokens).length));
     return true;
   }
   //#endregion
@@ -258,42 +258,42 @@
   function preview(){
     var esc = S.ui.esc, fg = hex6(cssVar('--ed-fg'));
     return '<pre class="sx-preview" style="background:' + esc(cssVar('--ed-bg')) + ';color:' + fg + '">' + SAMPLE.map(function(line){
-      return line.map(function(p){ return p[1] ? '<span data-sx="' + p[1] + '" style="' + css(p[1]) + '">' + esc(p[0]) + '</span>' : esc(p[0]); }).join('');
+      return line.map(function(p){ var x = p[1] === 'comment' ? S.i18n.t(p[0]) : p[0]; return p[1] ? '<span data-sx="' + p[1] + '" style="' + css(p[1]) + '">' + esc(x) + '</span>' : esc(x); }).join('');
     }).join('\n') + '</pre>';
   }
 
   /** <summary>HTML của tab: bật/tắt, xuất/nhập, xem trước, danh sách loại chữ theo nhóm.</summary> */
   function paneHtml(){
-    var esc = S.ui.esc, d = data(), n = Object.keys(d.tokens).length;
+    var esc = S.ui.esc, tr = S.i18n.t, d = data(), n = Object.keys(d.tokens).length;
     var brackets = S.settings && S.settings.get('bracketPairs') !== false;
     var head = '<div class="sx-bar">' +
-      '<label class="fs-toggle sx-on"><input type="checkbox" data-sx-on' + (d.on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>Use my syntax colors</b><small>' +
-        (n ? n + ' custom ' + (n === 1 ? 'color' : 'colors') + ' on top of the Code colors theme' : 'Nothing changed yet: every color follows the Code colors theme') + '</small></span></label>' +
-      '<div class="field sx-name"><input data-sx-name spellcheck="false" maxlength="60" value="' + esc(d.name) + '" title="Name of this set (used as the file name when you export)"></div>' +
-      '<button class="btn" data-sx-act="import"><i class="fa-solid fa-file-import"></i> Import .json</button>' +
-      '<button class="btn" data-sx-act="export"><i class="fa-solid fa-file-export"></i> Export .json</button>' +
-      (n ? '<button class="btn" data-sx-act="reset"><i class="fa-solid fa-rotate-left"></i> Reset all</button>' : '') +
+      '<label class="fs-toggle sx-on"><input type="checkbox" data-sx-on' + (d.on ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + esc(tr('Use my syntax colors')) + '</b><small>' +
+        esc(n ? S.i18n.tn(n, '{0} custom color on top of the Code colors theme', '{0} custom colors on top of the Code colors theme') : tr('Nothing changed yet: every color follows the Code colors theme')) + '</small></span></label>' +
+      '<div class="field sx-name"><input data-sx-name spellcheck="false" maxlength="60" value="' + esc(d.name) + '" title="' + esc(tr('Name of this set (used as the file name when you export)')) + '"></div>' +
+      '<button class="btn" data-sx-act="import"><i class="fa-solid fa-file-import"></i> ' + esc(tr('Import .json')) + '</button>' +
+      '<button class="btn" data-sx-act="export"><i class="fa-solid fa-file-export"></i> ' + esc(tr('Export .json')) + '</button>' +
+      (n ? '<button class="btn" data-sx-act="reset"><i class="fa-solid fa-rotate-left"></i> ' + esc(tr('Reset all')) + '</button>' : '') +
     '</div>';
     var list = GROUPS.map(function(g){
-      return '<h4 class="fs-h">' + esc(g.name) + '</h4><div class="sx-list">' + TOKENS.filter(function(t){ return t.g === g.id; }).map(function(t){
+      return '<h4 class="fs-h">' + esc(tr(g.name)) + '</h4><div class="sx-list">' + TOKENS.filter(function(t){ return t.g === g.id; }).map(function(t){
         var c = d.tokens[t.id] || {}, s = styleOf(t.id), mine = !!d.tokens[t.id];
-        var parent = t.from ? 'Same as ' + BY[t.from].name.toLowerCase() : 'From the Code colors theme';
+        var parent = t.from ? tr('Same as {0}', tr(BY[t.from].name).toLowerCase()) : tr('From the Code colors theme');
         return '<div class="sx-row' + (mine ? ' mine' : '') + '" data-sx-id="' + t.id + '">' +
-          '<label class="sx-color" title="Pick a color"><input type="color" data-sx-color value="' + colorOf(t.id) + '"><span style="background:' + colorOf(t.id) + '"></span></label>' +
-          '<span class="sx-txt"><b>' + esc(t.name) + '</b><small>' + esc(t.note || '') + (t.note ? ' · ' : '') + (c.color ? 'Custom color' : esc(parent)) + '</small></span>' +
+          '<label class="sx-color" title="' + esc(tr('Pick a color')) + '"><input type="color" data-sx-color value="' + colorOf(t.id) + '"><span style="background:' + colorOf(t.id) + '"></span></label>' +
+          '<span class="sx-txt"><b>' + esc(tr(t.name)) + '</b><small>' + esc(t.note ? tr(t.note) : '') + (t.note ? ' · ' : '') + esc(c.color ? tr('Custom color') : parent) + '</small></span>' +
           '<code class="sx-ex" style="' + css(t.id) + '">' + esc(t.ex) + '</code>' +
           '<span class="sx-st">' +
-            '<button class="sx-b' + (s.bold ? ' on' : '') + '" data-sx-st="bold" title="Bold"><i class="fa-solid fa-bold"></i></button>' +
-            '<button class="sx-b' + (s.italic ? ' on' : '') + '" data-sx-st="italic" title="Italic"><i class="fa-solid fa-italic"></i></button>' +
-            '<button class="sx-b' + (s.underline ? ' on' : '') + '" data-sx-st="underline" title="Underline"><i class="fa-solid fa-underline"></i></button>' +
-            '<button class="sx-b sx-reset" data-sx-reset title="Back to the theme color"' + (mine ? '' : ' disabled') + '><i class="fa-solid fa-rotate-left"></i></button>' +
+            '<button class="sx-b' + (s.bold ? ' on' : '') + '" data-sx-st="bold" title="' + esc(tr('Bold')) + '"><i class="fa-solid fa-bold"></i></button>' +
+            '<button class="sx-b' + (s.italic ? ' on' : '') + '" data-sx-st="italic" title="' + esc(tr('Italic')) + '"><i class="fa-solid fa-italic"></i></button>' +
+            '<button class="sx-b' + (s.underline ? ' on' : '') + '" data-sx-st="underline" title="' + esc(tr('Underline')) + '"><i class="fa-solid fa-underline"></i></button>' +
+            '<button class="sx-b sx-reset" data-sx-reset title="' + esc(tr('Back to the theme color')) + '"' + (mine ? '' : ' disabled') + '><i class="fa-solid fa-rotate-left"></i></button>' +
           '</span></div>';
       }).join('') + '</div>';
     }).join('');
-    var note = '<label class="fs-toggle"><input type="checkbox" data-sx-brackets' + (brackets ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>Colored bracket pairs</b><small>Each pair of ( ) [ ] { } gets its own color. Turn off to use the Brackets color below</small></span></label>';
+    var note = '<label class="fs-toggle"><input type="checkbox" data-sx-brackets' + (brackets ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + esc(tr('Colored bracket pairs')) + '</b><small>' + esc(tr('Each pair of ( ) [ ] { } gets its own color. Turn off to use the Brackets color below')) + '</small></span></label>';
     var names = S.settings && S.settings.get('nameColors') !== false;
-    note += '<label class="fs-toggle"><input type="checkbox" data-sx-names' + (names ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>Colors by meaning</b><small>Tell apart local variables, parameters, functions, globals and fields. Turn off for plain keyword and string colors only</small></span></label>';
-    return '<p>Pick a color and style for each kind of text in your code. These are saved separately from themes, so changing the Code colors theme keeps them. Anything you do not change follows the theme.</p>' +
+    note += '<label class="fs-toggle"><input type="checkbox" data-sx-names' + (names ? ' checked' : '') + '><span class="fs-sw" aria-hidden="true"></span><span><b>' + esc(tr('Colors by meaning')) + '</b><small>' + esc(tr('Tell apart local variables, parameters, functions, globals and fields. Turn off for plain keyword and string colors only')) + '</small></span></label>';
+    return '<p>' + esc(tr('Pick a color and style for each kind of text in your code. These are saved separately from themes, so changing the Code colors theme keeps them. Anything you do not change follows the theme.')) + '</p>' +
       head + '<div class="sx-body' + (d.on ? '' : ' off') + '">' + preview() + '<div class="fs-toggles sx-brk">' + note + '</div>' + list + '</div>';
   }
 
@@ -333,7 +333,7 @@
         else if (a.dataset.sxAct === 'import') importJson().then(function(ok){ if (ok) redraw(); });
         else if (a.dataset.sxAct === 'reset') {
           // Bấm 2 lần mới xóa (hộp xác nhận sẽ đóng mất hộp Themes)
-          if (!a.dataset.armed) { a.dataset.armed = '1'; a.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> Click again to reset'; return; }
+          if (!a.dataset.armed) { a.dataset.armed = '1'; a.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i> ' + S.ui.esc(S.i18n.t('Click again to reset')); return; }
           data().tokens = {}; save(); redraw();
         }
       }
