@@ -436,7 +436,7 @@
       value: {
         signatures: [{
           label: text, documentation: { value: T.text(fnT.doc) },
-          parameters: plist.map(function(p, i){ return { label: p, documentation: params[i] && params[i].desc ? params[i].desc : undefined }; })
+          parameters: plist.map(function(p, i){ return { label: p, documentation: params[i] && params[i].desc ? { value: params[i].desc } : undefined }; })
         }],
         activeSignature: 0, activeParameter: active
       },

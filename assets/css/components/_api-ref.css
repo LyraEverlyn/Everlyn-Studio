@@ -68,6 +68,12 @@
 .apr-p>code i{color:var(--muted);font-style:normal}
 .apr-p>em{color:var(--sky);font-size:11.5px;font-style:normal}
 .apr-p>span{color:var(--muted);font-size:12px;line-height:1.4}
+.apr-who{display:inline-flex;align-items:center;gap:5px;margin:0 4px 2px 0;padding:1px 9px;border:1px solid currentColor;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.5;white-space:nowrap}
+.apr-who i{font-size:10px}
+.apr-who-player{color:var(--sky)}
+.apr-who-actor{color:var(--gold)}
+.apr-who-creature{color:var(--meadow)}
+.apr-who-drop,.apr-who-any{color:var(--rose)}
 .apr-p .apr-enum{background:var(--input);color:var(--ed-mw-const)}
 .apr-opt{margin-top:8px}
 .apr-prev-h{display:flex;align-items:center;justify-content:space-between;margin-top:12px}

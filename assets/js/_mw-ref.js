@@ -103,7 +103,10 @@
   /** <summary>Hàm của module trong dữ liệu gốc → dòng.</summary> */
   function fnRow(k, owner, sep, name, f, gl){
     var params = (f.params || []).map(function(p){
-      return { n: p.name, t: p.type || '', opt: !!(p.optional || p['default'] != null), d: (p.desc || '') + (p['default'] != null ? ' (default: ' + p['default'] + ')' : ''), e: p.enum };
+      // objid: loại đối tượng thật sự nhận (badge nổi bật); câu mô tả chung chung thì bỏ
+      var w = S.mwApi && S.mwApi.who(owner, name, p.name), d = p.desc || '';
+      if (w && S.mwApi.genericObj(d)) d = '';
+      return { n: p.name, t: p.type || '', opt: !!(p.optional || p['default'] != null), d: d + (p['default'] != null ? ' (default: ' + p['default'] + ')' : ''), e: p.enum, w: w };
     });
     var rets = Array.isArray(f.returns) ? f.returns.map(function(r){ return { n: r.name, t: r.type || '', d: r.desc || '' }; }) : [];
     var full = owner + sep + name;
@@ -132,8 +135,9 @@
     var mods = raw.modules || {};
     Object.keys(mods).sort().forEach(function(m){
       var mod = mods[m], fns = mod.functions || {};
-      groups.mod.push({ v: m, label: m, cat: mod.group || '', desc: mod.desc || '' });
-      var sc = mod.desc ? scopeOf(mod.desc) : '';
+      // Nhận gì: theo bảng loại đối tượng (Player = người chơi, Actor = người chơi hoặc sinh vật...), không có thì lấy đầu mô tả module
+      var wk = S.mwApi && S.mwApi.who(m, '', 'objid'), sc = wk ? S.mwApi.whoText(wk, S.settings.get('docsLang')) : mod.desc ? scopeOf(mod.desc) : '';
+      groups.mod.push({ v: m, label: m, cat: mod.group || '', desc: sc });
       Object.keys(fns).forEach(function(fn){ var r = fnRow('mod', m, ':', fn, fns[fn]); r.scope = sc; rows.push(r); });
     });
     // GameRule.Thuộc_tính (đọc/ghi trực tiếp, tên nằm trong mô tả của GAMEMAKER_RULE)
@@ -327,13 +331,13 @@
     if (r.params && r.params.length) {
       h.push('<div class="field-lab">' + esc(r.k === 'ev' ? L('Handler parameters (e.name)', 'Tham số hàm xử lý (e.tên)') : L('Parameters', 'Tham số')) + '</div><div class="apr-params">');
       r.params.forEach(function(p){
-        h.push('<div class="apr-p"><code>' + esc(p.n) + (p.opt ? '<i>?</i>' : '') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '') + '</span></div>');
+        h.push('<div class="apr-p"><code>' + esc(p.n) + (p.opt ? '<i>?</i>' : '') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '') + '</span></div>');
       });
       h.push('</div>');
     } else if (r.params && r.k !== 'ev') h.push('<p class="field-hint">' + esc(L('No parameters.', 'Không có tham số.')) + '</p>');
     if (r.rets && r.rets.length) {
       h.push('<div class="field-lab">' + esc(L('Returns', 'Trả về')) + '</div><div class="apr-params">');
-      r.rets.forEach(function(p){ h.push('<div class="apr-p"><code>' + esc(p.n || '—') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + mdLite(p.d || '') + '</span></div>'); });
+      r.rets.forEach(function(p){ h.push('<div class="apr-p"><code>' + esc(p.n || '—') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + '</span></div>'); });
       if (r.retsMore) h.push('<div class="apr-p"><code>…</code><em></em><span></span></div>');
       h.push('</div>');
     }
