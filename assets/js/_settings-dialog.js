@@ -115,7 +115,6 @@
       bar.classList.remove('sd-shake', 'sd-warn'); void bar.offsetWidth;
       bar.classList.add('sd-shake', 'sd-warn');
       bar.querySelector('span').textContent = 'Careful, you have unsaved changes!';
-      bar.querySelector('.sd-save').focus({ preventScroll: true });
     }
 
     S.ui.dialog({
