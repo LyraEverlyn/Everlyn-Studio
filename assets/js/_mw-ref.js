@@ -11,7 +11,7 @@
  * - Insert: chèn đoạn code có ô điền (Actor:getPosition(objid)), sự kiện thì chèn khung ScriptSupportEvent:registerEvent(...).
  *   Không có editor đang mở thì vẫn tra cứu được, nút chính thành Copy.
  * - Mở khi con trỏ đứng trên một tên đã biết (Actor:getPosition, GROUP.NAME, tên sự kiện trong chuỗi): hộp mở sẵn mục đó.
- * Dữ liệu API lấy từ API Pack đã giải mã trong bộ nhớ (_mw-events.js); không ghi ra đĩa hay bộ nhớ trình duyệt.
+ * Dữ liệu API lấy qua phiên dữ liệu (_api-session.js), giải mã trong bộ nhớ (_mw-events.js); không ghi ra đĩa hay bộ nhớ trình duyệt.
  * © Lyra Everlyn. Code theo giấy phép MIT; dữ liệu API bảo lưu mọi quyền.
  * </summary>
  */
@@ -19,7 +19,7 @@
   'use strict';
 
   //#region [Config]
-  /** <summary>Các tab. api = dữ liệu từ API Pack; id = danh sách ID của _mw-ids.js.</summary> */
+  /** <summary>Các tab. api = dữ liệu API Mini World; id = danh sách ID của _mw-ids.js.</summary> */
   var TABS = [
     { id: 'all', name: 'All API', icon: 'fa-solid fa-layer-group', api: true },
     { id: 'mod', name: 'Modules', icon: 'fa-solid fa-cubes', api: true, one: 'Function', grp: 'All modules' },
