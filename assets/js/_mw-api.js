@@ -1,6 +1,6 @@
 /**
  * <summary>
- * [MW API] Dựng kiểu cho IntelliSense từ các mảnh API Pack đã giải mã (một ngôn ngữ):
+ * [MW API] Dựng kiểu cho IntelliSense từ các fragment đã giải mã (một ngôn ngữ):
  * - modules/<Tên>: bảng toàn cục Tên với các hàm gọi bằng ":" (Actor:getPosition(objid)), tham số, giá trị trả về, tài liệu.
  * - enums: bảng hằng số NHÓM.TÊN (giá trị + mô tả); nhóm _scalar là các hằng toàn cục đơn lẻ.
  * - core: hàm toàn cục riêng của Mini World ngoài thư viện chuẩn Lua (JSON, LoadLuaScript, printtag, warn).

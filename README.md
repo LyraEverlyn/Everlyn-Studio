@@ -19,7 +19,6 @@ assets/css/components/_settings.css Hộp Editor settings: thẻ font, nấc c�
 assets/css/components/_syntax.css   Tab Syntax colors trong hộp Themes: ô màu, đậm / nghiêng / gạch chân, xem trước
 assets/css/components/_*.css        Thành phần dùng chung: nút, ô nhập, dialog, menu, toast, logo
 assets/img/protected/logo.bin       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo)
-assets/data/API Pack/               Dữ liệu API Mini World đã mã hóa, mỗi mảnh một .bin (vi/, en/) + pack.json; khóa ghép từ phần của Worker (DATA_KEY là secret, không có trong repo) và phần trong pack.json
 assets/css/module-components/start/ Màn hình Get started (header, thẻ dự án gần đây, cột hành động)
 assets/css/module-components/shell/ Khung editor (menubar, activity, explorer, tabs, nhóm editor chia màn hình, statusbar)
 assets/css/index.css                Bố cục trang, chuyển màn hình, responsive
@@ -40,8 +39,9 @@ assets/js/_lua-lib.js               Dữ liệu Lua 5.1 của sandbox: từ khó
 assets/js/_lua-parse.js             Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
 assets/js/_lua-types.js             Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
 assets/js/_intellisense.js          Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
-assets/js/_mw-api.js                Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ mảnh API Pack
-assets/js/_mw-events.js             API sự kiện Mini World (mảnh vi/en của API Pack, chỉ giữ trong bộ nhớ): gợi ý tên sự kiện, tham số hàm xử lý, hover; nút Event trên thanh dưới editor hoặc Ctrl+Alt+E (đổi được trong Editor settings) chèn khung đăng ký sự kiện
+assets/js/_api-session.js           Phiên dữ liệu API với Worker everlyn-api: màn hình load, Turnstile, khoá phiên non-extractable, tải fragment mã hoá theo phiên
+assets/js/_mw-api.js                Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ các fragment đã giải mã của phiên
+assets/js/_mw-events.js             API sự kiện Mini World (fragment mã hoá theo phiên từ Worker everlyn-api, chỉ giữ trong bộ nhớ; module ít dùng tải khi code nhắc tới): gợi ý tên sự kiện, tham số hàm xử lý, hover; nút Event trên thanh dưới editor hoặc Ctrl+Alt+E (đổi được trong Editor settings) chèn khung đăng ký sự kiện
 assets/js/_mw-ids.js                ID khối, vật phẩm, sinh vật (assets/data/ids/*.json, tải khi cần): hộp Insert ID (nút # ID hoặc Ctrl+Alt+I, đổi được), chọn lại ID của số dưới con trỏ, hover tên, gợi ý theo tên ở tham số blockid/itemid/actorid
 assets/js/_mw-colors.js             Màu theo ý nghĩa (semantic tokens): API Mini World (module, hàm, hằng số, tên sự kiện) và tên trong code Lua (biến local, tham số, self, hàm khai báo / gọi, toàn cục, field, thư viện Lua)
 assets/js/_syntax.js                Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
@@ -74,7 +74,7 @@ Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creati
 
 `_G` được hiểu như trong Lua: `_G.x`, `_G["x"]` và `function _G.x()` chính là toàn cục `x` (gợi ý sau `_G.`, tham chiếu, đổi tên, không báo "chưa khai báo"). Mỗi phạm vi có `_G` riêng nên `_G` của Creative Tools không thấy toàn cục của UI và ngược lại. Viết `local _G = ...` thì `_G` là biến thường.
 
-API Mini World lấy từ API Pack (mọi mảnh của ngôn ngữ tài liệu, gồm cả `internal`): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). `Player` và `Creature` dùng được mọi hàm của `Actor` (như ví dụ chính thức `Player:getPosition(playerId)`). `GameRule` có các thuộc tính đọc/ghi thẳng (`GameRule.Weather = 2`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
+API Mini World lấy qua phiên của Worker everlyn-api (assets/js/_api-session.js: một ngôn ngữ tài liệu mỗi phiên, mã hoá theo phiên, tải theo tầng): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). `Player` và `Creature` dùng được mọi hàm của `Actor` (như ví dụ chính thức `Player:getPosition(playerId)`). `GameRule` có các thuộc tính đọc/ghi thẳng (`GameRule.Weather = 2`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
 
 ## Lỗi, cảnh báo và tham chiếu
 
