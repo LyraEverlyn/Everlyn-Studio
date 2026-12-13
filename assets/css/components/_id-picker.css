@@ -16,7 +16,7 @@
 .idp-pager span{min-width:150px;color:var(--muted);font:12.5px 'Cascadia Code',Consolas,monospace;text-align:center}
 .idp-pg{width:34px;height:30px;padding:0;justify-content:center}
 .idp-pg:disabled{opacity:.35;cursor:default}
-.idp-opt{display:flex;align-items:center;justify-content:center;gap:8px;line-height:16px;color:var(--muted);font-size:13px;cursor:pointer}
+.idp-opt{display:flex;align-items:center;gap:8px;line-height:16px;color:var(--muted);font-size:13px;cursor:pointer}
 .idp-opt code{font:12px 'Cascadia Code',Consolas,monospace;color:var(--text)}
 /* #endregion */
 
