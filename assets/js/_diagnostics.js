@@ -34,6 +34,7 @@
     { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown library fields', note: 'Like math.flor or s:lenght() on Lua libraries and strings' },
     { id: 'extra-return-vars', group: 'calls', def: 'warning', name: 'More variables than return values', note: 'Like local code, name, x = Player:getNickname(id) when the function returns only 2 values' },
     { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
+    { id: 'unknown-event', group: 'names', def: 'warning', name: 'Unknown event names', note: 'Like registerEvent("Player.Dye", ...): a name that is not a Mini World event never fires' },
     { id: 'duplicate-key', group: 'flow', def: 'warning', name: 'Duplicate table keys', note: 'The same key twice in one { } (only the last value is kept)' }
   ];
   var RULE = {}; RULES.forEach(function(r){ RULE[r.id] = r; });
@@ -108,12 +109,32 @@
     extraRetNone: ["'{0}' gets no value: '{1}' returns nothing, so '{0}' is always nil", "'{0}' không nhận được giá trị nào: '{1}' không trả về gì, nên '{0}' luôn là nil"],
     notCallable: ["This is a {0}, not a function: calling it fails at runtime", "Đây là {0}, không phải hàm: gọi sẽ lỗi khi chạy"],
     noField: ["'{1}' has no field '{0}'", "'{1}' không có trường '{0}'"],
+    unknownEvent: ["'{0}' is not a Mini World event, so this handler never runs{1}", "'{0}' không phải sự kiện của Mini World, nên hàm xử lý này không bao giờ chạy{1}"],
+    didYouMean: ["Did you mean '{0}'?", "Có phải ý bạn là '{0}'?"],
     dupKey: ["Key '{0}' is already set on line {1} of this table; only the last value is kept", "Khóa '{0}' đã có ở dòng {1} của bảng này; chỉ giá trị cuối được giữ"]
   };
   var TYPE_VI = { number: 'một số', string: 'một chuỗi', boolean: 'một giá trị boolean' };
   var TYPE_EN = { number: 'number', string: 'string', boolean: 'boolean' };
 
   function vi(){ return S.settings.get('docsLang') === 'vi'; }
+  /** <summary>Tên gần nhất trong danh sách (khoảng cách Levenshtein ≤ 1/3 độ dài, không phân biệt hoa thường), null nếu không có.</summary> */
+  function closest(w, list){
+    var best = null, bd = Math.max(2, Math.floor(w.length / 3)) + 1, lw = w.toLowerCase();
+    list.forEach(function(x){
+      var lx = x.toLowerCase();
+      if (Math.abs(lx.length - lw.length) >= bd) return;
+      var prev = [], cur, i, j;
+      for (j = 0; j <= lx.length; j++) prev[j] = j;
+      for (i = 1; i <= lw.length; i++) {
+        cur = [i];
+        for (j = 1; j <= lx.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (lw[i - 1] === lx[j - 1] ? 0 : 1));
+        prev = cur;
+      }
+      if (prev[lx.length] < bd) { bd = prev[lx.length]; best = x; }
+    });
+    return best;
+  }
+
   /** <summary>Thông điệp theo ngôn ngữ đang chọn, thay {0}, {1}...</summary> */
   function msg(k){
     var a = arguments, s = M[k][vi() ? 1 : 0];
@@ -193,7 +214,7 @@
     return list;
   }
   function peersKey(path){ return S.scopes.peers(path).join('\n'); }
-  function cfgKey(){ return (vi() ? 'vi' : 'en') + JSON.stringify(S.prefs.get('diagRules', {})) + '|' + S.prefs.get('diagIgnore', ''); }
+  function cfgKey(){ return (vi() ? 'vi' : 'en') + (S.mwEvents ? S.mwEvents.count() : 0) + JSON.stringify(S.prefs.get('diagRules', {})) + '|' + S.prefs.get('diagIgnore', ''); }
 
   /** <summary>Chạy mọi luật trên một tệp.</summary> */
   function collect(path, an, env, add){
@@ -283,6 +304,17 @@
       var label = colon ? c.method : (fnT.name && !/[.:]/.test(fnT.name) ? fnT.name : (c.fn.op === 'name' ? c.fn.name : c.fn.key || fnT.name || 'function'));
       if (fixed > max) add('arg-count', s, len, max === 0 ? msg('noArgs', label, n) : msg('tooMany', label, max, n));
       else if (!multi && n < min) add('arg-count', s, len, msg('tooFew', label, min, n, missing[n] || missing[missing.length - 1]));
+    });
+    //#endregion
+
+    //#region Tên sự kiện không có thật: registerEvent("Player.Dye", ...) (chỉ khi đã nạp danh sách sự kiện)
+    var evs = S.mwEvents && S.mwEvents.events();
+    if (evs) an.calls.forEach(function(c){
+      if (c.method !== 'registerEvent') return;
+      var a = c.args[0];
+      if (!a || a.op !== 'str' || typeof a.v !== 'string' || evs[a.v]) return;
+      var near = closest(a.v, Object.keys(evs));
+      add('unknown-event', a.at, (a.e || a.at + a.v.length + 2) - a.at, msg('unknownEvent', a.v, near ? '. ' + msg('didYouMean', near) : ''));
     });
     //#endregion
 

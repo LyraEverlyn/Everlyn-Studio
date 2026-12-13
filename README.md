@@ -88,6 +88,7 @@ Mọi kiểm tra chạy theo phạm vi Mini World (Creative Tools / từng UI), 
 | `undefined-field` | Warning | Trường không có trong thư viện Lua / chuỗi (`math.flor`, `s:lenght()`) |
 | `not-callable` | Warning | Gọi một số, chuỗi, boolean |
 | `duplicate-key` | Warning | Cùng một khóa hai lần trong `{ }` |
+| `unknown-event` | Warning | `registerEvent("Player.Dye", ...)`: tên không phải sự kiện Mini World nên hàm xử lý không bao giờ chạy (gợi ý tên gần nhất) |
 
 Tên API Mini World (module, enum, `JSON`, `LoadLuaScript`...) luôn được coi là đã khai báo; thêm tên khác trong "Ignored globals". Tắt tại chỗ bằng chú thích như Lua Language Server: `---@diagnostic disable-next-line: unused-local`, `disable-line`, `disable` / `enable` (không ghi luật = mọi luật). Quick fix (Ctrl+.): thêm `_` trước tên không dùng, bỏ qua tên toàn cục, bỏ qua trên dòng, tắt luật.
 
