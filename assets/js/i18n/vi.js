@@ -983,7 +983,23 @@
     "Dithering (smoother gradients)": "Hòa sắc (chuyển màu mượt hơn)",
     "Chunk size": "Cỡ ô",
     "Blocks per tick": "Khối mỗi tick",
-    "Pause per chunk (ticks)": "Nghỉ mỗi ô (tick)"
+    "Pause per chunk (ticks)": "Nghỉ mỗi ô (tick)",
+    "Docs language stays {0} for {1} more. You can switch again after that.": "Ngôn ngữ tài liệu giữ là {0} thêm {1} nữa. Sau đó bạn mới đổi lại được.",
+    "The security check did not pass. Try again, or turn off extensions that block challenges.cloudflare.com.": "Kiểm tra bảo mật không thành công. Hãy thử lại, hoặc tắt tiện ích đang chặn challenges.cloudflare.com.",
+    "Could not reach the security check (challenges.cloudflare.com). Check your connection or ad blocker.": "Không kết nối được bước kiểm tra bảo mật (challenges.cloudflare.com). Kiểm tra mạng hoặc trình chặn quảng cáo.",
+    "The security check took too long. Check your connection and try again.": "Kiểm tra bảo mật mất quá lâu. Kiểm tra mạng rồi thử lại.",
+    "This browser cannot run the security check. Try an up-to-date Chrome, Edge or Brave.": "Trình duyệt này không chạy được bước kiểm tra bảo mật. Hãy dùng Chrome, Edge hoặc Brave bản mới.",
+    "Your browser sent mismatched details (often a user-agent switcher extension). Turn it off and try again.": "Trình duyệt gửi thông tin không khớp nhau (thường do tiện ích đổi user-agent). Tắt tiện ích đó rồi thử lại.",
+    "This copy of Everlyn Studio is not allowed to use the API.": "Bản Everlyn Studio này không được phép dùng API.",
+    "This session reached its docs limit. Reload Studio later to get a new one.": "Phiên này đã dùng hết hạn mức tài liệu. Hãy tải lại Studio sau để có phiên mới.",
+    "You switched docs language recently. Try again in {0}.": "Bạn vừa đổi ngôn ngữ tài liệu. Thử lại sau {0}.",
+    "Could not connect to the Everlyn API. Check your connection and try again.": "Không kết nối được Everlyn API. Kiểm tra mạng rồi thử lại.",
+    "Connecting to the Everlyn API…": "Đang kết nối Everlyn API…",
+    "Continue without API docs": "Vào mà không có tài liệu API",
+    "The docs for this module are not available in this session. Reload Studio later to get them.": "Phiên này không có tài liệu của module này. Hãy tải lại Studio sau để xem.",
+    "You can switch the docs language again in {0}.": "Bạn có thể đổi ngôn ngữ tài liệu lần nữa sau {0}.",
+    "Saving a new docs language reloads Studio. After a switch you have to wait {0} minutes before switching again.": "Lưu ngôn ngữ tài liệu mới sẽ tải lại Studio. Sau mỗi lần đổi, phải chờ {0} phút mới đổi tiếp được.",
+    "Reloading Studio to switch the docs language…": "Đang tải lại Studio để đổi ngôn ngữ tài liệu…"
   });
   //#endregion
 })(window.Studio = window.Studio || {});

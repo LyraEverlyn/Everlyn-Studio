@@ -60,3 +60,9 @@
 .ft-reset{margin-left:6px;padding:0 4px;border:none;background:none;color:var(--lav);font-size:11px;cursor:pointer;vertical-align:1px}
 .ft-reset:hover{color:var(--gold)}
 /* #endregion */
+
+/* #region [Docs language cooldown] Nút ngôn ngữ tài liệu bị khoá + đồng hồ đếm ngược (_settings.js docNote) */
+.fs-step:disabled{opacity:.45;cursor:not-allowed}
+.fs-step:disabled:hover{border-color:var(--line);color:var(--muted)}
+.fs-toggle small.fs-doc-cd{margin-top:8px;color:var(--lav-t);font-variant-numeric:tabular-nums}
+/* #endregion */

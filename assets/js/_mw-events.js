@@ -1,11 +1,11 @@
 /**
  * <summary>
  * [MW events] API sự kiện Mini World cho Everlyn Studio:
- * - Dữ liệu là mảnh "vi/events" / "en/events" của API Pack (assets/data/API Pack/): mỗi mảnh .bin mã hóa AES-GCM bằng khóa
- *   ghép từ HAI phần: phần Worker (Cloudflare Worker trả về sau khi đổi token 1 lần, POST /token rồi POST /key) và phần gói
- *   (pack.json). Thiếu một phần thì không giải mã được; khóa gốc DATA_KEY chỉ nằm trong secret của Worker.
- *   Dữ liệu giải mã chỉ giữ trong bộ nhớ (không lưu localStorage/IndexedDB). Ngôn ngữ theo Editor settings › Code suggestions.
- * - Nạp một lần mọi mảnh của ngôn ngữ (sự kiện + module + enum + core); module/enum/JSON... dựng kiểu bằng _mw-api.js.
+ * - Dữ liệu lấy qua phiên của Worker everlyn-api (_api-session.js): mỗi fragment mã hoá riêng theo phiên, chỉ một ngôn ngữ tài liệu,
+ *   giải mã xong chỉ giữ trong bộ nhớ (không lưu localStorage/IndexedDB).
+ * - Tải theo tầng: tầng "common" (core, events, enums, internal, module hay dùng) tải khi vào; module "rare" chỉ tải khi code nhắc tới
+ *   (Tên. / Tên:) hoặc khi mở trong API reference. Trong lúc chưa tải, module rare có sẵn tên hàm từ manifest (không báo lỗi nhầm).
+ * - Module/enum/JSON... dựng kiểu bằng _mw-api.js.
  * - Provider "mw-events" (S.intellisense.addProvider): toàn cục ScriptSupportEvent, CurEventParam, mọi module và enum; gợi ý tên sự kiện trong
  *   chuỗi của registerEvent(...).
  * - Kiểu: tham số hàm xử lý registerEvent("X", function(e) ...) có kiểu theo sự kiện X (e.eventobjid..., e.CurEventParam);
@@ -18,78 +18,11 @@
 (function(S){
   'use strict';
   //#region [Config]
-  /** <summary>Worker cấp token và phần khóa (dùng chung với logo).</summary> */
-  var API = 'https://image.lyraeverlyn.workers.dev';
   var t = S.i18n.t; // chữ giao diện của hộp Register event (mô tả sự kiện theo ngôn ngữ tài liệu)
-  var PAGE = '/Everlyn-Studio/';
-  /** <summary>Thư mục API Pack trong repo (pack.json + vi/, en/).</summary> */
-  var PACK = 'assets/data/API%20Pack/';
   /** <summary>Mảnh chứa sự kiện (theo ngôn ngữ: vi/events, en/events). Các mảnh còn lại (module, enum, core) dựng kiểu qua _mw-api.js.</summary> */
   var FRAG = 'events';
   /** <summary>Hàm nhận tên sự kiện ở tham số đầu.</summary> */
   var NAME_FNS = 'registerEvent|unregEvent|triggerEvent|dispatchEvent';
-  //#endregion
-
-  //#region [Pack] Nạp và giải mã mảnh API Pack
-  var te = new TextEncoder(), packP = null;
-
-  function post(path, body){
-    return fetch(API + path, {
-      method: 'POST', cache: 'no-store', credentials: 'omit', referrerPolicy: 'strict-origin',
-      headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify(body)
-    }).then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
-  }
-  function get(url, bin){
-    return fetch(url, { cache: 'no-cache', credentials: 'omit' }).then(function(r){
-      if (!r.ok) throw new Error('HTTP ' + r.status + ' ' + url);
-      return bin ? r.arrayBuffer() : r.json();
-    });
-  }
-  function unb64u(s){ return Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), function(c){ return c.charCodeAt(0); }); }
-
-  /** <summary>pack.json: { v, s: salt, f: { id: phần khóa của gói } } (nhớ lại, lỗi thì lần sau thử lại).</summary> */
-  function pack(){
-    return packP || (packP = get(PACK + 'pack.json').catch(function(e){ packP = null; throw e; }));
-  }
-
-  /**
-   * <summary>Giải mã một mảnh: khóa = HKDF(phần Worker || phần gói, salt, "LYAPI1|" + id), AES-GCM với AAD = id.</summary>
-   * <returns>Promise đối tượng JSON của mảnh.</returns>
-   */
-  function open(id, bin, wp, cp, salt){
-    var ikm = new Uint8Array(wp.length + cp.length);
-    ikm.set(wp, 0); ikm.set(cp, wp.length); wp.fill(0);
-    var all = new Uint8Array(bin);
-    return crypto.subtle.importKey('raw', ikm, 'HKDF', false, ['deriveKey'])
-      .then(function(k){
-        ikm.fill(0);
-        return crypto.subtle.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode(salt), info: te.encode('LYAPI1|' + id) }, k, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
-      })
-      .then(function(key){ return crypto.subtle.decrypt({ name: 'AES-GCM', iv: all.slice(0, 12), additionalData: te.encode(id) }, key, all.slice(12)); })
-      .then(function(plain){
-        var p = new Uint8Array(plain);
-        if (new TextDecoder().decode(p.subarray(0, 4)) !== 'LYD1') throw new Error('format');
-        var gz = p.slice(4); p.fill(0);
-        return new Response(new Blob([gz]).stream().pipeThrough(new DecompressionStream('gzip'))).text();
-      })
-      .then(function(text){ return JSON.parse(text); });
-  }
-
-  /**
-   * <summary>Nạp các mảnh (vd ["vi/events"]): tải .bin + xin phần khóa của Worker (token dùng 1 lần), giải mã.</summary>
-   * <returns>Promise { id: mảnh }.</returns>
-   */
-  function fragments(ids){
-    return pack().then(function(pk){
-      ids = ids.filter(function(id){ return pk.f[id]; });
-      if (!ids.length) throw new Error('not in pack');
-      var bins = Promise.all(ids.map(function(id){ return get(PACK + id.split('/').map(encodeURIComponent).join('/') + '.bin', true); }));
-      var keys = post('/token', { p: PAGE }).then(function(r){ return post('/key', { t: r.t, p: PAGE, s: pk.s, i: ids }); });
-      return Promise.all([bins, keys]).then(function(r){
-        return Promise.all(ids.map(function(id, i){ return open(id, r[0][i], unb64u(r[1].k[id]), unb64u(pk.f[id]), pk.s); }));
-      }).then(function(list){ var o = {}; ids.forEach(function(id, i){ o[id] = list[i]; }); return o; });
-    });
-  }
   //#endregion
 
   //#region [Shape] Mảnh sự kiện → dạng gọn cho IntelliSense (một ngôn ngữ)
@@ -127,43 +60,134 @@
   }
   //#endregion
 
-  //#region [Load] Dữ liệu theo ngôn ngữ tài liệu; đổi ngôn ngữ thì nạp bản kia
-  var byLang = {}, data = null, state = 'idle', loading = {};
+  //#region [Load] Dữ liệu của phiên (một ngôn ngữ), tầng common trước, rare khi cần
+  var data = null, state = 'idle', loadP = null;
+  /** <summary>Mọi fragment đã giải mã của phiên { "lang/fragment": JSON } (chỉ trong bộ nhớ).</summary> */
+  var frags = {}, rareP = {}, rareFail = {};
 
-  function docLang(){ return S.settings && S.settings.get('docsLang') === 'vi' ? 'vi' : 'en'; }
+  /** <summary>Module rare chưa tải → mảnh giả chỉ có tên hàm (tham số tự do) để IntelliSense và Problems không báo nhầm.</summary> */
+  function stubs(m, lang){
+    var mods = (m.names && m.names[lang] && m.names[lang].modules) || {}, out = {};
+    Object.keys(mods).forEach(function(name){
+      var x = mods[name], id = lang + '/' + x.fragment;
+      if (frags[id]) return;
+      var fns = {};
+      (x.functions || []).forEach(function(fn){ fns[fn] = { desc: '', params: [{ name: '...', type: 'any' }], stub: true }; });
+      (out[id] = out[id] || { modules: {} }).modules[name] = { desc: '', functions: fns, stub: true };
+    });
+    return out;
+  }
+
+  /** <summary>Dựng lại dữ liệu từ các mảnh đã có (+ mảnh giả của module rare chưa tải).</summary> */
+  function rebuild(){
+    var m = S.apiSession.manifest(), lang = m.lang;
+    var o = Object.assign({}, stubs(m, lang), frags);
+    var evId = lang + '/' + FRAG;
+    var d = shape(o[evId] || {});
+    d.raw = merge(o); // bản gộp mọi mảnh (chỉ trong bộ nhớ) cho hộp tra cứu API (_mw-ref.js)
+    var rest = Object.assign({}, o); delete rest[evId];
+    d.lang = lang;
+    d.curT = curType(d);
+    d.api = S.mwApi ? S.mwApi.build(rest, { ScriptSupportEvent: 1, CurEventParam: 1 }, { CurEventParam: d.curT }) : [];
+    return use(d);
+  }
 
   /**
-   * <summary>Nạp dữ liệu sự kiện cho một ngôn ngữ (mặc định: ngôn ngữ tài liệu). Bản en chưa có trong gói thì dùng vi.</summary>
+   * <summary>Nạp dữ liệu của phiên: tầng common (một lần), module rare để sau. Ngôn ngữ = ngôn ngữ của phiên.</summary>
    * <returns>Promise dữ liệu.</returns>
    */
-  function load(lang){
-    lang = lang || docLang();
-    if (byLang[lang]) return Promise.resolve(use(lang));
-    if (loading[lang]) return loading[lang];
-    if (!data) state = 'loading';
-    loading[lang] = pack().then(function(pk){
-      // Mọi mảnh của ngôn ngữ này (cả internal: Trigger.*, threadpool); bản en chưa có trong gói thì dùng vi
-      function ids(l){ return Object.keys(pk.f).filter(function(id){ return id.indexOf(l + '/') === 0; }); }
-      var list = ids(lang);
-      if (list.indexOf(lang + '/' + FRAG) < 0) list = ids(lang === 'vi' ? 'en' : 'vi');
-      return fragments(list);
+  function load(){
+    if (data) { watch(); return Promise.resolve(data); }
+    if (loadP) return loadP;
+    if (!S.apiSession) return Promise.reject(new Error('no api session'));
+    state = 'loading';
+    loadP = S.apiSession.start().then(function(){
+      var m = S.apiSession.manifest(), have = {};
+      (m.fragments || []).forEach(function(f){ have[f] = 1; });
+      var common = ((m.tiers && m.tiers.common) || []).filter(function(f){ return have[f]; });
+      if (have[FRAG] && common.indexOf(FRAG) < 0) common.unshift(FRAG);
+      return S.apiSession.fetch(common);
     }).then(function(o){
-        var evId = Object.keys(o).filter(function(id){ return /\/events$/.test(id); })[0];
-        var d = shape(o[evId] || {});
-        d.raw = merge(o); // bản gộp mọi mảnh (chỉ trong bộ nhớ) cho hộp tra cứu API (_mw-ref.js)
-        delete o[evId];
-        d.lang = lang;
-        d.curT = curType(d);
-        d.api = S.mwApi ? S.mwApi.build(o, { ScriptSupportEvent: 1, CurEventParam: 1 }, { CurEventParam: d.curT }) : [];
-        byLang[lang] = d; delete loading[lang];
-        return use(lang);
+      Object.assign(frags, o);
+      loadP = null;
+      var d = rebuild();
+      watch();
+      return d;
+    }, function(e){
+      loadP = null;
+      if (!data) state = 'failed';
+      console.warn('[mw-events] could not load API data:', e && (e.code || e.message));
+      throw e;
+    });
+    return loadP;
+  }
+
+  /**
+   * <summary>Tải module rare (tên module, vd "Graphics"). Đã có / đang tải thì dùng lại; lỗi hạn mức thì thôi, giữ tên hàm.</summary>
+   * <returns>Promise true khi đã có tài liệu đầy đủ.</returns>
+   */
+  function need(names){
+    var m = S.apiSession && S.apiSession.manifest();
+    if (!m || !data) return Promise.resolve(false);
+    var mods = (m.names && m.names[m.lang] && m.names[m.lang].modules) || {};
+    var want = [];
+    (Array.isArray(names) ? names : [names]).forEach(function(n){
+      var x = mods[n];
+      if (!x || frags[m.lang + '/' + x.fragment] || rareFail[x.fragment] || want.indexOf(x.fragment) >= 0) return;
+      want.push(x.fragment);
+    });
+    var pend = want.filter(function(f){ return !rareP[f]; });
+    // Còn bao nhiêu chỗ trong hạn mức của phiên: phần vượt thì không xin (Worker sẽ từ chối cả lô)
+    var busy = Object.keys(rareP).length, room = (m.maxFragments || 99) - Object.keys(frags).length - busy;
+    if (pend.length > Math.max(0, room)) {
+      pend.slice(Math.max(0, room)).forEach(function(f){ rareFail[f] = 1; });
+      pend = pend.slice(0, Math.max(0, room));
+      if (!need.warned) { need.warned = true; S.ui.toast(S.apiSession.message({ code: 'quota' }), 'err'); }
+    }
+    if (pend.length) {
+      var p = S.apiSession.fetch(pend).then(function(o){
+        Object.assign(frags, o);
+        rebuild();
+        return true;
       }, function(e){
-        delete loading[lang];
-        if (!data) state = 'failed';
-        console.warn('[mw-events] could not load event data:', e && e.message);
-        throw e;
-      });
-    return loading[lang];
+        pend.forEach(function(f){ rareFail[f] = 1; });
+        if (e && e.code === 'quota' && !need.warned) { need.warned = true; S.ui.toast(S.apiSession.message(e), 'err'); }
+        return false;
+      }).then(function(v){ pend.forEach(function(f){ delete rareP[f]; }); return v; });
+      pend.forEach(function(f){ rareP[f] = p; });
+    }
+    return Promise.all(want.map(function(f){ return rareP[f] || Promise.resolve(!rareFail[f]); })).then(function(r){ return r.every(Boolean); });
+  }
+
+  /** <summary>Module chưa có tài liệu đầy đủ (chỉ có tên từ manifest).</summary> */
+  function isStub(name){ var mod = data && data.raw.modules && data.raw.modules[name]; return !!(mod && mod.stub); }
+
+  /** <summary>Theo dõi code đang mở: thấy "Module." hoặc "Module:" của module rare chưa tải thì tải.</summary> */
+  var watching = false, scanT = 0;
+  function watch(){
+    if (watching || !window.monaco) return;
+    watching = true;
+    function scanAll(){
+      clearTimeout(scanT);
+      scanT = setTimeout(function(){
+        if (!data) return;
+        var names = Object.keys(data.raw.modules || {}).filter(isStub);
+        if (!names.length) return;
+        var re = new RegExp('\\b(' + names.join('|') + ')\\s*[.:]', 'g'), found = {};
+        monaco.editor.getModels().forEach(function(md){
+          if (md.getLanguageId() !== 'lua') return;
+          var tx = md.getValue(), mm;
+          re.lastIndex = 0;
+          while ((mm = re.exec(tx))) found[mm[1]] = 1;
+        });
+        var list = Object.keys(found);
+        if (list.length) need(list);
+      }, 500);
+    }
+    function hook(md){ md.onDidChangeContent(scanAll); }
+    monaco.editor.getModels().forEach(hook);
+    monaco.editor.onDidCreateModel(function(md){ hook(md); scanAll(); });
+    scanAll();
   }
 
   /** <summary>Gộp các mảnh theo khóa gốc (modules của nhiều mảnh gộp thành một bảng).</summary> */
@@ -180,22 +204,17 @@
     return all;
   }
 
-  /** <summary>Chuyển sang dữ liệu của một ngôn ngữ đã nạp, dựng lại môi trường kiểu.</summary> */
-  function use(lang){
-    if (data !== byLang[lang]) {
-      data = byLang[lang]; state = 'ready';
-      S.intellisense.addProvider(provider); // dựng lại ScriptSupportEvent, CurEventParam với tài liệu mới
-      if (S.diagnostics) S.diagnostics.schedule(0);
-      if (S.mwColors) S.mwColors.refresh();
-    }
+  /** <summary>Dùng dữ liệu mới, dựng lại môi trường kiểu.</summary> */
+  function use(d){
+    data = d; state = 'ready';
+    S.intellisense.addProvider(provider); // dựng lại ScriptSupportEvent, CurEventParam, module với tài liệu mới
+    if (S.diagnostics) S.diagnostics.schedule(0);
+    if (S.mwColors) S.mwColors.refresh();
     return data;
   }
 
-  /** <summary>Ngôn ngữ tài liệu vừa đổi: nạp bản tương ứng ở nền (trong lúc đó vẫn dùng bản cũ).</summary> */
-  function sync(){
-    var l = docLang();
-    if (data && data !== byLang[l] && !loading[l]) load(l).catch(function(){});
-  }
+  /** <summary>Ngôn ngữ tài liệu trong cài đặt khác ngôn ngữ của phiên: chỉ đổi khi tải lại app (Settings lo việc này).</summary> */
+  function sync(){}
   //#endregion
 
   //#region [Helpers]
@@ -464,12 +483,6 @@
   function form(){
     var editor = S.editors.editor && S.editors.editor();
     if (!editor || !editor.getModel()) { S.ui.toast(t('Open a script first, then press {0} to add an event.', S.settings.get('eventKey')), 'err'); return; }
-    // Chưa có bản đúng ngôn ngữ tài liệu: chờ nạp (lỗi thì dùng bản đang có, nếu có)
-    if (data && !byLang[docLang()] && !form._wait) {
-      form._wait = true;
-      load().then(function(){ form._wait = false; form(); }, function(){ form(); setTimeout(function(){ form._wait = false; }, 0); });
-      return;
-    }
     if (!data) {
       S.ui.toast(state === 'failed' ? 'Retrying to load Mini World events…' : 'Loading Mini World events…');
       load().then(form, function(){ S.ui.toast('Could not load the Mini World event list. Check your connection and try again.', 'err'); });
@@ -612,7 +625,11 @@
     /** <summary>Dữ liệu đã nạp của ngôn ngữ tài liệu hiện tại (null = chưa nạp): { g, p, e, c, s, raw: mọi mảnh gộp lại }.</summary> */
     data: function(){ return data; },
     /** <summary>Ngôn ngữ của dữ liệu đang dùng ('en' | 'vi', null = chưa nạp).</summary> */
-    lang: function(){ for (var l in byLang) if (byLang[l] === data) return l; return null; },
+    lang: function(){ return data ? data.lang : null; },
+    /** <summary>Tải tài liệu đầy đủ của module rare (tên hoặc mảng tên). Promise true khi đã có.</summary> */
+    need: need,
+    /** <summary>Module chỉ mới có tên hàm (chưa tải tài liệu).</summary> */
+    isStub: isStub,
     /** <summary>Chèn một khung đăng ký sự kiện như hộp Register event (o: { arg, locals, named, fn }).</summary> */
     insert: function(editor, ev, o){ insert(editor, build(ev, o)); },
     /** <summary>Sự kiện của hàm xử lý registerEvent gần nhất chứa vị trí off (null nếu không có / không rõ).</summary> */
