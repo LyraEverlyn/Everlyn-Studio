@@ -646,6 +646,9 @@
         { label: 'Insert ID…', icon: 'fa-solid fa-hashtag', kbd: S.settings.get('idKey'), run: function(){ S.mwIds.form(); } }
       ];
     },
+    tools: function(){ return [
+      { label: 'Image to pixel art…', icon: 'fa-regular fa-image', kbd: S.settings.get('pixelKey'), run: function(){ S.pixelArt.open(); } }
+    ]; },
     help: function(){ return [
       { label: 'December 2026 Feature Update', icon: 'fa-regular fa-star', run: S.actions.news },
       { label: 'Keyboard shortcuts', icon: 'fa-regular fa-keyboard', run: shortcuts },
@@ -657,7 +660,7 @@
   function toggleMinimap(){ S.settings.set('minimap', !S.settings.get('minimap')); }
 
   function shortcuts(){
-    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (change in Editor settings)'], ['Insert a block, item or creature ID', S.settings.get('idKey') + ' (change in Editor settings)'], ['API reference: look up and insert', S.settings.get('apiKey') + ' (change in Editor settings)'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
+    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (change in Editor settings)'], ['Insert a block, item or creature ID', S.settings.get('idKey') + ' (change in Editor settings)'], ['API reference: look up and insert', S.settings.get('apiKey') + ' (change in Editor settings)'], ['Image to pixel art', S.settings.get('pixelKey') + ' (change in Editor settings)'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
     S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + esc(t(r[0])) + '</b> <kbd>' + esc(t(r[1])) + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
@@ -695,6 +698,7 @@
     if (S.settings.isKey(e, 'eventKey')) run = function(){ S.mwEvents.form(); }; // phím tắt tự đặt, mặc định Ctrl+Alt+E
     else if (S.settings.isKey(e, 'idKey')) run = function(){ S.mwIds.form(); }; // mặc định Ctrl+Alt+I
     else if (S.settings.isKey(e, 'apiKey')) run = function(){ S.mwRef.open(); }; // mặc định Ctrl+Alt+R
+    else if (S.settings.isKey(e, 'pixelKey')) run = function(){ S.pixelArt.open(); }; // mặc định Ctrl+Alt+P
     else if (ctrl && !e.shiftKey && !e.altKey && k === 's') run = function(){ E.save(); };
     else if (ctrl && e.altKey && k === 's') run = E.saveAll;
     else if ((ctrl && !e.shiftKey && k === 'w') || (e.altKey && !ctrl && !e.shiftKey && k === 'w')) run = E.closeActive;

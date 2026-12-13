@@ -10,6 +10,8 @@
  *   Cài đặt restoreSession tắt thì vẫn ghi nhưng không mở lại.
  * - Lưu tệp (Ctrl+S, Save all, tự lưu): ghi thẳng ra ổ đĩa; lỗi thì hiện nguyên nhân + cách khắc phục (_disk.js),
  *   tệp bị sửa ở ngoài thì hỏi Compare / Overwrite / Use disk version. Trạng thái lưu báo qua hooks.saveState.
+ * - Tab công cụ (view): tab không phải tệp, đường dẫn 'view:<id>' (vd. 'view:pixel-art'), đăng ký bằng S.editors.registerView.
+ *   Mỗi công cụ chỉ có MỘT phần tử DOM, mở ở nhóm nào thì gắn vào nhóm đó (không mở hai nơi cùng lúc), không có model/Monaco.
  * Bố cục là cây: lá { g: nhóm }, nhánh { dir: 'row' | 'col', kids: [...], sizes: [tỉ lệ] }.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
@@ -28,6 +30,13 @@
   var closed = [];      // tab vừa đóng (mở lại bằng Alt+Shift+T)
   var maxed = null;     // nhóm đang phóng to (ẩn nhóm khác)
   var seq = 0;
+  var VIEWS = {};       // 'view:<id>' → { title(), icon, create(): HTMLElement, el, onShow() }
+  /** <summary>Đường dẫn là tab công cụ (không phải tệp)?</summary> */
+  function isView(p){ return typeof p === 'string' && p.indexOf('view:') === 0; }
+  /** <summary>Tab mở được: tệp còn trong dự án hoặc công cụ đã đăng ký.</summary> */
+  function openable(p){ return isView(p) ? !!VIEWS[p] : !!ws && p in ws.files; }
+  /** <summary>Tệp đang hiện trong nhóm (null nếu nhóm đang hiện một công cụ).</summary> */
+  function fileOf(g){ return g && g.active && !isView(g.active) ? g.active : null; }
   var hooks = { active: function(){}, dirty: function(){}, pos: function(){}, reveal: function(){}, saveState: function(){} };
 
   //#region [Monaco]
@@ -343,8 +352,8 @@
     var changed = cur !== g;
     cur = g;
     groups.forEach(function(x){ x.el.classList.toggle('cur', x === g); });
-    if (changed) { hooks.active(g.active); if (g.editor && g.active) hooks.pos(g.editor.getPosition()); save(); }
-    if (!focusOnly && g.editor && g.active) g.editor.focus();
+    if (changed) { hooks.active(fileOf(g)); if (g.editor && fileOf(g)) hooks.pos(g.editor.getPosition()); save(); }
+    if (!focusOnly && g.editor && fileOf(g)) g.editor.focus();
   }
   //#endregion
 
@@ -412,6 +421,7 @@
   function renderTabs(g){
     g.tabs.sort(function(a, b){ return (b.pin ? 1 : 0) - (a.pin ? 1 : 0); });
     g.tabsEl.innerHTML = g.tabs.map(function(t){
+      if (isView(t.p)) return viewTab(g, t);
       var p = t.p, fi = S.ui.fileIcon(p), dup = g.tabs.some(function(o){ return o.p !== p && W.baseOf(o.p) === W.baseOf(p); });
       var st = state[p], stTip = !st ? '' : ' ' + (st.kind === 'gone' ? tr('(deleted on disk: Ctrl+S creates it again)') : st.kind === 'changed' ? tr('(changed on disk: Ctrl+S lets you compare)') : tr('(could not save: {0})', st.err && st.err.name || 'error'));
       return '<div class="tab' + (p === g.active ? ' on' : '') + (isDirty(p) ? ' dirty' : '') + (t.pin ? ' pin' : '') + (g.preview === p ? ' preview' : '') + (st ? ' ' + st.kind : '') +
@@ -425,15 +435,47 @@
     if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
+  /** <summary>HTML tab của một công cụ: icon + tên theo ngôn ngữ giao diện.</summary> */
+  function viewTab(g, t){
+    var v = VIEWS[t.p], nm = v.title();
+    return '<div class="tab view' + (t.p === g.active ? ' on' : '') + (t.pin ? ' pin' : '') + '" role="tab" draggable="true" data-p="' + esc(t.p) + '" title="' + esc(nm) + '">' +
+      '<i class="ic view ' + v.icon + '"></i><span class="nm">' + esc(nm) + '</span>' +
+      (t.pin ? '<button class="icon-btn x" data-unpin title="' + esc(tr('Unpin')) + '"><i class="fa-solid fa-thumbtack"></i></button>'
+             : '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
+  }
+
+  /** <summary>Gắn phần tử của công cụ vào thân nhóm g (lấy khỏi nhóm cũ nếu có), ẩn Monaco của nhóm.</summary> */
+  function mountView(g, path){
+    var v = VIEWS[path];
+    if (!v.el) { v.el = v.create(); v.el.classList.add('eg-view'); v.el.tabIndex = -1; }
+    if (g.editor && g.editor.getModel()) g.editor.setModel(null);
+    groups.forEach(function(o){ if (o !== g && o.viewEl === v.el) unmountView(o); });
+    if (g.viewEl && g.viewEl !== v.el) unmountView(g);
+    g.el.querySelector('.eg-body').appendChild(v.el);
+    g.viewEl = v.el; g.host.hidden = true;
+    if (v.onShow) v.onShow();
+  }
+  /** <summary>Gỡ công cụ khỏi nhóm g (nếu nó còn nằm ở đó) và hiện lại Monaco.</summary> */
+  function unmountView(g){
+    if (g.viewEl && g.viewEl.parentNode === g.el.querySelector('.eg-body')) g.viewEl.remove();
+    g.viewEl = null; g.host.hidden = false;
+  }
+
   /**
-   * <summary>Mở tệp trong một nhóm.</summary>
+   * <summary>Mở tệp (hoặc công cụ 'view:&lt;id&gt;') trong một nhóm.</summary>
    * <param name="o">{ group, line, col, preview: mở dạng xem trước, index: vị trí chèn tab, focus (mặc định true), pin }</param>
    */
   async function openFile(path, o){
     o = o || {};
-    if (!ws || !(path in ws.files)) return;
+    if (!openable(path)) return;
+    if (isView(path)) { // công cụ: chỉ một nơi; đang mở ở nhóm khác thì chuyển sang nhóm được chọn (hoặc chỉ hiện lên)
+      var at0 = openIn(path)[0];
+      if (at0 && !o.group) o.group = at0;
+      else if (at0 && o.group !== at0) await closeTab(at0, path, { force: true });
+      o.preview = false;
+    }
     try { await loadMonaco(); } catch(e) { S.ui.toast('Could not load the code editor. Check the internet connection and reload.', 'err'); return; }
-    if (!ws || !(path in ws.files)) return; // dự án đã đóng trong lúc chờ nạp Monaco
+    if (!openable(path)) return; // dự án đã đóng trong lúc chờ nạp Monaco
     var g = o.group || cur || groups[0], i = idx(g, path);
     if (i < 0) {
       var at = o.index != null ? o.index : idx(g, g.active) + 1 || g.tabs.length;
@@ -454,10 +496,19 @@
 
   /** <summary>Đưa tệp (đã có tab) lên editor của nhóm.</summary> */
   function show(g, path, line, focus, col){
-    var ed = ensureEditor(g), e = modelOf(path);
-    if (g.active && g.active !== path && ed.getModel()) g.views[g.active] = ed.saveViewState();
+    if (g.active && g.active !== path && g.editor && g.editor.getModel()) g.views[g.active] = g.editor.saveViewState();
     g.active = path;
     g.mru = [path].concat(g.mru.filter(function(x){ return x !== path; }));
+    if (isView(path)) {
+      mountView(g, path);
+      renderTabs(g); refreshEmpty();
+      if (focus) { focusGroup(g); VIEWS[path].el.focus({ preventScroll: true }); }
+      if (g === cur) { hooks.active(null); hooks.pos(null); }
+      save();
+      return;
+    }
+    unmountView(g);
+    var ed = ensureEditor(g), e = modelOf(path);
     if (ed.getModel() !== e.model) { ed.setModel(e.model); if (g.views[path]) ed.restoreViewState(g.views[path]); }
     if (line) { ed.revealLineInCenter(line); ed.setPosition({ lineNumber: line, column: col || 1 }); }
     renderTabs(g); refreshEmpty();
@@ -487,6 +538,7 @@
     delete g.views[path];
     g.mru = g.mru.filter(function(x){ return x !== path; });
     if (g.preview === path) g.preview = null;
+    if (isView(path) && g.viewEl === VIEWS[path].el) unmountView(g);
     if (g.active === path) {
       g.active = null;
       var next = g.mru.filter(function(x){ return idx(g, x) >= 0; })[0] || (g.tabs[Math.min(i, g.tabs.length - 1)] || {}).p;
@@ -522,13 +574,14 @@
    * <param name="copy">true = giữ tab ở nhóm cũ.</param>
    */
   async function moveTab(from, path, to, index, copy){
+    if (isView(path)) copy = false; // công cụ chỉ mở ở một nơi
     if (from === to) {
       var i = idx(from, path), t = from.tabs[i];
       if (index == null || index === i || index === i + 1) return;
       from.tabs.splice(i, 1); from.tabs.splice(index > i ? index - 1 : index, 0, t);
       renderTabs(from); save(); return; // renderTabs xếp lại: tab ghim luôn đứng đầu
     }
-    var view = from.active === path && from.editor ? from.editor.saveViewState() : from.views[path], pin = (from.tabs[idx(from, path)] || {}).pin;
+    var view = from.active === path && from.editor && from.editor.getModel() ? from.editor.saveViewState() : from.views[path], pin = (from.tabs[idx(from, path)] || {}).pin;
     if (view) to.views[path] = view;
     var j = idx(to, path);
     if (j >= 0 && index != null) { to.tabs.splice(j, 1); if (index > j) index--; }
@@ -538,7 +591,7 @@
 
   /** <summary>Mở lại tab vừa đóng.</summary> */
   function reopen(){
-    while (closed.length) { var p = closed.pop(); if (ws && p in ws.files) return openFile(p); }
+    while (closed.length) { var p = closed.pop(); if (openable(p)) return openFile(p); }
   }
   //#endregion
 
@@ -600,7 +653,7 @@
       { label: 'Move to new group on the right', icon: 'fa-solid fa-arrow-right-to-bracket', run: function(){ splitWith(g, p, 'right', false); } },
       { label: 'Move to new group below', icon: 'fa-solid fa-arrow-down', run: function(){ splitWith(g, p, 'down', false); } });
     if (groups.length > 1) items.push({ label: 'Move to next group', icon: 'fa-solid fa-angles-right', kbd: 'Ctrl+Alt+→', run: function(){ toNeighbor(g, p, 1); } });
-    items.push('-',
+    if (!isView(p)) items.push('-',
       { label: 'Reveal in Explorer', icon: 'fa-regular fa-copy', run: function(){ hooks.reveal(p); } },
       { label: 'Copy path', icon: 'fa-regular fa-clipboard', run: function(){ if (navigator.clipboard) navigator.clipboard.writeText(p).then(function(){ S.ui.toast('Path copied.'); }); } });
     S.ui.menu(e.clientX, e.clientY, items);
@@ -960,7 +1013,7 @@
         var s = n.sizes || [], sz = n.kids.map(function(k, i){ return s[i] || 1; }), tot = 0;
         return { dir: n.dir === 'col' ? 'col' : 'row', kids: kids, sizes: kids.map(function(k, i){ return sz[i]; }).map(function(x){ tot += x; return x; }).map(function(x){ return x / tot; }) };
       }
-      var tabs = (n.tabs || []).filter(function(t){ return t && t.p in ws.files; });
+      var tabs = (n.tabs || []).filter(function(t){ return t && typeof t.p === 'string' && openable(t.p); });
       if (!tabs.length) return null;
       var g = makeGroup();
       g.tabs = tabs.map(function(t){ return { p: t.p, pin: !!t.pin }; });
@@ -978,7 +1031,7 @@
     loadMonaco().then(function(){
       want.forEach(function(w){ show(w[0], w[1], null, false); });
       focusGroup(focus, true);
-      hooks.active(focus.active);
+      hooks.active(fileOf(focus));
     }).catch(function(){});
     return true;
   }
@@ -1013,7 +1066,7 @@
     autoTimers = {}; state = {}; autoNotified = {};
     Object.keys(models).forEach(function(p){ models[p].model.dispose(); });
     models = {};
-    groups.forEach(function(g){ if (g.editor) g.editor.setModel(null); });
+    groups.forEach(function(g){ if (g.editor) g.editor.setModel(null); unmountView(g); });
     return true;
   }
 
@@ -1042,12 +1095,12 @@
       });
       old.model.dispose();
     });
-    if (cur) hooks.active(cur.active);
+    if (cur) hooks.active(fileOf(cur));
     save();
   }
 
   /** <summary>Chạy một lệnh Monaco trên editor đang dùng.</summary> */
-  function trigger(id){ if (cur && cur.editor && cur.active) { cur.editor.focus(); cur.editor.trigger('menu', id, null); } }
+  function trigger(id){ if (cur && cur.editor && fileOf(cur)) { cur.editor.focus(); cur.editor.trigger('menu', id, null); } }
 
   /** <summary>Nhảy giữa các tab của nhóm (d = 1 | -1).</summary> */
   function cycleTab(d){
@@ -1060,7 +1113,7 @@
   function focusNth(n){
     var list = ordered();
     if (list[n - 1]) { focusGroup(list[n - 1]); return; }
-    if (n === list.length + 1 && cur && cur.active) splitActive(list[list.length - 1], 'right');
+    if (n === list.length + 1 && cur && fileOf(cur)) splitActive(list[list.length - 1], 'right');
   }
 
   // Đổi ngôn ngữ giao diện: chữ trên khung nhóm và tiêu đề tab
@@ -1073,9 +1126,10 @@
     /** <summary>Model Monaco của tệp (tạo nếu chưa có), dùng cho definition/references sang tệp khác.</summary> */
     modelFor: function(p){ return modelOf(p).model; },
     save: saveFile, saveAll: saveAll, saveState: saveState, fixFirst: fixFirst, diskChanged: diskChanged, renamed: renamed, closePath: closePath, reopen: reopen, trigger: trigger,
-    active: function(){ return cur && cur.active; },
-    /** <summary>Editor Monaco của nhóm đang chọn (null nếu chưa có).</summary> */
-    editor: function(){ return cur && cur.active ? cur.editor : null; },
+    /** <summary>Tệp đang hiện ở nhóm đang chọn (null nếu không có, hoặc nhóm đang hiện một công cụ).</summary> */
+    active: function(){ return fileOf(cur); },
+    /** <summary>Editor Monaco của nhóm đang chọn (null nếu chưa có hoặc đang hiện một công cụ).</summary> */
+    editor: function(){ return fileOf(cur) ? cur.editor : null; },
     closeActive: function(){ if (cur && cur.active) closeTab(cur, cur.active); },
     split: function(side){ if (cur) splitActive(cur, side || 'right'); },
     closeGroup: function(){ if (cur) closeGroup(cur); },
@@ -1087,7 +1141,15 @@
     /** <summary>Đường dẫn tệp của một model Monaco (null nếu không thuộc dự án).</summary> */
     pathOf: function(model){ for (var p in models) if (models[p].model === model) return p; return null; },
     isDirty: isDirty, markDirty: markDirty,
-    toggleMax: function(){ if (cur && groups.length > 1) toggleMax(cur); }
+    toggleMax: function(){ if (cur && groups.length > 1) toggleMax(cur); },
+    /**
+     * <summary>Đăng ký một công cụ mở được thành tab (đường dẫn 'view:&lt;id&gt;').</summary>
+     * <param name="o">{ title(): tên trên tab (đã dịch), icon: lớp Font Awesome, create(): phần tử gốc (tạo một lần), onShow(): gọi mỗi khi hiện }</param>
+     */
+    registerView: function(path, o){ VIEWS[path] = o; },
+    /** <summary>Mở tệp trong một nhóm mới bên phải nhóm đang chọn (nhóm hiện tại giữ nguyên).</summary> */
+    openBeside: function(path){ return openFile(path, { group: split(cur || groups[0], 'right') }); },
+    isView: isView
   };
   //#endregion
 })(window.Studio = window.Studio || {});
