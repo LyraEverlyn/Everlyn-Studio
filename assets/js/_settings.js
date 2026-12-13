@@ -36,7 +36,7 @@
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet): 'en' | 'vi'. Giao diện vẫn chỉ tiếng Anh.
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (_symbols.js)
   // opSymbols: vẽ == ~= <= >= :: thành ký hiệu (chỉ hiển thị); opDots: vẽ thêm .. ... thành chấm giữa dòng (mặc định tắt, người dùng không thích); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', bracketPairs: true, nameColors: true,
+  var DEF = { font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, folding: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
     cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
@@ -47,7 +47,7 @@
     mwEventColor: false,
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
     restoreSession: true, reopenLast: true };
-  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
+  var KEY = { font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
@@ -73,7 +73,8 @@
     return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
   }
   /** <summary>Phím tắt người dùng tự đặt (không được trùng nhau).</summary> */
-  var SHORTCUTS = ['eventKey', 'idKey'];
+  var SHORTCUTS = ['eventKey', 'idKey', 'apiKey'];
+  var SHORTCUT_NAMES = { eventKey: 'Register event', idKey: 'Insert ID', apiKey: 'API reference' };
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
 
   /**
@@ -298,6 +299,9 @@
           '<div class="fs-toggle fs-choice"><span><b>Insert a block, item or creature ID</b><small>Opens the ID list (on a number: pick another ID for it). Click the key, then press the new one (Esc cancels)</small>' +
             '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="idKey"><kbd>' + esc(get('idKey')) + '</kbd></button>' +
             (get('idKey') !== DEF.idKey ? '<button class="fs-step" data-kbreset="idKey">Reset to ' + DEF.idKey + '</button>' : '') + '</span></span></div>' +
+          '<div class="fs-toggle fs-choice"><span><b>API reference</b><small>Opens the box to look up modules, events, enums, IDs and color codes, and insert them. Click the key, then press the new one (Esc cancels)</small>' +
+            '<span class="fs-steps"><button class="fs-step on fs-kbd" data-kbrec="apiKey"><kbd>' + esc(get('apiKey')) + '</kbd></button>' +
+            (get('apiKey') !== DEF.apiKey ? '<button class="fs-step" data-kbreset="apiKey">Reset to ' + DEF.apiKey + '</button>' : '') + '</span></span></div>' +
         '</div>';
     }
     /** <summary>Tab Features: thanh tìm + xuất/nhập cài đặt, rồi mọi công tắc theo nhóm.</summary> */
@@ -371,7 +375,7 @@
             if (!/^F\d/.test(c.replace(/^(Ctrl\+|Alt\+|Shift\+)+/, '')) && !/^(Ctrl|Alt)\+/.test(c)) { S.ui.toast('Use Ctrl or Alt with a key, or an F key.', 'err'); return; }
             if (KEY_TAKEN.indexOf(c) >= 0) { S.ui.toast(c + ' is already used by the browser or the editor. Try another.', 'err'); return; }
             var other = SHORTCUTS.filter(function(x){ return x !== k && get(x) === c; })[0];
-            if (other) { S.ui.toast(c + ' is already the shortcut for ' + (other === 'eventKey' ? 'Register event' : 'Insert ID') + '. Try another.', 'err'); return; }
+            if (other) { S.ui.toast(c + ' is already the shortcut for ' + SHORTCUT_NAMES[other] + '. Try another.', 'err'); return; }
             set(k, c); done();
           }
           function done(){ document.removeEventListener('keydown', onKey, true); draw(); }
