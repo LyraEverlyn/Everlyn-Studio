@@ -55,7 +55,7 @@
     { id: 'mwModule', g: 'mw', name: 'Modules', note: 'Player, Chat, Actor, ScriptSupportEvent', ex: 'Player', m: ['mwModule'], vars: ['--ed-mw-module', '--ed-func'] },
     { id: 'mwMethod', g: 'mw', name: 'API functions', note: 'Player:getNickname, Chat:sendSystemMsg', ex: 'getNickname', m: ['mwMethod'], vars: ['--ed-mw-method', '--ed-func'] },
     { id: 'mwConst', g: 'mw', name: 'Constants', note: 'PLAYERATTR.MAX_HP', ex: 'MAX_HP', m: ['mwConst'], vars: ['--ed-mw-const', '--ed-number'] },
-    { id: 'mwEvent', g: 'mw', name: 'Event names', note: '"Game.AnyPlayer.EnterGame"', ex: '"Game.Start"', m: ['mwEvent'], vars: ['--ed-mw-event', '--ed-string'] }
+    { id: 'mwEvent', g: 'mw', name: 'Event names', note: '"Game.AnyPlayer.EnterGame". Only when Features › Event name color is on', ex: '"Game.Start"', m: ['mwEvent'], vars: ['--ed-mw-event', '--ed-string'] }
   ];
   var BY = {};
   TOKENS.forEach(function(t){ BY[t.id] = t; });

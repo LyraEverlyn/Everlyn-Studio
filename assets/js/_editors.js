@@ -145,7 +145,7 @@
     if (window.monaco && (k === 'font' || k === 'customFont')) setTimeout(function(){ monaco.editor.remeasureFonts(); }, 60);
     hooks.zoom && hooks.zoom();
     if (k === 'bracketPairs' && window.monaco) monaco.editor.getModels().forEach(brackets);
-    if ((k === 'nameColors' || k === 'mwColors') && S.mwColors) S.mwColors.refresh();
+    if ((k === 'nameColors' || k === 'mwColors' || k === 'mwEventColor') && S.mwColors) S.mwColors.refresh();
     if (hooks.foot) groups.forEach(function(g){ hooks.foot(g); }); // nút Event / dọn code trên thanh dưới
   });
 
