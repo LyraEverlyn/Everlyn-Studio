@@ -35,6 +35,6 @@
   --ed-base:dark; --ed-bg:#14162E; --ed-line:#1B1E40; --ed-sel:#3A3F8A; --ed-gutter:#5C5F8C; --ed-gutter-on:#CFC7FF; --ed-cursor:#FFC94D;
   /* Code colors mặc định "Lavender": màu chữ của code */
   --ed-fg:#E6E8FA; --ed-comment:#6E8A74; --ed-keyword:#B6AAFF; --ed-string:#F2C287; --ed-number:#9BE3B5; --ed-func:#8FB2FF; --ed-global:#FF9FC8; --ed-op:#C9CBEA;
-  --ed-mw-module:#4FD6C8; --ed-mw-method:#FF9FC8; --ed-mw-const:#FFB27A; --ed-mw-event:#8FB2FF;
+  --ed-mw-module:#4FD6C8; --ed-mw-method:#FF9FC8; --ed-mw-const:#FFB27A; --ed-mw-event:#8FB2FF; --ed-mw-param:#C7A8E4;
 }
 /* #endregion */

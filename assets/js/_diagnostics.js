@@ -37,6 +37,7 @@
     { id: 'type-mismatch', group: 'calls', def: 'warning', name: 'Wrong value types', note: 'Operations that always fail at runtime, like "abc" + 1, true .. "x" or 1 < "2"' },
     { id: 'extra-return-vars', group: 'calls', def: 'warning', name: 'More variables than return values', note: 'Like local code, name, x = Player:getNickname(id) when the function returns only 2 values' },
     { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
+    { id: 'unset-event-field', group: 'names', def: 'warning', name: 'Event fields the event never sets', note: 'Like CurEventParam.TriggerByCreature in a UI.Button.Click handler: always nil there' },
     { id: 'unknown-event', group: 'names', def: 'warning', name: 'Unknown event names', note: 'Like registerEvent("Player.Dye", ...): a name that is not a Mini World event never fires' },
     { id: 'duplicate-key', group: 'flow', def: 'warning', name: 'Duplicate table keys', note: 'The same key twice in one { } (only the last value is kept)' }
   ];
@@ -118,6 +119,7 @@
     badConcat: ["Cannot join {0} with '..': this fails at runtime (use tostring)", "Không thể nối {0} bằng '..': sẽ lỗi khi chạy (dùng tostring)"],
     badCompare: ["Cannot compare {0} with {1} using '{2}': this fails at runtime", "Không thể so sánh {0} với {1} bằng '{2}': sẽ lỗi khi chạy"],
     badLen: ["Cannot take the length (#) of {0}: this fails at runtime", "Không thể lấy độ dài (#) của {0}: sẽ lỗi khi chạy"],
+    unsetField: ["'{1}' never sets CurEventParam.{0}, so this is always nil here", "Sự kiện '{1}' không điền CurEventParam.{0}, nên ở đây nó luôn là nil"],
     unknownEvent: ["'{0}' is not a Mini World event, so this handler never runs{1}", "'{0}' không phải sự kiện của Mini World, nên hàm xử lý này không bao giờ chạy{1}"],
     didYouMean: ["Did you mean '{0}'?", "Có phải ý bạn là '{0}'?"],
     dupKey: ["Key '{0}' is already set on line {1} of this table; only the last value is kept", "Khóa '{0}' đã có ở dòng {1} của bảng này; chỉ giá trị cuối được giữ"]
@@ -365,7 +367,12 @@
         if (!env.member(t, r.key, !!r.method).field) add('undefined-field', r.at, r.key.length, msg('noField', r.key, t.name));
       } else if (t.k === 'table' && curOf(t)) {
         // CurEventParam (cả param.CurEventParam, data.curparams): engine chép trước khóa của param.def, nên chỉ báo tên không phải tham số của sự kiện nào
-        var ct = curOf(t);
+        var ct = curOf(t), cm = env.member(t, r.key, !!r.method);
+        // Trường có thật nhưng sự kiện của hàm xử lý này không điền (vd TriggerByCreature trong UI.Button.Click)
+        if (ct.strict && cm.field && !cm.field.path && S.mwEvents && S.mwEvents.eventAt) {
+          var evn = S.mwEvents.eventAt(an, r.at);
+          if (evn && S.mwEvents.fieldSet(evn, r.key) === false) add('unset-event-field', r.at, r.key.length, msg('unsetField', r.key, evn));
+        }
         if (ct.strict && !env.member(t, r.key, !!r.method).field && !(ct.evAll && ct.evAll[r.key])) {
           var nearC = r.key.length >= 3 ? closest(r.key, env.members(t).map(function(m){ return m.name; })) : null;
           add('undefined-field', r.at, r.key.length, msg('noField', r.key, 'CurEventParam') + (nearC ? '. ' + msg('didYouMean', nearC) : ''));
