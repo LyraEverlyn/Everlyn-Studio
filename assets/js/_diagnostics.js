@@ -56,10 +56,29 @@
   /** <summary>Mức đang dùng của một luật.</summary> */
   function sevOf(id){ var c = S.prefs.get('diagRules', {}) || {}; return SEVS.indexOf(c[id]) >= 0 ? c[id] : RULE[id].def; }
 
-  /** <summary>Tên toàn cục người dùng cho bỏ qua (cách nhau bởi dấu phẩy / khoảng trắng).</summary> */
+  /**
+   * <summary>
+   * Tên toàn cục bỏ qua nằm trong tệp .everlynignore ở gốc dự án (giống .gitignore: mỗi dòng một tên, # là ghi chú,
+   * cũng nhận nhiều tên cách nhau bằng dấu phẩy). Tệp đang mở trong editor thì đọc nội dung đang sửa (chưa lưu cũng tính).
+   * Danh sách cũ lưu trong trình duyệt (pref diagIgnore, áp cho mọi dự án) vẫn được tính.
+   * </summary>
+   */
+  var IGNORE_FILE = '.everlynignore';
+  function ignoreText(){
+    var ws = S.scopes.workspace();
+    if (!ws || ws.single) return null;
+    var open = S.editors && S.editors.textOf(IGNORE_FILE);
+    return open != null ? open : (IGNORE_FILE in ws.files ? ws.files[IGNORE_FILE] : null);
+  }
+  function namesIn(text){
+    var out = [];
+    String(text || '').split(/\r?\n/).forEach(function(l){ l.replace(/#.*$/, '').split(/[\s,;]+/).forEach(function(n){ if (n && out.indexOf(n) < 0) out.push(n); }); });
+    return out;
+  }
   function ignored(){
     var o = Object.create(null);
     String(S.prefs.get('diagIgnore', '') || '').split(/[\s,;]+/).forEach(function(n){ if (n) o[n] = 1; });
+    namesIn(ignoreText()).forEach(function(n){ o[n] = 1; });
     return o;
   }
 
@@ -225,7 +244,7 @@
     return list;
   }
   function peersKey(path){ return S.scopes.peers(path).join('\n'); }
-  function cfgKey(){ return (vi() ? 'vi' : 'en') + (S.mwEvents ? S.mwEvents.count() : 0) + JSON.stringify(S.prefs.get('diagRules', {})) + '|' + S.prefs.get('diagIgnore', ''); }
+  function cfgKey(){ return (vi() ? 'vi' : 'en') + (S.mwEvents ? S.mwEvents.count() : 0) + JSON.stringify(S.prefs.get('diagRules', {})) + '|' + S.prefs.get('diagIgnore', '') + '|' + (ignoreText() || ''); }
 
   /** <summary>Chạy mọi luật trên một tệp.</summary> */
   function collect(path, an, env, add){
@@ -667,7 +686,7 @@
               });
             }
             if (rule === 'undefined-global' && cmdIgnore && /^[A-Za-z_]\w*$/.test(word)) acts.push({
-              title: t("Ignore the global '{0}' (add it to ignored globals)", word),
+              title: t("Ignore the global '{0}' (add it to {1})", word, IGNORE_FILE),
               kind: 'quickfix', diagnostics: [m], command: { id: cmdIgnore, title: t('Ignore global'), arguments: [word] }
             });
             if (rule) {
@@ -704,11 +723,44 @@
     schedule(0);
   }
   function setIgnore(text){ S.prefs.set('diagIgnore', text); schedule(200); }
-  function addIgnored(name){
-    var cur = String(S.prefs.get('diagIgnore', '') || '').trim();
+  var IGNORE_HEAD = '# Everlyn Studio: global names made outside your scripts (no "undefined global" warning).\n# One name per line. Lines starting with # are notes.\n';
+
+  /** <summary>Thêm tên vào .everlynignore (tạo tệp nếu chưa có). Không có thư mục dự án thì dùng danh sách trong trình duyệt.</summary> */
+  async function addIgnored(name){
     if (ignored()[name]) return;
-    setIgnore(cur ? cur + ', ' + name : name);
-    S.ui.toast(t('Now ignoring {0}. Edit the list in Editor settings › Problems.', name), 'ok');
+    var ws = S.scopes.workspace();
+    if (!ws || ws.single) {
+      var cur = String(S.prefs.get('diagIgnore', '') || '').trim();
+      setIgnore(cur ? cur + ', ' + name : name);
+      S.ui.toast(t('Now ignoring {0}. Edit the list in Editor settings › Problems.', name), 'ok');
+      return;
+    }
+    try {
+      if (S.editors.textOf(IGNORE_FILE) != null) {
+        // Tệp đang mở: sửa trong editor rồi lưu (giữ lịch sử Ctrl+Z, không lệch với bản đang mở)
+        var m = S.editors.modelFor(IGNORE_FILE), last = m.getLineCount(), end = m.getLineMaxColumn(last), tail = m.getLineContent(last);
+        m.pushEditOperations([], [{ range: new monaco.Range(last, end, last, end), text: (tail ? m.getEOL() : '') + name + m.getEOL() }], function(){ return null; });
+        await S.editors.save(IGNORE_FILE);
+      } else {
+        var text = IGNORE_FILE in ws.files ? ws.files[IGNORE_FILE] : IGNORE_HEAD;
+        if (text && !/\n$/.test(text)) text += '\n';
+        await ws.write(IGNORE_FILE, text + name + '\n');
+        if (S.shell && S.shell.refresh) S.shell.refresh();
+      }
+      S.ui.toast(t('Added {0} to {1} at the project root.', name, IGNORE_FILE), 'ok');
+    } catch (e) { S.ui.toast(t('Could not write {0}: {1}', IGNORE_FILE, e.message), 'err'); }
+    schedule(0);
+  }
+
+  /** <summary>Mở .everlynignore trong editor (tạo tệp có dòng ghi chú nếu chưa có).</summary> */
+  async function openIgnoreFile(){
+    var ws = S.scopes.workspace();
+    if (!ws || ws.single) return false;
+    try {
+      if (!(IGNORE_FILE in ws.files)) { await ws.write(IGNORE_FILE, IGNORE_HEAD); if (S.shell && S.shell.refresh) S.shell.refresh(); }
+      await S.editors.open(IGNORE_FILE);
+      return true;
+    } catch (e) { S.ui.toast(t('Could not write {0}: {1}', IGNORE_FILE, e.message), 'err'); return false; }
   }
 
   /** <summary>HTML mục Problems của hộp Editor settings (_settings.js gọi khi vẽ).</summary> */
@@ -726,9 +778,22 @@
         return '<h4 class="fs-h dg-group"><i class="' + g.icon + '"></i> ' + esc(t(g.name)) + '</h4><div class="dg-rules">' +
           RULES.filter(function(r){ return r.group === g.id; }).map(row).join('') + '</div>';
       }).join('') +
-      '<h4 class="fs-h dg-group"><i class="fa-solid fa-ban"></i> ' + esc(t('Ignored names')) + '</h4>' +
-      '<div class="fs-toggle fs-choice dg-ignore"><span><b>' + esc(t('Ignored globals')) + '</b><small>' + esc(t('Global names made outside your scripts, separated by commas. Mini World API names (Game, Actor, Player, UI…) are always known.')) + '</small>' +
-        '<span class="field"><input id="dgIgnore" spellcheck="false" placeholder="' + esc(t('e.g. MyLib, Config')) + '" value="' + esc(S.prefs.get('diagIgnore', '') || '') + '"></span></span></div>';
+      '<h4 class="fs-h dg-group"><i class="fa-solid fa-ban"></i> ' + esc(t('Ignored names')) + '</h4>' + ignoreHtml(esc);
+  }
+
+  /** <summary>Phần "Ignored names": tệp .everlynignore của dự án + danh sách cũ trong trình duyệt (chỉ hiện khi còn tên).</summary> */
+  function ignoreHtml(esc){
+    var ws = S.scopes.workspace(), proj = ws && !ws.single, names = namesIn(ignoreText()), old = String(S.prefs.get('diagIgnore', '') || '');
+    var html = '<div class="fs-toggle fs-choice dg-ignore"><span><b>' + esc(t('Ignored globals')) + ' · <code>' + IGNORE_FILE + '</code></b><small>' +
+      esc(t('Global names made outside your scripts, one per line in the {0} file at the project root (like .gitignore). Mini World API names (Game, Actor, Player, UI…) are always known.', IGNORE_FILE)) + '</small>';
+    if (proj) html += '<span class="dg-names">' + (names.length ? names.map(function(n){ return '<code>' + esc(n) + '</code>'; }).join('') : '<small>' + esc(t('No names yet.')) + '</small>') + '</span>' +
+      '<button class="btn dg-open" data-dg-open><i class="fa-regular fa-file-lines"></i> ' + esc(t('Open {0}', IGNORE_FILE)) + '</button>';
+    else html += '<small class="dg-noproj">' + esc(t('Open a project folder to keep its ignored names in {0}.', IGNORE_FILE)) + '</small>';
+    html += '</span></div>';
+    if (old.trim() || !proj) html += '<div class="fs-toggle fs-choice dg-ignore"><span><b>' + esc(t('Ignored in every project')) + '</b><small>' +
+      esc(t('An older list kept in this browser, separated by commas. Prefer {0} so the list travels with the project.', IGNORE_FILE)) + '</small>' +
+      '<span class="field"><input id="dgIgnore" spellcheck="false" placeholder="' + esc(t('e.g. MyLib, Config')) + '" value="' + esc(old) + '"></span></span></div>';
+    return html;
   }
   //#endregion
 
@@ -737,7 +802,7 @@
 
   S.diagnostics = {
     RULES: RULES, OWNER: OWNER, SOURCE: SOURCE, install: install, check: check, run: run, schedule: schedule, counts: counts,
-    results: function(){ return results; }, setRule: setRule, setIgnore: setIgnore, settingsHtml: settingsHtml,
+    results: function(){ return results; }, setRule: setRule, setIgnore: setIgnore, settingsHtml: settingsHtml, openIgnoreFile: openIgnoreFile, IGNORE_FILE: IGNORE_FILE,
     /** <summary>Đăng ký hàm nhận kết quả mỗi lần chạy xong: fn({ path: [chẩn đoán] }).</summary> */
     on: function(fn){ subs.push(fn); },
     /** <summary>Đổi dự án: xóa bộ nhớ đệm, chạy lại.</summary> */

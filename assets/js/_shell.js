@@ -841,6 +841,6 @@
     if (view === 'search' && findInput.value) runFind();
   });
 
-  S.shell = { open: openShell, home: home };
+  S.shell = { open: openShell, home: home, refresh: function(){ if (ws) renderTree(); } };
   //#endregion
 })(window.Studio = window.Studio || {});
