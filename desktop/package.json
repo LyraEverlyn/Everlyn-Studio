@@ -1,7 +1,7 @@
 {
   "name": "everlyn-studio",
   "productName": "Everlyn Studio",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Everlyn Studio: IDE dành riêng cho Lua của Mini World (bản cài trên máy).",
   "author": "Lyra Everlyn",
   "license": "MIT",

@@ -86,6 +86,9 @@
   //#endregion
 
   //#region [Explain] Lỗi → nguyên nhân + cách khắc phục
+  var IS_WIN = /Windows/i.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.userAgent || '');
+  /** <summary>Mở trang Ransomware protection của Windows Security (app desktop mở bằng Windows; trình duyệt sẽ hỏi trước khi mở).</summary> */
+  function openWinSecurity(){ try { window.open('windowsdefender://ransomwareprotection', '_blank'); } catch (e) {} }
   /** <summary>Tạo lỗi "tệp đã bị đổi ở ngoài" (diskText: nội dung trên ổ đĩa hiện tại).</summary> */
   function conflict(path, diskText){ var e = new Error(t('“{0}” was changed outside Everlyn Studio.', path)); e.name = 'ConflictError'; e.path = path; e.diskText = diskText; return e; }
 
@@ -101,6 +104,12 @@
     // Chuỗi riêng cho tệp và thư mục (tiếng Việt không ghép được "The " + what)
     function fx(file, folder){ return t(P ? folder : file); }
     var title = t({ save: 'Could not save “{0}”', open: 'Could not open “{0}”', read: 'Could not read “{0}”', create: 'Could not create “{0}”' }[op] || 'Could not save “{0}”', nm);
+    // Windows "Controlled folder access" (chống ransomware) chặn app lạ ghi vào Documents, Desktop, Pictures...: trình duyệt chỉ thấy NotFoundError
+    var winStep = IS_WIN ? [t('On Windows: if a <b>Unauthorized changes blocked</b> notice appeared, Controlled folder access is blocking Everlyn Studio. Allow it in Windows Security › Virus &amp; threat protection › Ransomware protection › <b>Allow an app through Controlled folder access</b>, or keep projects in a folder outside Documents / Desktop.')] : [];
+    if (err && err.osBlocked) return { title: title, cause: t('Windows blocked Everlyn Studio from creating files here. “Controlled folder access” (ransomware protection in Windows Security) protects folders like Documents, Desktop and Pictures from apps it doesn’t know yet.'),
+      steps: [t('Easiest: click <b>Choose another folder…</b> and pick a folder outside Documents / Desktop, for example a new folder on drive D: or C:\\Users\\<i>you</i>\\Everlyn Projects.'),
+        t('Or allow the app: click <b>Open Windows Security</b> › <b>Allow an app through Controlled folder access</b> › <b>Add an allowed app</b> › <b>Recently blocked apps</b> › add <b>Everlyn Studio.exe</b>. Then click <b>Create</b> again.')],
+      actions: ['pickOther', 'winsec'] };
     switch (err && err.name) {
       case 'ConflictError': return { title: t('“{0}” changed on disk', ctx.name || err.path), cause: t('Another program (Mini World, a text editor, a sync app…) changed this file after Everlyn Studio opened it. Saving now would replace those changes.'),
         steps: [t('Click <b>Compare</b> to see both versions side by side.'), t('<b>Overwrite</b> keeps your version, <b>Use disk version</b> throws your unsaved edits away.')], actions: ['compare', 'reload', 'overwrite'] };
@@ -108,11 +117,11 @@
         steps: [t('Click <b>Allow access</b> and choose <b>Allow</b> (or <b>Edit files</b>) in the browser prompt.'), t('If no prompt appears: click the icon left of the address bar › <b>Site settings</b> › <b>File editing</b> › <b>Ask</b>, then try again.'), t('Tip: choose <b>Allow on every visit</b> when the browser offers it, so it stops asking.')],
         actions: ['allow'] };
       case 'NotFoundError': return { title: title, cause: fx('The file is not where it was: it was moved, renamed or deleted outside Everlyn Studio.', 'The folder is not where it was: it was moved, renamed or deleted outside Everlyn Studio (or the drive is not connected).'),
-        steps: P ? [t('If it is on a USB drive or network folder, connect it and click <b>Try again</b>.'), t('If you moved or renamed the folder, click <b>Locate folder…</b> and pick it in its new place.'), t('If you deleted it, restore it from the Recycle Bin / Trash, or remove it from the list.')]
-          : [t('<b>Try again</b> creates the file again with your text.'), t('Or click <b>Save as…</b> to save your text somewhere else.')],
+        steps: (P ? [t('If it is on a USB drive or network folder, connect it and click <b>Try again</b>.'), t('If you moved or renamed the folder, click <b>Locate folder…</b> and pick it in its new place.'), t('If you deleted it, restore it from the Recycle Bin / Trash, or remove it from the list.')]
+          : [t('<b>Try again</b> creates the file again with your text.'), t('Or click <b>Save as…</b> to save your text somewhere else.')]).concat(winStep),
         actions: P ? ['retry', 'locate', 'remove'] : ['retry', 'saveAs'] };
       case 'NoModificationAllowedError': return { title: title, cause: fx('The file is locked: another program has it open, it is marked read-only, or it is in a protected folder.', 'The folder is locked: another program has it open, it is marked read-only, or it is in a protected folder.'),
-        steps: [t('Close programs that may be using it (another editor, an antivirus scan, a sync app).'), t('On Windows: right click the file › Properties › clear <b>Read-only</b>.'), t('Then click <b>Try again</b>, or <b>Save as…</b> to save a copy elsewhere.')],
+        steps: [t('Close programs that may be using it (another editor, an antivirus scan, a sync app).'), t('On Windows: right click the file › Properties › clear <b>Read-only</b>.'), t('Then click <b>Try again</b>, or <b>Save as…</b> to save a copy elsewhere.')].concat(winStep),
         actions: ['retry', 'saveAs'] };
       case 'InvalidStateError': return { title: title, cause: fx('The file changed while Everlyn Studio was working with it (it was replaced, moved, or the drive was disconnected).', 'The folder changed while Everlyn Studio was working with it (it was replaced, moved, or the drive was disconnected).'),
         steps: [t('Click <b>Try again</b>.'), t('If it keeps failing, reopen the project from Get started.')], actions: ['retry', 'saveAs'] };
@@ -130,6 +139,7 @@
   var ACT = {
     allow: ['Allow access', 'fa-solid fa-unlock'], retry: ['Try again', 'fa-solid fa-rotate-right'], saveAs: ['Save as…', 'fa-regular fa-floppy-disk'],
     locate: ['Locate folder…', 'fa-regular fa-folder-open'], remove: ['Remove from list', 'fa-solid fa-xmark'],
+    pickOther: ['Choose another folder…', 'fa-regular fa-folder-open'], winsec: ['Open Windows Security', 'fa-solid fa-shield-halved'],
     compare: ['Compare', 'fa-solid fa-code-compare'], overwrite: ['Overwrite', 'fa-solid fa-file-pen'], reload: ['Use disk version', 'fa-solid fa-file-import']
   };
 
@@ -150,6 +160,6 @@
 
   S.disk = {
     supported: supported, browserName: browserName, blockedInfo: blockedInfo, blockedHtml: blockedHtml, blocked: blocked,
-    permission: permission, write: write, conflict: conflict, explain: explain, fixDialog: fixDialog
+    permission: permission, write: write, conflict: conflict, explain: explain, fixDialog: fixDialog, isWindows: IS_WIN, openWinSecurity: openWinSecurity
   };
 })(window.Studio = window.Studio || {});
