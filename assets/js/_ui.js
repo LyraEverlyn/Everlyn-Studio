@@ -31,17 +31,95 @@
   //#endregion
 
   //#region [Toast]
+  var LOG_MAX = 200, log = [], logHooks = [], logSeen = 0;
+
   /**
-   * <summary>Hiện thông báo ngắn ở góc dưới phải, tự ẩn sau 3,2 giây.</summary>
+   * <summary>
+   * Hiện thông báo ở góc dưới phải. Thanh dưới đáy co dần cho biết lúc nào nó biến mất; rê chuột vào thì dừng đếm.
+   * Mọi thông báo được ghi vào nhật ký (S.ui.log, nút chuông ở thanh trạng thái), chỉ trong phiên này.
+   * </summary>
    * <param name="msg">Nội dung.</param>
    * <param name="type">'' | 'ok' | 'err'.</param>
+   * <param name="o">Tùy chọn { view: fn (nút Xem, nhãn 'See' vì 'View' đã là menu Hiển thị, còn trong nhật ký), undo: fn (nút Hoàn tác), actions: [{ label, icon, run }], ms }.</param>
    */
-  S.ui.toast = function(msg, type){
-    var box = document.getElementById('toasts'), t = document.createElement('div');
-    t.className = 'toast ' + (type || '');
-    t.textContent = S.i18n.t(msg);
-    box.appendChild(t);
-    setTimeout(function(){ t.classList.add('out'); setTimeout(function(){ t.remove(); }, 300); }, 3200);
+  S.ui.toast = function(msg, type, o){
+    o = o || {};
+    var box = document.getElementById('toasts'), el = document.createElement('div');
+    var text = S.i18n.t(msg), ms = o.ms || (o.undo || o.view || (o.actions && o.actions.length) ? 6000 : 4000);
+    var acts = (o.actions || []).slice();
+    if (o.view) acts.unshift({ label: 'See', icon: 'fa-regular fa-eye', run: o.view });
+    if (o.undo) acts.push({ label: 'Undo', icon: 'fa-solid fa-rotate-left', run: o.undo });
+    var entry = { at: new Date(), type: type || '', text: text, view: o.view || null };
+    log.unshift(entry); if (log.length > LOG_MAX) log.length = LOG_MAX;
+    logHooks.forEach(function(h){ h(); });
+    el.className = 'toast ' + (type || '');
+    el.setAttribute('role', type === 'err' ? 'alert' : 'status');
+    el.innerHTML = '<div class="toast-row"><span class="toast-msg"></span><button class="toast-x" title="' + esc(t('Close')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
+      (acts.length ? '<div class="toast-acts">' + acts.map(function(a, i){ return '<button class="toast-act" data-i="' + i + '">' + (a.icon ? '<i class="' + a.icon + '"></i> ' : '') + esc(t(a.label)) + '</button>'; }).join('') + '</div>' : '') +
+      '<span class="toast-bar" style="animation-duration:' + ms + 'ms"></span>';
+    el.querySelector('.toast-msg').textContent = text;
+    box.appendChild(el);
+    var left = ms, start = Date.now(), timer = 0, gone = false;
+    function go(){ start = Date.now(); timer = setTimeout(close, left); }
+    function close(){ if (gone) return; gone = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function(){ el.remove(); }, 300); }
+    // Rê chuột vào: dừng đếm (thanh cũng dừng) để kịp đọc / bấm nút
+    el.addEventListener('mouseenter', function(){ clearTimeout(timer); left -= Date.now() - start; el.classList.add('hold'); });
+    el.addEventListener('mouseleave', function(){ if (!gone) { el.classList.remove('hold'); go(); } });
+    el.addEventListener('click', function(e){
+      if (e.target.closest('.toast-x')) return close();
+      var b = e.target.closest('.toast-act');
+      if (!b) return;
+      close();
+      try { acts[+b.dataset.i].run(); } catch (err) { console.error(err); }
+    });
+    go();
+    return { close: close };
+  };
+
+  /** <summary>Nhật ký thông báo của phiên này (mới nhất trước): [{ at, type, text, view }].</summary> */
+  S.ui.log = {
+    all: function(){ return log.slice(); },
+    clear: function(){ log.length = 0; logSeen = 0; logHooks.forEach(function(h){ h(); }); },
+    unseen: function(){ return Math.max(0, log.length - logSeen); },
+    seen: function(){ logSeen = log.length; logHooks.forEach(function(h){ h(); }); },
+    on: function(fn){ logHooks.push(fn); }
+  };
+
+  /** <summary>Bảng nhật ký thông báo (bấm chuông ở thanh trạng thái), mở/đóng.</summary> */
+  S.ui.toggleLog = function(anchor){
+    var old = document.getElementById('toastLog');
+    if (old) { old.remove(); return; }
+    var p = document.createElement('div');
+    p.id = 'toastLog'; p.className = 'toast-log'; p.setAttribute('role', 'dialog'); p.setAttribute('aria-label', t('Notifications'));
+    function fmt(d){ return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2); }
+    function draw(){
+      var items = log;
+      p.innerHTML = '<div class="tl-head"><b><i class="fa-regular fa-bell"></i> ' + esc(t('Notifications')) + '</b>' +
+        '<button class="tl-btn" data-tl="clear"' + (items.length ? '' : ' disabled') + '><i class="fa-solid fa-broom"></i> ' + esc(t('Clear all')) + '</button>' +
+        '<button class="tl-btn" data-tl="close" title="' + esc(t('Close')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
+        '<div class="tl-list">' + (items.length ? items.map(function(x, i){
+          return '<div class="tl-item ' + x.type + '"><span class="tl-time">' + fmt(x.at) + '</span><span class="tl-text">' + esc(x.text) + '</span>' +
+            (x.view ? '<button class="tl-btn" data-view="' + i + '"><i class="fa-regular fa-eye"></i> ' + esc(t('See')) + '</button>' : '') + '</div>';
+        }).join('') : '<p class="tl-empty">' + esc(t('No notifications in this session yet.')) + '</p>') + '</div>';
+    }
+    draw();
+    S.ui.log.seen();
+    p.addEventListener('click', function(e){
+      var b = e.target.closest('[data-tl],[data-view]');
+      if (!b) return;
+      if (b.dataset.tl === 'close') return p.remove();
+      if (b.dataset.tl === 'clear') { S.ui.log.clear(); draw(); return; }
+      var x = log[+b.dataset.view];
+      p.remove();
+      if (x && x.view) try { x.view(); } catch (err) { console.error(err); }
+    });
+    document.body.appendChild(p);
+    // Bấm ra ngoài / Esc: đóng
+    setTimeout(function(){
+      function off(e){ if (!document.body.contains(p)) return cleanup(); if (e.type === 'keydown' ? e.key === 'Escape' : !p.contains(e.target) && !(anchor && anchor.contains(e.target))) { p.remove(); cleanup(); } }
+      function cleanup(){ document.removeEventListener('mousedown', off, true); document.removeEventListener('keydown', off, true); }
+      document.addEventListener('mousedown', off, true); document.addEventListener('keydown', off, true);
+    }, 0);
   };
   //#endregion
 
