@@ -406,6 +406,7 @@
           if (as) { set('autoSave', as.dataset.autosave); draw(); return; }
           var ps = e.target.closest('[data-popsize]');
           if (ps) { set('popupSize', +ps.dataset.popsize); draw(); return; }
+          if (e.target.closest('[data-dg-open]')) { if (!S.prefs.dirty()) S.ui.closeDialog(); S.diagnostics.openIgnoreFile(); return; }
           if (dg) { S.diagnostics.setRule(dg.dataset.dgRule, dg.dataset.dgSev); draw(); }
           else if (dl) { set('docsLang', dl.dataset.doclang); draw(); }
           else if (e.target.closest('[data-zoom-reset]')) { zoom(0); draw(); }

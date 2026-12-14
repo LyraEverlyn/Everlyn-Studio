@@ -14,6 +14,7 @@
   'use strict';
   var TEXT_EXT = /\.(lua|txt|json|md|mwproj)$/i, MAX_SIZE = 2 * 1024 * 1024, MAX_FILES = 3000;
   var SKIP_DIR = /^(\.|node_modules$)/;
+  var DOT_FILES = { '.everlynignore': 1 }; // tệp không có đuôi vẫn đọc (danh sách tên toàn cục bỏ qua, _diagnostics.js)
 
   //#region [Helpers]
   function parentOf(path){ var i = path.lastIndexOf('/'); return i < 0 ? '' : path.slice(0, i); }
@@ -36,7 +37,7 @@
           if (SKIP_DIR.test(entry.name)) continue;
           dirs.push(path);
           await walk(entry, path + '/');
-        } else if (TEXT_EXT.test(entry.name) && count < MAX_FILES) {
+        } else if ((TEXT_EXT.test(entry.name) || DOT_FILES[entry.name]) && count < MAX_FILES) {
           var f = await entry.getFile();
           if (f.size > MAX_SIZE) continue;
           var k = known && known.stat[path];
