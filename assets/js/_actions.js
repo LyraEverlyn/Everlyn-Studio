@@ -66,8 +66,9 @@
     var h;
     try {
       if (rec.kind === 'file') h = (await showOpenFilePicker({ id: 'studio-file', startIn: 'documents', types: [{ description: 'Lua scripts', accept: { 'text/plain': ['.lua', '.txt'] } }] }))[0];
-      else h = await showDirectoryPicker({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' });
+      else h = await pickDir({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' });
     } catch(e) { return; }
+    if (!h) return;
     var dup = await findByHandle(h);
     if (dup && dup.id !== rec.id) { await S.store.del(rec.id); return openRecent(dup); }
     rec.handle = h;
@@ -174,8 +175,8 @@
   function badName(n){ return !n || /[\\/:*?"<>|]/.test(n) || /^\.+$/.test(n) || /[. ]$/.test(n); }
 
   //#region [Home] Thư mục chứa dự án (mặc định Documents › Everlyn Studio)
-  // Trình duyệt không cho trang web tự ghi vào Documents: người dùng chọn thư mục một lần (hộp chọn mở sẵn ở Documents),
-  // Studio tạo "Everlyn Studio" bên trong rồi nhớ handle trong IndexedDB; dự án mới tạo thẳng vào đó, không hỏi lại.
+  // Người dùng chọn nơi lưu bất kỳ (như Visual Studio) lần đầu bấm Create hoặc bằng Change…; handle được nhớ trong IndexedDB,
+  // dự án mới tạo thẳng vào đó, không hỏi lại. Không bắt buộc có thư mục "Everlyn Studio".
   // Sau khi mở lại trình duyệt, Chrome/Edge có thể hỏi lại quyền một lần (một cú bấm "Allow").
   var HOME_DIR = 'Everlyn Studio', HOME_ID = '__home__';
 
@@ -185,30 +186,30 @@
   /** <summary>Đường dẫn dễ đọc của thư mục dự án, vd "Documents › Everlyn Studio".</summary> */
   function homeLabel(r){ return (r.parent ? r.parent + ' › ' : '') + r.name; }
 
-  /** <summary>Cho người dùng chọn nơi đặt thư mục "Everlyn Studio" (hộp chọn mở ở Documents) và nhớ lại.</summary> */
+  /**
+   * <summary>Mở hộp chọn thư mục. Hủy → null, không báo gì. Lỗi khác (vd thư mục mở sẵn không còn) → thử lại không kèm id/startIn,
+   * vẫn lỗi thì báo kèm thông báo gốc của trình duyệt.</summary>
+   */
+  async function pickDir(opt){
+    try { return await showDirectoryPicker(opt); }
+    catch(e) {
+      if (e && e.name === 'AbortError') return null;
+      try { return await showDirectoryPicker({ mode: 'readwrite' }); }
+      catch(e2) {
+        if (e2 && e2.name !== 'AbortError') S.ui.toast(t('Could not open the folder picker: {0}', (e2.name || '') + ' ' + (e2.message || '')), 'err');
+        return null;
+      }
+    }
+  }
+
+  /** <summary>Chọn nơi lưu dự án (thư mục bất kỳ, như Visual Studio) và nhớ làm nơi lưu mặc định.</summary> */
   async function pickHome(){
-    // Chrome/Edge/Brave chặn chọn thẳng Documents ("contains system files"): người dùng tạo/chọn thư mục Everlyn Studio BÊN TRONG Documents
-    var go = await S.ui.dialog({
-      title: 'Choose your projects folder', ok: 'Choose folder…',
-      html: '<p>' + t('Your browser does not let websites use the Documents folder itself (it says it “contains system files”), so Studio needs its own folder inside it:') + '</p>' +
-        '<ol class="np-steps"><li>' + t('The folder picker opens in <b>Documents</b>.') + '</li>' +
-        '<li>' + t('Click <b>New folder</b> and name it <b>{0}</b> (or open it if you already have one).', HOME_DIR) + '</li>' +
-        '<li>' + t('Open that folder and click <b>Select folder</b>, then <b>Allow</b> (Edit files).') + '</li></ol>' +
-        '<p>' + t('New projects are then created inside it without asking again. You can still pick another folder for a single project with the Change… button.') + '</p>'
-    });
-    if (!go) return null;
-    var h;
-    try { h = await showDirectoryPicker({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' }); }
-    catch(e) { blockedHint(); return null; }
+    var h = await pickDir({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' });
+    if (!h) return null;
     var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: '', handle: h, openedAt: 0 };
     await S.store.put(rec);
     S.ui.toast(t('New projects will be saved in “{0}”.', h.name), 'ok');
     return rec;
-  }
-
-  /** <summary>Hộp chọn bị hủy hoặc bị chặn (Documents, Desktop, ổ đĩa gốc...): nhắc cách chọn đúng.</summary> */
-  function blockedHint(){
-    S.ui.toast(t('No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “{0}” in Documents, and pick that one.', HOME_DIR));
   }
 
   /** <summary>Thư mục còn tồn tại không. Handle cũ vẫn "granted" dù thư mục đã bị xóa/đổi tên/di chuyển; chỉ khi đọc mới ra NotFoundError.</summary> */
@@ -282,7 +283,7 @@
       ('<label class="field-lab">' + esc(t('Will be saved in')) + '</label>' +
         '<div class="np-path"><i class="fa-solid fa-folder-open"></i><code id="npPath"></code><button type="button" class="btn btn-sm" id="npLocBtn"><i class="fa-regular fa-folder"></i> ' + esc(t('Change…')) + '</button></div>' +
         '<p class="field-hint" id="npHint"></p>' +
-        '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef"> ' + esc(t('Use this folder for new projects from now on')) + '</label>') +
+        '<label class="np-def" id="npDefWrap" hidden><input type="checkbox" id="npDef" checked> ' + esc(t('Use this folder for new projects from now on')) + '</label>') +
       '<label class="field-lab">' + esc(t('Template')) + '</label>' +
       '<div class="choice">' + Object.keys(TEMPLATES).map(function(k, i){
         return '<label><input type="radio" name="npTpl" value="' + k + '"' + (i ? '' : ' checked') + '><span><b>' + esc(t(TEMPLATES[k].label)) + '</b><small>' + esc(t(TEMPLATES[k].hint)) + '</small></span></label>';
@@ -296,11 +297,11 @@
       var path = d.querySelector('#npPath'), hint = d.querySelector('#npHint'), name = d.querySelector('#npName');
       if (!path) return;
       function draw(){
-        var base = picked ? homeLabel(picked) : home ? homeLabel(home) : 'Documents › ' + HOME_DIR;
+        var base = picked ? homeLabel(picked) : home ? homeLabel(home) : t('(choose a folder)');
         path.textContent = base + ' › ' + (name.value.trim() || '…');
         hint.textContent = picked ? t('A new folder with the project name is created inside “{0}”. Browsers only show the folder name, not the full disk path.', picked.name)
           : home ? t('Your default projects folder. Click Change… to save this project somewhere else.')
-          : t('First time: when you click Create, you create or pick the “{0}” folder inside Documents once. New projects then go there automatically.', HOME_DIR);
+          : t('When you click Create, choose any folder to save in. Studio remembers it for next time.');
         d.querySelector('#npDefWrap').hidden = !picked;
       }
       name.addEventListener('input', draw);
@@ -308,7 +309,8 @@
       draw();
       d.querySelector('#npLocBtn').onclick = async function(){
         var start = picked ? picked.handle : home ? home.handle : 'documents', h;
-        try { h = await showDirectoryPicker({ id: 'studio-parent', mode: 'readwrite', startIn: start }); } catch(e) { blockedHint(); return; }
+        h = await pickDir({ id: 'studio-parent', mode: 'readwrite', startIn: start });
+        if (!h) return;
         picked = { handle: h, name: h.name, parent: '' };
         draw();
       };
@@ -383,8 +385,8 @@
   async function openFolder(){
     if (!hasFS) return S.disk.blocked();
     var h;
-    try { h = await showDirectoryPicker({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' }); }
-    catch(e) { if (e.name !== 'AbortError') blockedHint(); return; }
+    h = await pickDir({ id: 'studio-folder', mode: 'readwrite', startIn: 'documents' });
+    if (!h) return;
     var m = await readManifest(h);
     var rec = await findByHandle(h) || { id: S.store.uid(), kind: m ? 'project' : 'folder', name: m && m.name || h.name, location: 'This computer › ' + h.name, handle: h };
     return launch(rec);
