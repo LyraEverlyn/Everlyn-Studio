@@ -116,6 +116,7 @@
     if (S.colorCodes) S.colorCodes.attach(ed); // ô màu + bảng chọn màu cho mã màu Mini World trong chuỗi
     if (S.smartEnter) S.smartEnter.attach(ed); // Enter: tự thêm end / dấu phẩy trong bảng
     if (S.indentGuides) S.indentGuides.attach(ed); // vạch thụt dòng theo mức thụt thật (mọi số dấu cách)
+    closeStaleProblem(ed);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
     ed.onDidChangeModel(function(){ if (hooks.foot) hooks.foot(g); });
@@ -125,6 +126,29 @@
     ed.onDidScrollChange(function(e){ if (e.scrollTopChanged || e.scrollLeftChanged) save(); });
     ed.onDidBlurEditorText(function(){ if (S.settings.get('autoSave') === 'focus') autoSaveAll(); });
     return ed;
+  }
+
+  /**
+   * <summary>
+   * Khung xem lỗi ngay trong code (Alt+F8, nút ▲▼ trên thanh dưới): Monaco giữ khung mở và chỉ in nghiêng lời báo
+   * khi lỗi đó đã được sửa. Ở đây lỗi đang xem biến mất thì đóng khung luôn (không lấy focus, vẫn gõ tiếp được).
+   * Dùng phần nội bộ của Monaco (markerController: _widget, _model); bản Monaco khác thiếu thì thôi.
+   * </summary>
+   */
+  function closeStaleProblem(ed){
+    var sub = monaco.editor.onDidChangeMarkers(function(uris){
+      var m = ed.getModel();
+      if (!m || !uris.some(function(u){ return u.toString() === m.uri.toString(); })) return;
+      // Đợi Monaco cập nhật khung của nó trước (nó cũng nghe sự kiện này)
+      setTimeout(function(){
+        try {
+          var c = ed.getContribution('editor.contrib.markerController'), w = c && c._widget, list = c && c._model, mm = ed.getModel();
+          if (!w || !list || !mm || !w.position) return;
+          if (!list.find(mm.uri, w.position)) c.close(false);
+        } catch (e) { /* bản Monaco khác: giữ mặc định */ }
+      }, 0);
+    });
+    ed.onDidDispose(function(){ sub.dispose(); });
   }
 
   /**
