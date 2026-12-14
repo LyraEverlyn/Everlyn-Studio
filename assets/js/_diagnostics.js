@@ -664,7 +664,14 @@
     installed = true;
     var reg = monaco.editor.registerCommand ? function(id, fn){ monaco.editor.registerCommand(id, fn); return id; } : function(){ return null; };
     var cmdIgnore = reg('everlyn.ignoreGlobal', function(_, name){ addIgnored(name); });
-    var cmdOff = reg('everlyn.ruleOff', function(_, rule){ setRule(rule, 'off'); S.ui.toast(t('Turned off the rule {0}. Turn it back on in Editor settings › Problems.', rule), 'ok'); });
+    var cmdOff = reg('everlyn.ruleOff', function(_, rule){
+      var was = sevOf(rule);
+      setRule(rule, 'off');
+      S.ui.toast(t('Turned off the rule {0}. Turn it back on in Editor settings › Problems.', rule), 'ok', {
+        view: function(){ S.settings.open('problems'); },
+        undo: function(){ setRule(rule, was); S.ui.toast(t('Turned the rule {0} back on.', rule), 'ok', { actions: [{ label: 'Redo', icon: 'fa-solid fa-rotate-right', run: function(){ setRule(rule, 'off'); } }] }); }
+      });
+    });
 
     monaco.languages.registerCodeActionProvider('lua', {
       provideCodeActions: function(model, range, ctx){
@@ -732,33 +739,73 @@
     if (!ws || ws.single) {
       var cur = String(S.prefs.get('diagIgnore', '') || '').trim();
       setIgnore(cur ? cur + ', ' + name : name);
-      S.ui.toast(t('Now ignoring {0}. Edit the list in Editor settings › Problems.', name), 'ok');
+      S.ui.toast(t('Now ignoring {0}. Edit the list in Editor settings › Problems.', name), 'ok', {
+        view: function(){ S.settings.open('problems'); },
+        undo: function(){ unignore(name); }
+      });
       return;
     }
+    var text = S.editors.textOf(IGNORE_FILE);
+    if (text == null) text = IGNORE_FILE in ws.files ? ws.files[IGNORE_FILE] : IGNORE_HEAD;
+    if (text && !/\n$/.test(text)) text += '\n';
+    if (await writeIgnore(text + name + '\n')) S.ui.toast(t('Added {0} to {1} at the project root.', name, IGNORE_FILE), 'ok', {
+      view: function(){ openIgnoreFile(name); },
+      undo: function(){ unignore(name); }
+    });
+  }
+
+  /** <summary>Bỏ tên khỏi danh sách bỏ qua (nút Hoàn tác); thông báo có nút Làm lại.</summary> */
+  async function unignore(name){
+    var ws = S.scopes.workspace(), ok;
+    if (!ws || ws.single) {
+      setIgnore(String(S.prefs.get('diagIgnore', '') || '').split(/[\s,;]+/).filter(function(n){ return n && n !== name; }).join(', '));
+      ok = true;
+    } else {
+      var text = S.editors.textOf(IGNORE_FILE);
+      if (text == null) text = ws.files[IGNORE_FILE] || '';
+      // Bỏ tên khỏi từng dòng (giữ ghi chú); dòng chỉ còn trống thì bỏ cả dòng
+      var lines = text.split(/\r?\n/), outl = [];
+      lines.forEach(function(l){
+        var note = /#.*$/.exec(l), body = note ? l.slice(0, note.index) : l;
+        if (!body.trim()) { outl.push(l); return; }
+        var rest = body.split(/[\s,;]+/).filter(function(n){ return n && n !== name; });
+        if (rest.length || note) outl.push(rest.join(', ') + (note ? (rest.length ? ' ' : '') + note[0] : ''));
+      });
+      ok = await writeIgnore(outl.join('\n'));
+    }
+    if (ok) S.ui.toast(t('{0} is no longer ignored.', name), '', { actions: [{ label: 'Redo', icon: 'fa-solid fa-rotate-right', run: function(){ addIgnored(name); } }] });
+  }
+
+  /** <summary>Ghi nội dung mới cho .everlynignore: tệp đang mở thì sửa trong editor (Ctrl+Z được) rồi lưu.</summary> */
+  async function writeIgnore(text){
+    var ws = S.scopes.workspace();
     try {
       if (S.editors.textOf(IGNORE_FILE) != null) {
-        // Tệp đang mở: sửa trong editor rồi lưu (giữ lịch sử Ctrl+Z, không lệch với bản đang mở)
-        var m = S.editors.modelFor(IGNORE_FILE), last = m.getLineCount(), end = m.getLineMaxColumn(last), tail = m.getLineContent(last);
-        m.pushEditOperations([], [{ range: new monaco.Range(last, end, last, end), text: (tail ? m.getEOL() : '') + name + m.getEOL() }], function(){ return null; });
+        var m = S.editors.modelFor(IGNORE_FILE);
+        m.pushEditOperations([], [{ range: m.getFullModelRange(), text: text }], function(){ return null; });
         await S.editors.save(IGNORE_FILE);
       } else {
-        var text = IGNORE_FILE in ws.files ? ws.files[IGNORE_FILE] : IGNORE_HEAD;
-        if (text && !/\n$/.test(text)) text += '\n';
-        await ws.write(IGNORE_FILE, text + name + '\n');
+        await ws.write(IGNORE_FILE, text);
         if (S.shell && S.shell.refresh) S.shell.refresh();
       }
-      S.ui.toast(t('Added {0} to {1} at the project root.', name, IGNORE_FILE), 'ok');
-    } catch (e) { S.ui.toast(t('Could not write {0}: {1}', IGNORE_FILE, e.message), 'err'); }
-    schedule(0);
+      schedule(0);
+      return true;
+    } catch (e) { S.ui.toast(t('Could not write {0}: {1}', IGNORE_FILE, e.message), 'err'); return false; }
   }
 
   /** <summary>Mở .everlynignore trong editor (tạo tệp có dòng ghi chú nếu chưa có).</summary> */
-  async function openIgnoreFile(){
+  async function openIgnoreFile(name){
     var ws = S.scopes.workspace();
     if (!ws || ws.single) return false;
     try {
       if (!(IGNORE_FILE in ws.files)) { await ws.write(IGNORE_FILE, IGNORE_HEAD); if (S.shell && S.shell.refresh) S.shell.refresh(); }
       await S.editors.open(IGNORE_FILE);
+      // Có tên: đưa con trỏ tới dòng của tên đó
+      var ed = name && S.editors.editor(), m = ed && ed.getModel();
+      if (m && S.editors.active() === IGNORE_FILE) {
+        var hit = m.findMatches('^\\s*' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', false, true, true, null, false)[0];
+        if (hit) { ed.setSelection(hit.range); ed.revealLineInCenter(hit.range.startLineNumber); ed.focus(); }
+      }
       return true;
     } catch (e) { S.ui.toast(t('Could not write {0}: {1}', IGNORE_FILE, e.message), 'err'); return false; }
   }

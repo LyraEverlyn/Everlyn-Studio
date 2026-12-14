@@ -32,6 +32,9 @@
   // Ln/Ch và zoom nằm ở thanh dưới của từng nhóm editor (_editorbar.js)
   E.hooks.reveal = function(p){ setView('explorer', true); revealInTree(p); selected = p; renderTree(); };
   $('stFont').onclick = S.settings.open;
+  // Chuông: nhật ký thông báo; chấm vàng = có thông báo chưa xem
+  $('stLog').onclick = function(){ S.ui.toggleLog($('stLog')); };
+  S.ui.log.on(function(){ $('stLog').querySelector('.st-dot').hidden = !S.ui.log.unseen(); });
   E.hooks.saveState = function(){ saveStatus(); };
   //#endregion
 
