@@ -45,6 +45,8 @@
     highlightRefs: true, selectionHighlight: true, eventButton: true, idButton: true, idHover: true, idSuggest: true, cleanButton: true, autoRescan: true,
     // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (_color-codes.js)
     colorCodes: true, colorPicker: true, colorText: true,
+    // autoEnd: Enter sau if/for/while/function... chưa có end thì tự thêm end + thụt 1 nấc; tableComma: Enter sau phần tử bảng tự thêm "," (_smart-enter.js)
+    autoEnd: true, tableComma: true,
     // mwEventColor: tô tên sự kiện trong registerEvent bằng màu riêng; tắt = màu chuỗi như mọi chuỗi khác
     mwEventColor: false,
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
@@ -53,7 +55,7 @@
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
-    eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', colorText: 'edColorText', mwEventColor: 'edMwEventColor', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
+    eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', colorText: 'edColorText', autoEnd: 'edAutoEnd', tableComma: 'edTableComma', mwEventColor: 'edMwEventColor', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
   var POPUP_SIZES = [{ v: 0, name: 'Same as code' }, { v: 11, name: '11' }, { v: 12, name: '12' }, { v: 13, name: '13' }, { v: 14, name: '14' }, { v: 15, name: '15' }, { v: 16, name: '16' }, { v: 18, name: '18' }];
   // autoSave: 'off' | 'delay' (1 giây sau khi ngừng gõ) | 'focus' (khi rời editor hoặc cửa sổ)
@@ -88,7 +90,7 @@
       { k: 'wrap', name: 'Word wrap', note: 'Wrap long lines to fit the editor (Alt+Z)' },
       { k: 'lineNumbers', name: 'Line numbers', note: 'Numbers on the left of each line' },
       { k: 'folding', name: 'Code folding', note: 'Arrows beside functions, ifs, loops and --#region to fold them' },
-      { k: 'indentGuides', name: 'Indent guides', note: 'Thin lines that show each indent level' },
+      { k: 'indentGuides', name: 'Indent guides', note: 'Gold lines for each indent level, however many spaces you use. The block around the cursor is brighter' },
       { k: 'stickyScroll', name: 'Sticky scroll', note: 'Keep the current function and block headers at the top while you scroll' },
       { k: 'smoothScroll', name: 'Smooth scrolling', note: 'Animate scrolling instead of jumping' },
       { k: 'whitespace', name: 'Show spaces and tabs', note: 'Draw dots for spaces and arrows for tabs', ch: [['none', 'Never'], ['selection', 'In selection'], ['all', 'Always']] },
@@ -109,6 +111,8 @@
     ] },
     { g: 'Typing', icon: 'fa-solid fa-keyboard', items: [
       { k: 'autoClose', name: 'Close brackets and quotes', note: 'Typing ( [ { " or \' adds the closing one' },
+      { k: 'autoEnd', name: 'Add end on Enter', note: 'Enter after if … then, for … do, while … do, function(…) or repeat that has no end yet adds the end (or until) below and indents the new line' },
+      { k: 'tableComma', name: 'Add comma in tables', note: 'Enter after a table item that has no comma adds the comma, when the table is closed with }' },
       { k: 'fixOps', name: 'Fix reversed operators', note: 'Typing => becomes >= and =< becomes <=. Ctrl+Z undoes the fix' },
       { k: 'colorPicker', name: 'Color picker on #c', note: 'Typing #c inside a string opens a color picker below the cursor. You can keep typing the hex digits' },
       { k: 'dragText', name: 'Drag selected text', note: 'Move selected code by dragging it with the mouse' }
@@ -215,7 +219,7 @@
       minimap: { enabled: get('minimap') }, wordWrap: get('wrap'), codeLens: get('codeLens'),
       bracketPairColorization: { enabled: get('bracketPairs') },
       showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', folding: get('folding'),
-      guides: { indentation: get('indentGuides') }, stickyScroll: { enabled: get('stickyScroll') },
+      guides: { indentation: false } /* vạch thụt dòng do _indent-guides.js vẽ */, stickyScroll: { enabled: get('stickyScroll') },
       renderWhitespace: get('whitespace'), cursorStyle: get('cursorStyle'), cursorBlinking: get('cursorBlink') ? 'smooth' : 'solid',
       smoothScrolling: get('smoothScroll'), dragAndDrop: get('dragText'),
       autoClosingBrackets: get('autoClose') ? 'languageDefined' : 'never', autoClosingQuotes: get('autoClose') ? 'languageDefined' : 'never',
