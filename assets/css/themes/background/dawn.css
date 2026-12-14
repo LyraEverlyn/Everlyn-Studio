@@ -1,12 +1,13 @@
 /**
  * <summary>
  * [Background] White – nền trắng cho vùng code: nền, dòng đang chọn, vùng chọn, số dòng, con trỏ.
- * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
  * </summary>
  */
 
 /* #region [White] */
 :root{
   --ed-base:light; --ed-bg:#FFFFFF; --ed-line:#F4F2FD; --ed-sel:#DCD6F3; --ed-gutter:#A9A5CC; --ed-gutter-on:#4A3CB3; --ed-cursor:#7C6CE0;
+  --ed-guide:rgba(185,126,12,.22); --ed-guide-on:rgba(185,126,12,.85);
 }
 /* #endregion */
