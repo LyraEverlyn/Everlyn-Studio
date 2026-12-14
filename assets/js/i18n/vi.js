@@ -498,6 +498,7 @@
     "New projects will be saved in “{0}”.": "Dự án mới sẽ được lưu trong “{0}”.",
     "No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “{0}” in Documents, and pick that one.": "Chưa chọn thư mục nào. Nếu trình duyệt báo không mở được thư mục (tệp hệ thống), hãy tạo một thư mục bên trong, như “{0}” trong Documents, rồi chọn thư mục đó.",
     "The projects folder “{0}” is no longer available. Choose it again.": "Thư mục dự án “{0}” không còn truy cập được. Hãy chọn lại.",
+    "The folder “{0}” no longer exists. Create the project again and choose another folder.": "Thư mục “{0}” không còn nữa. Hãy tạo lại dự án và chọn thư mục khác.",
     "“{0}” already exists and is not empty. Pick another name.": "“{0}” đã tồn tại và không trống. Hãy chọn tên khác.",
     "Project name": "Tên dự án",
     "My Mini World map": "Bản đồ Mini World của tôi",
