@@ -1,0 +1,46 @@
+{
+  "name": "everlyn-studio",
+  "productName": "Everlyn Studio",
+  "version": "1.0.0",
+  "description": "Everlyn Studio: IDE dành riêng cho Lua của Mini World (bản cài trên máy).",
+  "author": "Lyra Everlyn",
+  "license": "MIT",
+  "homepage": "https://lyraeverlyn.github.io/Everlyn-Studio/",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win --publish never",
+    "release": "electron-builder --win --publish always"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "io.github.lyraeverlyn.everlyn-studio",
+    "productName": "Everlyn Studio",
+    "copyright": "© Lyra Everlyn",
+    "directories": { "output": "dist", "buildResources": "build" },
+    "files": ["main.js", "offline.html", "build/icon.png", "package.json"],
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.png",
+      "artifactName": "Everlyn-Studio-Setup-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": "always",
+      "createStartMenuShortcut": true,
+      "shortcutName": "Everlyn Studio",
+      "uninstallDisplayName": "Everlyn Studio",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{ "provider": "github", "owner": "LyraEverlyn", "repo": "Everlyn-Studio", "releaseType": "release" }]
+  }
+}

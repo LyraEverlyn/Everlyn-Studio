@@ -140,6 +140,17 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 - [x] Giao diện hai ngôn ngữ English / Tiếng Việt (Editor settings › Language)
 - [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
 
+## Bản cài trên máy (Windows)
+
+Thư mục `desktop/` là vỏ Electron: một cửa sổ riêng mở bản web trên GitHub Pages, nên Studio trong app luôn là bản mới nhất của web (không cần cài lại khi web cập nhật). Không ảnh hưởng tới trang web.
+
+- Tải: trang Releases của repo → `Everlyn-Studio-Setup-<version>.exe`. Windows có thể hiện "Windows protected your PC" vì bản cài chưa ký số: bấm More info → Run anyway.
+- Phát hành bản mới của vỏ app: tăng `version` trong `desktop/package.json` rồi push lên `main` (hoặc Actions › Desktop app › Run workflow). GitHub Actions build trên Windows và đưa lên Releases; app đã cài tự tải bản mới và hỏi khởi động lại.
+- Pull request đổi `desktop/` chỉ build thử, tệp .exe nằm trong Artifacts của lần chạy.
+- Chạy thử trên máy: `cd desktop && npm install && npm start` (biến `EVERLYN_URL` để trỏ sang server khác).
+- Trong app: F11 toàn màn hình, Ctrl+Shift+I công cụ dev, Ctrl+Shift+R tải lại. Quyền thư mục được cấp ngay, không hỏi. Đóng khi còn tệp chưa lưu thì app hỏi lại.
+- Icon: `desktop/build/icon.png` (nên là ảnh vuông 512×512).
+
 ## Bản quyền
 
 Code (CSS, JS) theo MIT. Tên, hình ảnh © Lyra Everlyn. Xem `LICENSE`.

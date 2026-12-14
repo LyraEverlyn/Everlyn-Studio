@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!--
+  <summary>
+  [Desktop] Trang hiện khi app không tải được Studio (mất mạng, GitHub Pages lỗi). Nút Thử lại quay về Studio.
+  © Lyra Everlyn. Code theo giấy phép MIT.
+  </summary>
+-->
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Everlyn Studio</title>
+<style>
+  html, body { height: 100%; margin: 0; }
+  body { display: grid; place-items: center; background: #0d0f1e; color: #e8e4f4; font: 15px/1.6 "Segoe UI", system-ui, sans-serif; }
+  .card { max-width: 440px; padding: 32px 36px; border-radius: 18px; background: #161a30; box-shadow: 0 10px 40px rgba(0,0,0,.35); text-align: center; }
+  h1 { margin: 0 0 8px; font: 600 24px/1.3 Georgia, "Times New Roman", serif; color: #f1d58a; }
+  p { margin: 0 0 22px; color: #b9b4cf; }
+  button { padding: 9px 26px; border: 0; border-radius: 999px; background: #f1d58a; color: #1a1530; font: 600 15px "Segoe UI", system-ui, sans-serif; cursor: pointer; box-shadow: 0 3px 0 #b8954a; }
+  button:active { transform: translateY(2px); box-shadow: 0 1px 0 #b8954a; }
+  small { display: block; margin-top: 18px; color: #6f6a8c; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="t">Không kết nối được</h1>
+    <p id="d">Everlyn Studio cần Internet để mở. Hãy kiểm tra mạng rồi thử lại.</p>
+    <button id="b" type="button">Thử lại</button>
+    <small id="c"></small>
+  </div>
+<script>
+  var q = new URLSearchParams(location.search), url = q.get('url');
+  if (q.get('lang') === 'en') {
+    document.documentElement.lang = 'en';
+    document.getElementById('t').textContent = 'Can’t connect';
+    document.getElementById('d').textContent = 'Everlyn Studio needs the Internet to open. Check your connection and try again.';
+    document.getElementById('b').textContent = 'Try again';
+  }
+  if (q.get('code')) document.getElementById('c').textContent = 'Code ' + q.get('code');
+  document.getElementById('b').onclick = function(){ if (url) location.href = url; };
+  addEventListener('online', function(){ if (url) location.href = url; });
+</script>
+</body>
+</html>
