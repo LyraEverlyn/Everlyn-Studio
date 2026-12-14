@@ -243,23 +243,48 @@
     else home = await homeReady();
     if (!home) return null;
     var parent = home.handle, dir, base = name;
-    for (var k = 2; ; k++) {
-      dir = await parent.getDirectoryHandle(name, { create: true });
-      if ((await dir.keys().next()).done) break;
-      if (!unique) { S.ui.toast(t('“{0}” already exists and is not empty. Pick another name.', homeLabel(home) + ' › ' + name), 'err'); return null; }
-      name = base + ' (' + k + ')'; // chuyển dự án cũ: thêm số thay vì ghi đè thư mục đã có
+    try {
+      for (var k = 2; ; k++) {
+        dir = await parent.getDirectoryHandle(name, { create: true });
+        if ((await dir.keys().next()).done) break;
+        if (!unique) { S.ui.toast(t('“{0}” already exists and is not empty. Pick another name.', homeLabel(home) + ' › ' + name), 'err'); return null; }
+        name = base + ' (' + k + ')'; // chuyển dự án cũ: thêm số thay vì ghi đè thư mục đã có
+      }
+      async function sub(path){ var h = dir; if (path) for (var part of path.split('/')) h = await h.getDirectoryHandle(part, { create: true }); return h; }
+      for (var d of dirs || []) await sub(d);
+      for (var p in files) {
+        var i = p.lastIndexOf('/'), fh = await (await sub(i < 0 ? '' : p.slice(0, i))).getFileHandle(p.slice(i + 1), { create: true });
+        await S.disk.write(fh, String(files[p] == null ? '' : files[p]));
+      }
+      var mf = await (await dir.getDirectoryHandle(MANIFEST_DIR, { create: true })).getFileHandle(MANIFEST, { create: true });
+      var man = { format: 'everlyn-studio-manifest', version: 1, name: name, created: new Date().toISOString() };
+      if (mw) man.mw = mw; // nhóm/script đang tắt
+      await S.disk.write(mf, JSON.stringify(man, null, 2));
+    } catch(e) {
+      // Thư mục cha vẫn còn mà không tạo được: trên Windows gần như chắc chắn là Controlled folder access chặn app
+      if (e && S.disk.isWindows && (e.name === 'NotFoundError' || e.name === 'NoModificationAllowedError')) { try { if (await exists(parent)) e.osBlocked = true; } catch(x) {} }
+      throw e;
     }
-    async function sub(path){ var h = dir; if (path) for (var part of path.split('/')) h = await h.getDirectoryHandle(part, { create: true }); return h; }
-    for (var d of dirs || []) await sub(d);
-    for (var p in files) {
-      var i = p.lastIndexOf('/'), fh = await (await sub(i < 0 ? '' : p.slice(0, i))).getFileHandle(p.slice(i + 1), { create: true });
-      await S.disk.write(fh, String(files[p] == null ? '' : files[p]));
-    }
-    var mf = await (await dir.getDirectoryHandle(MANIFEST_DIR, { create: true })).getFileHandle(MANIFEST, { create: true });
-    var man = { format: 'everlyn-studio-manifest', version: 1, name: name, created: new Date().toISOString() };
-    if (mw) man.mw = mw; // nhóm/script đang tắt
-    await S.disk.write(mf, JSON.stringify(man, null, 2));
     return { dir: dir, name: name, location: 'This computer › ' + homeLabel(home) + ' › ' + name };
+  }
+
+  /**
+   * <summary>writeProjectToDisk kèm hộp lỗi. Windows chặn ghi (Controlled folder access) → nút Chọn thư mục khác (tạo lại ở đó,
+   * nhớ làm nơi lưu mặc định) hoặc Mở Windows Security.</summary>
+   */
+  async function writeWithFix(name, files, dirs, mw, target, unique){
+    for (;;) {
+      try { return await writeProjectToDisk(name, files, dirs, mw, target, unique); }
+      catch(e) {
+        var act = await S.disk.fixDialog(e, { op: 'create', name: name, project: true, actions: e.osBlocked ? undefined : [] });
+        if (act === 'winsec') { S.disk.openWinSecurity(); return null; }
+        if (act !== 'pickOther') return null;
+        var h = await pickDir({ id: 'studio-parent', mode: 'readwrite' });
+        if (!h) return null;
+        target = { handle: h, name: h.name, parent: '' };
+        await S.store.put({ id: HOME_ID, kind: 'home', name: h.name, parent: '', handle: h, openedAt: 0 });
+      }
+    }
   }
 
   /** <summary>Đọc tên dự án trong .everlyn/project.json nếu thư mục là dự án Everlyn Studio.</summary> */
@@ -331,7 +356,7 @@
       Object.keys(files).forEach(function(p){ for (var d = S.Workspace.parentOf(p); d; d = S.Workspace.parentOf(d)) dirs[d] = 1; });
       var first = Object.keys(files)[0], r;
       if (picked && v.def) await S.store.put({ id: HOME_ID, kind: 'home', name: picked.name, parent: '', handle: picked.handle, openedAt: 0 });
-      try { r = await writeProjectToDisk(v.name, files, Object.keys(dirs), null, picked); } catch(e) { S.disk.fixDialog(e, { op: 'create', name: v.name, project: true, actions: [] }); return; }
+      r = await writeWithFix(v.name, files, Object.keys(dirs), null, picked);
       if (!r) return;
       return launch({ id: S.store.uid(), kind: 'project', name: v.name, location: r.location, handle: r.dir, openFirst: first });
     });
@@ -376,7 +401,7 @@
     var name = String(data.name || fl[0].name.replace(/\.(mwproj|json)$/i, '')).replace(/[\\/:*?"<>|]/g, '_');
     var dirs = Array.isArray(data.dirs) ? data.dirs : [];
     var r;
-    try { r = await writeProjectToDisk(name, data.files, dirs, data.mw, null, true); } catch(e) { S.disk.fixDialog(e, { op: 'create', name: name, project: true, actions: [] }); return; }
+    r = await writeWithFix(name, data.files, dirs, data.mw, null, true);
     if (!r) return;
     return launch({ id: S.store.uid(), kind: 'project', name: r.name, location: r.location, note: 'Imported from ' + fl[0].name, handle: r.dir });
   }

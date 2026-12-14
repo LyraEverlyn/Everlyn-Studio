@@ -35,9 +35,10 @@ function isStudio(url){
 function originOf(url){
   try { return new URL(url).origin; } catch (e) { return ''; }
 }
-/** <summary>Mở link ngoài bằng trình duyệt mặc định (chỉ http/https/mailto).</summary> */
+/** <summary>Mở link ngoài bằng trình duyệt / app mặc định (chỉ http/https/mailto và trang Windows Security).</summary> */
 function openOutside(url){
-  if (/^(https?:|mailto:)/i.test(url)) shell.openExternal(url);
+  // windowsdefender: = trang Ransomware protection của Windows Security (Studio mở khi Controlled folder access chặn ghi)
+  if (/^(https?:|mailto:)/i.test(url) || /^windowsdefender:\/\/ransomwareprotection\/?$/i.test(url)) shell.openExternal(url);
 }
 /** <summary>Kích thước/vị trí cửa sổ lần trước.</summary> */
 function loadState(){
