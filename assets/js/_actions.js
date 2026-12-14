@@ -211,11 +211,18 @@
     S.ui.toast(t('No folder was chosen. If the browser says it can’t open a folder (system files), create a folder inside it, like “{0}” in Documents, and pick that one.', HOME_DIR));
   }
 
-  /** <summary>Thư mục dự án dùng được ngay (đã có quyền ghi); chưa chọn hoặc đã mất thì hỏi chọn lại.</summary> */
+  /** <summary>Thư mục còn tồn tại không. Handle cũ vẫn "granted" dù thư mục đã bị xóa/đổi tên/di chuyển; chỉ khi đọc mới ra NotFoundError.</summary> */
+  async function exists(h){
+    try { await h.keys().next(); return true; }
+    catch(e) { if (e && e.name === 'NotFoundError') return false; throw e; }
+  }
+
+  /** <summary>Thư mục dự án dùng được ngay (đã có quyền ghi và còn tồn tại); chưa chọn hoặc đã mất thì hỏi chọn lại.</summary> */
   async function homeReady(){
     var r = await homeRec();
     if (r) {
-      try { if (await ensurePermission(r.handle)) return r; } catch(e) { S.ui.toast(t('The projects folder “{0}” is no longer available. Choose it again.', homeLabel(r)), 'err'); }
+      try { if (await ensurePermission(r.handle) && await exists(r.handle)) return r; } catch(e) {}
+      S.ui.toast(t('The projects folder “{0}” is no longer available. Choose it again.', homeLabel(r)), 'err');
     }
     return pickHome();
   }
@@ -228,7 +235,10 @@
   async function writeProjectToDisk(name, files, dirs, mw, target, unique){
     // target: thư mục người dùng chọn riêng cho dự án này trong hộp tạo dự án ({ handle, name, parent })
     var home = target;
-    if (home) { try { if (!await ensurePermission(home.handle)) home = null; } catch(e) { home = null; } }
+    if (home) {
+      try { if (!await ensurePermission(home.handle)) home = null; } catch(e) { home = null; }
+      if (home && !await exists(home.handle)) { S.ui.toast(t('The folder “{0}” no longer exists. Create the project again and choose another folder.', home.name), 'err'); return null; }
+    }
     else home = await homeReady();
     if (!home) return null;
     var parent = home.handle, dir, base = name;

@@ -1,0 +1,46 @@
+# <summary>
+# [Desktop] Build bản cài Windows (.exe) của Everlyn Studio bằng Electron.
+# - Pull request đổi desktop/: build thử, tệp .exe nằm trong mục Artifacts của lần chạy.
+# - Push lên main đổi desktop/ hoặc bấm "Run workflow": build và phát hành lên GitHub Releases
+#   với tag v<version trong desktop/package.json>. Muốn ra bản mới thì tăng "version" rồi push.
+# </summary>
+name: Desktop app
+
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  pull_request:
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+      - run: npm ci
+      - name: Build (thử)
+        if: github.event_name == 'pull_request'
+        run: npx electron-builder --win --publish never
+      - name: Build và phát hành
+        if: github.event_name != 'pull_request'
+        run: npx electron-builder --win --publish always
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Everlyn-Studio-Setup
+          path: desktop/dist/*.exe
+          if-no-files-found: error
