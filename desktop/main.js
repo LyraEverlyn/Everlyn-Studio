@@ -139,6 +139,33 @@ function setupPermissions(){
     return ALLOWED.has(permission) && originOf(origin) === APP.origin;
   });
 }
+
+/**
+ * <summary>Chromium chặn mở một số thư mục "hệ thống" (Documents, Desktop, thư mục người dùng, ổ C:\...).
+ * Chrome hiện hộp báo, còn Electron không có listener thì hủy im lặng (trang chỉ thấy AbortError).
+ * Ở đây: thư mục nằm trong thư mục người dùng (trừ AppData và chính thư mục người dùng) → cho phép, như Visual Studio;
+ * còn lại (thư mục Windows, Program Files...) → báo và mở lại hộp chọn.</summary>
+ */
+function setupRestricted(){
+  const home = path.resolve(app.getPath('home'));
+  const appData = [app.getPath('appData'), path.join(home, 'AppData')].map(p => path.resolve(p).toLowerCase());
+  session.defaultSession.on('file-system-access-restricted', (e, details, cb) => {
+    const p = path.resolve(details.path || ''), low = p.toLowerCase(), h = home.toLowerCase();
+    const inHome = low.startsWith(h + path.sep) && !appData.some(a => low === a || low.startsWith(a + path.sep));
+    if (originOf(details.origin) === APP.origin && inHome) return cb('allow');
+    const vi = VI();
+    const r = dialog.showMessageBoxSync(win, {
+      type: 'warning',
+      buttons: vi ? ['Chọn thư mục khác', 'Hủy'] : ['Choose another folder', 'Cancel'],
+      defaultId: 0, cancelId: 1,
+      title: 'Everlyn Studio',
+      message: vi ? 'Không dùng được thư mục này.' : 'This folder can’t be used.',
+      detail: (vi ? 'Đây là thư mục hệ thống được bảo vệ: ' : 'It is a protected system folder: ') + p +
+        (vi ? '\nHãy chọn hoặc tạo một thư mục khác, ví dụ trong Documents.' : '\nPick or create another folder, for example inside Documents.')
+    });
+    cb(r === 0 ? 'tryAgain' : 'deny');
+  });
+}
 //#endregion
 
 //#region [Auto update]
@@ -177,6 +204,7 @@ if (!app.requestSingleInstanceLock()) {
   app.whenReady().then(() => {
     Menu.setApplicationMenu(null);
     setupPermissions();
+    setupRestricted();
     createWindow();
     setupUpdates();
   });

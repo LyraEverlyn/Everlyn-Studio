@@ -31,7 +31,7 @@
   //#endregion
 
   //#region [Toast]
-  var LOG_MAX = 200, log = [], logHooks = [], logSeen = 0;
+  var LOG_MAX = 200, log = [], logHooks = [], logSeen = 0, live = {}; // live: toast đang hiện theo nội dung (gộp trùng)
 
   /**
    * <summary>
@@ -47,6 +47,9 @@
     var box = document.getElementById('toasts'), el = document.createElement('div');
     var text = S.i18n.t(msg), ms = o.ms || (o.undo || o.view || (o.actions && o.actions.length) ? 6000 : 4000);
     var acts = (o.actions || []).slice();
+    // Cùng nội dung đang hiện (không có nút): không xếp chồng thêm, chỉ đếm lại thời gian và hiện "×N"
+    var key = (type || '') + '|' + text, same = !o.view && !o.undo && !acts.length && live[key];
+    if (same) { same.bump(); return { close: same.close }; }
     if (o.view) acts.unshift({ label: 'See', icon: 'fa-regular fa-eye', run: o.view });
     if (o.undo) acts.push({ label: 'Undo', icon: 'fa-solid fa-rotate-left', run: o.undo });
     var entry = { at: new Date(), type: type || '', text: text, view: o.view || null };
@@ -61,7 +64,16 @@
     box.appendChild(el);
     var left = ms, start = Date.now(), timer = 0, gone = false;
     function go(){ start = Date.now(); timer = setTimeout(close, left); }
-    function close(){ if (gone) return; gone = true; clearTimeout(timer); el.classList.add('out'); setTimeout(function(){ el.remove(); }, 300); }
+    function close(){ if (gone) return; gone = true; if (live[key] === api) delete live[key]; clearTimeout(timer); el.classList.add('out'); setTimeout(function(){ el.remove(); }, 300); }
+    var count = 1, api = { close: close, bump: function(){
+      if (gone) return;
+      count++;
+      var c = el.querySelector('.toast-count') || el.querySelector('.toast-msg').appendChild(document.createElement('b'));
+      c.className = 'toast-count'; c.textContent = ' ×' + count;
+      var bar = el.querySelector('.toast-bar'), nb = bar.cloneNode(); bar.replaceWith(nb); // chạy lại thanh thời gian
+      clearTimeout(timer); left = ms; if (!el.classList.contains('hold')) go();
+    } };
+    if (!o.view && !o.undo && !acts.length) live[key] = api;
     // Rê chuột vào: dừng đếm (thanh cũng dừng) để kịp đọc / bấm nút
     el.addEventListener('mouseenter', function(){ clearTimeout(timer); left -= Date.now() - start; el.classList.add('hold'); });
     el.addEventListener('mouseleave', function(){ if (!gone) { el.classList.remove('hold'); go(); } });

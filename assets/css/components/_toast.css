@@ -9,6 +9,7 @@
 .toast{position:relative;overflow:hidden;max-width:380px;padding:9px 10px 11px 14px;border:1px solid var(--line);border-left:3px solid var(--lav);border-radius:7px;background:var(--panel);box-shadow:var(--drop);transition:opacity .3s,transform .3s;pointer-events:auto}
 .toast-row{display:flex;align-items:flex-start;gap:8px}
 .toast-msg{flex:1;min-width:0}
+.toast-count{font-weight:700;opacity:.8;white-space:nowrap}
 .toast-x{flex:none;width:20px;height:20px;margin:-2px -2px 0 0;border:none;border-radius:4px;background:none;color:var(--muted);cursor:pointer}
 .toast-x:hover{background:var(--lav-s);color:var(--text)}
 .toast-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
