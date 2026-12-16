@@ -202,9 +202,21 @@
     }
   }
 
-  /** <summary>Chọn nơi lưu dự án (thư mục bất kỳ, như Visual Studio) và nhớ làm nơi lưu mặc định.</summary> */
+  /** <summary>App cài trên máy (Electron): { version, projectsDir } — thư mục dự án mặc định app đã tạo sẵn. Trình duyệt: null.</summary> */
+  var DESK = window.everlynDesktop && window.everlynDesktop.projectsDir ? window.everlynDesktop : null;
+
+  /**
+   * <summary>Chọn nơi lưu dự án (thư mục bất kỳ, như Visual Studio) và nhớ làm nơi lưu mặc định.
+   * App cài trên máy: thư mục C:\Users\<tên>\Everlyn Studio đã có sẵn và hộp chọn mở thẳng ở đó, chỉ cần bấm Select Folder.</summary>
+   */
   async function pickHome(){
-    var h = await pickDir({ id: 'studio-home', mode: 'readwrite', startIn: 'documents' });
+    if (DESK && !await S.ui.dialog({
+      title: 'Confirm your projects folder', ok: 'Continue',
+      html: '<p>' + t('Everlyn Studio made a folder for your projects:') + '</p><p><code>' + esc(DESK.projectsDir) + '</code></p>' +
+        '<p>' + t('The next window opens in it. Just click <b>Select Folder</b> once so Studio may use it. You can pick another folder there too.') + '</p>'
+    })) return null;
+    // App: không truyền id để hộp chọn luôn mở ở thư mục dự án (startIn 'documents' = thư mục đó)
+    var h = await pickDir(DESK ? { mode: 'readwrite', startIn: 'documents' } : { id: 'studio-home', mode: 'readwrite', startIn: 'documents' });
     if (!h) return null;
     var rec = { id: HOME_ID, kind: 'home', name: h.name, parent: '', handle: h, openedAt: 0 };
     await S.store.put(rec);
@@ -322,10 +334,11 @@
       var path = d.querySelector('#npPath'), hint = d.querySelector('#npHint'), name = d.querySelector('#npName');
       if (!path) return;
       function draw(){
-        var base = picked ? homeLabel(picked) : home ? homeLabel(home) : t('(choose a folder)');
+        var base = picked ? homeLabel(picked) : home ? homeLabel(home) : DESK ? DESK.projectsDir : t('(choose a folder)');
         path.textContent = base + ' › ' + (name.value.trim() || '…');
         hint.textContent = picked ? t('A new folder with the project name is created inside “{0}”. Browsers only show the folder name, not the full disk path.', picked.name)
           : home ? t('Your default projects folder. Click Change… to save this project somewhere else.')
+          : DESK ? t('First time only: after Create, click Select Folder once to confirm this folder.')
           : t('When you click Create, choose any folder to save in. Studio remembers it for next time.');
         d.querySelector('#npDefWrap').hidden = !picked;
       }
