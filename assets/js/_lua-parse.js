@@ -17,7 +17,7 @@
 (function(S){
   'use strict';
 
-  var KW = {}; 'and break do else elseif end false for function if in local nil not or repeat return then true until while'.split(' ').forEach(function(k){ KW[k] = 1; });
+  var KW = Object.create(null); 'and break do else elseif end false for function if in local nil not or repeat return then true until while'.split(' ').forEach(function(k){ KW[k] = 1; });
 
   //#region [Lexer]
   /**
@@ -96,7 +96,7 @@
       expect = ls;
     }
     if (!lines.length) return null;
-    var d = { text: '', params: {}, returns: [], type: null }, plain = [];
+    var d = { text: '', params: Object.create(null), returns: [], type: null }, plain = [];
     lines.join('\n').split('\n').forEach(function(l){
       var m;
       if ((m = /^\s*@param\s+([A-Za-z_]\w*|\.\.\.)(\?)?\s+(\S+)\s*(.*)$/.exec(l))) d.params[m[1]] = { type: m[3], desc: m[4], opt: !!m[2] || /\?$/.test(m[3]) };
@@ -120,7 +120,7 @@
     // unreachable: đoạn code sau return/break/error(...) không bao giờ chạy; dupKeys: khóa trùng trong { }
     // ops: mọi phép toán một / hai ngôi (kiểm tra kiểu: "abc" + 1); dynWrites: gán a[expr] = v với khóa không cố định (bảng "mở")
     // multi: phép gán / khai báo có vế phải (a, b, c = ...): names [{ name, at }] (name null khi đích là a[expr]) + list biểu thức vế phải (cảnh báo khai báo dư biến nhận giá trị trả về)
-    var out = { src: src, tokens: toks, comments: L.comments, root: root, syms: [], globals: {}, writes: [], globalRefs: [], refAt: {}, errors: errors, funcs: [],
+    var out = { src: src, tokens: toks, comments: L.comments, root: root, syms: [], globals: Object.create(null), writes: [], globalRefs: [], refAt: Object.create(null), errors: errors, funcs: [],
       calls: [], fieldRefs: [], unreachable: [], dupKeys: [], tables: [], multi: [], ops: [], dynWrites: [] };
 
     function newScope(parent, s, kind){ var sc = { s: s, e: src.length, parent: parent, kids: [], syms: [], kind: kind }; if (parent) parent.kids.push(sc); return sc; }
@@ -467,8 +467,11 @@
       if (is('=')) { nx(); list = exprList(); }
       var from = toks[p - 1].e;
       if (list) out.multi.push({ names: names.map(function(t){ return { name: t.v, at: t.s }; }), list: list, local: true });
+      // local ok, value = f(): các biến nhận nhiều giá trị trả về của cùng một lời gọi (biến đầu giữ chỗ cho biến sau)
+      var tail = list && list.length && /^(call|vararg)$/.test(list[list.length - 1].op) ? list.length - 1 : -1;
       names.forEach(function(nt, i){
         var s = declare(nt, 'local', from, { doc: doc, ann: doc && doc.type });
+        if (tail >= 0 && i >= tail) s.multiAt = names[tail].s;
         s.init = pick(list, i);
         if (s.init && s.init.op === 'func' && !s.init.doc) s.init.doc = doc;
         if (s.init && s.init.op === 'func' && !s.init.name) s.init.name = nt.v;
@@ -521,7 +524,7 @@
 
   /** <summary>Các biến cục bộ thấy được tại offset; biến bị che (trùng tên, khai báo trong hơn) bị loại.</summary> */
   function visible(an, off){
-    var seen = {}, out = [];
+    var seen = Object.create(null), out = [];
     for (var sc = scopeAt(an, off); sc; sc = sc.parent) {
       for (var i = sc.syms.length - 1; i >= 0; i--) {
         var s = sc.syms[i];

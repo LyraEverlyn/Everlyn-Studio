@@ -29,8 +29,8 @@
     { id: 'undefined-global', group: 'names', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
     { id: 'unused-local', group: 'unused', def: 'hint', name: 'Unused local variables', note: 'Locals that are never read' },
     { id: 'unused-function', group: 'unused', def: 'hint', name: 'Unused local functions', note: 'Local functions that are never called' },
-    { id: 'unused-param', group: 'unused', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place)' },
-    { id: 'shadowing', group: 'names', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
+    { id: 'unused-param', group: 'unused', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place); self is never reported' },
+    { id: 'shadowing', group: 'names', def: 'hint', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
     { id: 'unreachable', group: 'flow', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
     { id: 'arg-count', group: 'calls', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
     { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown fields', note: 'Like math.flor, s:lenght(), Store.nam on a table whose fields are all known, or e.notAField in an event handler' },
@@ -97,7 +97,7 @@
    'CREATUREATTR_ENABLE ErrorCode PLAYERATTR_ITEM JSON LoadLuaScript printtag warn CurEventParam Trigger threadpool').split(' ').forEach(function(n){ MW[n] = 1; });
 
   // Hàm Lua bị chặn trong sandbox của Mini World
-  var BLOCKED = { require: 1, dofile: 1, loadfile: 1, loadstring: 2, load: 2, module: 1, io: 1, package: 1, setfenv: 1, getfenv: 1, collectgarbage: 1, newproxy: 1 };
+  var BLOCKED = Object.assign(Object.create(null), { require: 1, dofile: 1, loadfile: 1, loadstring: 2, load: 2, module: 1, io: 1, package: 1, setfenv: 1, getfenv: 1, collectgarbage: 1, newproxy: 1 });
   //#endregion
 
   //#region [Messages] Thông điệp [en, vi] theo ngôn ngữ giao diện; {0}, {1}... được thay bằng tham số
@@ -276,11 +276,14 @@
       if (prev && s.name.charAt(0) !== '_') add('shadowing', s.at, s.name.length, msg(same ? 'redefined' : 'shadowOuter', s.name, lineOf(an, prev.at)));
 
       if (s.name.charAt(0) === '_' || reads(s).length) return;
+      if (s.kind === 'param' && s.name === 'self') return; // function(self) của phương thức: tên quy ước, không bỏ được
       if (s.kind === 'param' || s.kind === 'for') {
         // Chỉ báo các tham số / biến vòng lặp ở cuối danh sách: biến đứng trước vẫn cần để giữ vị trí
         var group = s.scope.syms.filter(function(x){ return x.kind === s.kind && (s.kind === 'param' || x.loopAt === s.loopAt); });
         if (group.slice(group.indexOf(s) + 1).some(function(x){ return reads(x).length; })) return;
         add('unused-param', s.at, s.name.length, msg(s.kind === 'param' ? 'unusedParam' : 'unusedLoop', s.name), true);
+      } else if (s.multiAt != null && s.scope.syms.some(function(x){ return x.multiAt === s.multiAt && x.at > s.at && reads(x).length; })) {
+        return; // local ok, value = f(): ok giữ chỗ để lấy value, không bỏ được
       } else if (s.kind === 'localfn' || (s.init && s.init.op === 'func')) add('unused-function', s.at, s.name.length, msg('unusedFunction', s.name), true);
       else add('unused-local', s.at, s.name.length, msg(s.refs.length ? 'assignedNotRead' : 'unusedLocal', s.name), true);
     });
@@ -327,17 +330,22 @@
       if (!colon && fnT.method) params.unshift({ name: 'self', opt: true });
       var user = !!fnT.node, min = 0, missing = [];
       // Hàm của người dùng: chỉ tham số có ---@param (không có ? / nil) mới bắt buộc; thư viện: tham số không có dấu ?
-      params.forEach(function(p){
-        var req = user ? !!(p.label && !p.opt && !/(^|\|)nil(\||$)|\?$/.test(p.label)) : !p.opt;
-        if (req) { min++; missing.push(p.name); }
-      });
+      function isReq(p){ return user ? !!(p.label && !p.opt && !/(^|\|)nil(\||$)|\?$/.test(p.label)) : !p.opt; }
+      params.forEach(function(p){ if (isReq(p)) { min++; missing.push(p.name); } });
+      /** <summary>Tham số tùy chọn mà sau nó còn tham số bắt buộc.</summary> */
+      function skippable(p, i){ return !isReq(p) && params.slice(i + 1).some(isReq); }
       var max = fnT.vararg ? Infinity : params.length, n = c.args.length, last = c.args[n - 1];
       var multi = !!last && (last.op === 'call' || last.op === 'vararg'), fixed = multi ? n - 1 : n;
       var label = colon ? c.method : (fnT.name && !/[.:]/.test(fnT.name) ? fnT.name : (c.fn.op === 'name' ? c.fn.name : c.fn.key || fnT.name || 'function'));
       if (fixed > max) add('arg-count', s, len, max === 0 ? msg('noArgs', label, n) : msg('tooMany', label, max, n));
       else if (!multi && n < min) add('arg-count', s, len, msg('tooFew', label, min, n, missing[n] || missing[missing.length - 1]));
       // Sai kiểu tham số: chỉ khi biết chắc giá trị (hằng, hoặc biến local gán một lần bằng hằng) và kiểu tham số rõ ràng
-      params.forEach(function(p, i){
+      // Tham số tùy chọn đứng trước tham số bắt buộc (table.insert(list, [pos,] value)): khi gọi thiếu, Lua bỏ qua nó
+      // nên đối số thứ 2 là value chứ không phải pos. Ghép đối số theo đúng thứ tự đó trước khi kiểm tra kiểu.
+      var slots = params, spare = n - min;
+      if (!multi && spare >= 0) slots = params.filter(function(p, i){ return !skippable(p, i) || spare-- > 0; });
+      else if (multi && params.some(skippable)) slots = []; // đối số cuối là f() / ...: không biết bao nhiêu giá trị
+      slots.forEach(function(p, i){
         var a = c.args[i];
         if (!a || (multi && i === n - 1) || (user && !p.label)) return;
         var want = kindsOf(p.type), got = want && known(a);
@@ -412,7 +420,8 @@
         add('undefined-field', r.at, r.key.length, msg('noField', r.key, 'string'));
       } else if (t.k === 'table' && (t.lib || t.sealed) && t.name) { // sealed: bảng dữ liệu biết hết trường (EventTargetPos {x, y, z})
         if (!env.member(t, r.key, !!r.method).field) add('undefined-field', r.at, r.key.length, msg('noField', r.key, t.name));
-      } else if (t.k === 'table' && curOf(t)) {
+      } else if (t.k === 'table' && curOf(t) && !(r.obj.op === 'name' && r.obj.sym && (r.obj.sym.kind === 'param' || r.obj.sym.assigns.length))) {
+        // (bỏ qua tham số / biến bị gán lại: x = x and x.param or CurEventParam → x lúc đọc chưa chắc là CurEventParam)
         // CurEventParam (cả param.CurEventParam, data.curparams): engine chép trước khóa của param.def, nên chỉ báo tên không phải tham số của sự kiện nào
         var ct = curOf(t), cm = env.member(t, r.key, !!r.method);
         // Trường có thật nhưng sự kiện của hàm xử lý này không điền (vd TriggerByCreature trong UI.Button.Click)
