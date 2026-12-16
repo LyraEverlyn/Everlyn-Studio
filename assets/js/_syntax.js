@@ -341,12 +341,78 @@
   }
   //#endregion
 
+  //#region [Html] Tô màu code ngoài editor (khung xem trước của hộp Đăng ký sự kiện, Tra cứu API...)
+  var KW_ID = { local: 'kwLocal', 'function': 'kwFunction', 'return': 'kwReturn', 'break': 'kwReturn', 'goto': 'kwReturn',
+    and: 'kwLogic', or: 'kwLogic', not: 'kwLogic', 'true': 'bool', 'false': 'bool', nil: 'nil' };
+  var libNames = null;
+  function libs(){
+    if (libNames) return libNames;
+    libNames = Object.create(null);
+    if (S.luaLib) {
+      S.luaLib.GLOBALS.forEach(function(g){ var m = /^(\w+)/.exec(g[0]); if (m) libNames[m[1]] = 'luaLibFn'; });
+      Object.keys(S.luaLib.LIBS).forEach(function(k){ libNames[k] = 'luaLib'; });
+    }
+    return libNames;
+  }
+  /** <summary>Thẻ span có màu + kiểu chữ của một loại token (theo theme và phần người dùng tự chỉnh).</summary> */
+  function span(id, text){
+    var esc = S.ui.esc, s = styleOf(id);
+    return '<span style="color:' + colorOf(id) + (s.bold ? ';font-weight:600' : '') + (s.italic ? ';font-style:italic' : '') + (s.underline ? ';text-decoration:underline' : '') + '">' + esc(text) + '</span>';
+  }
+  function isModule(n){ return /^[A-Z][A-Za-z0-9_]*$/.test(n) && !/^[A-Z0-9_]+$/.test(n); }
+
+  /** <summary>HTML tô màu cho một đoạn code Lua (giữ nguyên khoảng trắng, dùng trong &lt;pre&gt;).</summary> */
+  function html(code){
+    var esc = S.ui.esc, L = S.luaParse.lex(code), toks = L.tokens.filter(function(t){ return t.t !== 'eof'; });
+    var items = toks.map(function(t){ return { s: t.s, e: t.e, t: t }; }).concat(L.comments.map(function(c){ return { s: c.s, e: c.e, c: 1 }; }))
+      .sort(function(a, b){ return a.s - b.s; });
+    var out = '', at = 0, LB = libs();
+    items.forEach(function(it, i){
+      if (it.s < at) return;
+      out += esc(code.slice(at, it.s));
+      var text = code.slice(it.s, it.e), id = 'identifier', t = it.t;
+      if (it.c) id = 'comment';
+      else if (t.t === 'kw') id = KW_ID[t.v] || 'keyword';
+      else if (t.t === 'str') id = 'string';
+      else if (t.t === 'num') id = 'number';
+      else if (t.t === 'op') id = /^[()[\]{}]$/.test(t.v) ? 'bracket' : /^(,|;|\.|:|\.\.\.)$/.test(t.v) ? 'punct' : 'operator';
+      else if (t.t === 'name') {
+        var k = toks.indexOf(t), prev = toks[k - 1], prev2 = toks[k - 2], next = toks[k + 1];
+        var after = function(v){ return prev && prev.t === 'op' && prev.v === v; };
+        if (after(':')) id = prev2 && isModule(prev2.v) ? 'mwMethod' : 'fnCall';
+        else if (after('.')) id = prev2 && /^[A-Z0-9_]+$/.test(prev2.v) && prev2.t === 'name' ? 'mwConst' : (next && next.v === '(' ? 'fnCall' : 'field');
+        else if (next && next.t === 'op' && (next.v === ':' || next.v === '.') && (isModule(t.v) || /^[A-Z0-9_]+$/.test(t.v))) id = LB[t.v] ? 'luaLib' : 'mwModule';
+        else if (LB[t.v]) id = LB[t.v];
+        else if (prev && prev.t === 'kw' && prev.v === 'function') id = 'fnDecl';
+        else if (next && next.t === 'op' && next.v === '(') id = 'fnCall';
+        else id = 'variable';
+      }
+      out += span(id, text);
+      at = it.e;
+    });
+    return out + esc(code.slice(at));
+  }
+
+  /**
+   * <summary>HTML tô màu cho tên API trong danh sách: Module:method, Module.Event, ENUM.CONST.</summary>
+   * <param name="kind">'event' | 'fn' | 'const'.</param>
+   */
+  function nameHtml(name, kind){
+    var m = /^([A-Za-z_][\w]*)([.:])(.+)$/.exec(name);
+    var last = kind === 'event' ? 'mwEvent' : kind === 'const' ? 'mwConst' : 'mwMethod';
+    if (!m) return span(kind === 'fn' ? (libs()[name] || 'fnCall') : last, name);
+    var head = libs()[m[1]] ? 'luaLib' : 'mwModule';
+    if (kind === 'event') return span(head, m[1]) + span('punct', m[2]) + span('mwEvent', m[3]);
+    return span(head, m[1]) + span('punct', m[2]) + span(head === 'luaLib' ? 'luaLibFn' : last, m[3]);
+  }
+  //#endregion
+
   // Hộp Themes bấm Reset: đọc lại màu đã lưu
   S.prefs.onRevert(function(keys){ if (keys.indexOf(PREF) >= 0) { cur = null; changed(); } });
   S.prefs.draftKeys((function(o){ o[PREF] = { on: true, name: 'My syntax colors', tokens: {} }; return o; })({}));
 
   S.syntax = {
-    TOKENS: TOKENS, GROUPS: GROUPS, LANG: LANG, install: install, rules: rules, colorOf: colorOf, styleOf: styleOf,
+    TOKENS: TOKENS, GROUPS: GROUPS, LANG: LANG, install: install, rules: rules, colorOf: colorOf, styleOf: styleOf, html: html, nameHtml: nameHtml,
     paneHtml: paneHtml, bindPane: bindPane, exportJson: exportJson, importJson: importJson, importText: importText,
     /** <summary>Dữ liệu để gộp vào file cài đặt chung.</summary> */
     data: function(){ var d = data(); return { format: FORMAT, version: 1, on: d.on, name: d.name, tokens: d.tokens }; },

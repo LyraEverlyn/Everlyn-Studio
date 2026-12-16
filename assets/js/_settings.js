@@ -41,7 +41,7 @@
   var DEF = { uiLang: S.i18n.DEFAULT, font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', pixelKey: 'Ctrl+Alt+P', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, folding: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
-    cursorStyle: 'line', cursorBlink: true, smoothScroll: true, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
+    cursorStyle: 'line', cursorBlink: true, smoothScroll: false, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
     highlightRefs: true, selectionHighlight: true, eventButton: true, idButton: true, idHover: true, idSuggest: true, cleanButton: true, autoRescan: true,
     // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (_color-codes.js)
     colorCodes: true, colorPicker: true, colorText: true,
@@ -53,7 +53,7 @@
     restoreSession: true, reopenLast: true };
   var KEY = { uiLang: 'uiLang', font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', pixelKey: 'kbPixel', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', folding: 'edFolding', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
-    whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothScroll', autoClose: 'edAutoClose', dragText: 'edDragText',
+    whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothJump', /* khóa mới (16/12): mặc định tắt, người dùng thấy hiệu ứng cuộn khi nhảy tới lỗi/kết quả kế tiếp gây mỏi mắt */ autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
     eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', colorText: 'edColorText', autoEnd: 'edAutoEnd', tableComma: 'edTableComma', mwEventColor: 'edMwEventColor', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
@@ -92,7 +92,7 @@
       { k: 'folding', name: 'Code folding', note: 'Arrows beside functions, ifs, loops and --#region to fold them' },
       { k: 'indentGuides', name: 'Indent guides', note: 'Gold lines for each indent level, however many spaces you use. The block around the cursor is brighter' },
       { k: 'stickyScroll', name: 'Sticky scroll', note: 'Keep the current function and block headers at the top while you scroll' },
-      { k: 'smoothScroll', name: 'Smooth scrolling', note: 'Animate scrolling instead of jumping' },
+      { k: 'smoothScroll', name: 'Smooth scrolling', note: 'Animate the scroll when jumping to the next problem, search result or definition. Off jumps straight there' },
       { k: 'whitespace', name: 'Show spaces and tabs', note: 'Draw dots for spaces and arrows for tabs', ch: [['none', 'Never'], ['selection', 'In selection'], ['all', 'Always']] },
       { k: 'cursorStyle', name: 'Cursor shape', note: 'How the text cursor looks', ch: [['line', 'Line'], ['block', 'Block'], ['underline', 'Underline']] },
       { k: 'cursorBlink', name: 'Blinking cursor', note: 'Off keeps the cursor solid' }
