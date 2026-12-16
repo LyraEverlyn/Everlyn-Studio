@@ -82,8 +82,7 @@
     var i = s.indexOf(' | '), sig = (i < 0 ? s : s.slice(0, i)).trim(), doc = i < 0 ? '' : s.slice(i + 3).trim();
     var m = /^[^(]*\((.*?)\)\s*(?:->\s*(.+))?$/.exec(sig), out = { params: [], rets: [], doc: doc };
     if (!m) return out;
-    m[1].split(',').forEach(function(a){
-      a = a.trim();
+    splitTop(m[1]).forEach(function(a){
       if (!a) return;
       var p = /^(\.\.\.|[A-Za-z_]\w*)(\?)?\s*(?::\s*([^=]+?))?\s*(?:=\s*(.*))?$/.exec(a);
       if (!p) return;
@@ -337,33 +336,97 @@
     return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
   }
 
+  /** <summary>Tách theo dấu phẩy ở cấp ngoài cùng (bỏ qua phẩy trong (), {}, <>, []; "->" không tính là ngoặc).</summary> */
+  function splitTop(s){
+    var out = [], dep = 0, st = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if ('({<['.indexOf(c) >= 0) dep++;
+      else if (')}]'.indexOf(c) >= 0 || (c === '>' && s[i - 1] !== '-')) dep--;
+      else if (c === ',' && !dep) { out.push(s.slice(st, i)); st = i + 1; }
+    }
+    out.push(s.slice(st));
+    return out.map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+  /** <summary>Kiểu hàm "function(a:boolean,b:T) -> x" → { args: [{ n, t }], ret } ; không phải kiểu hàm có tham số → null.</summary> */
+  function fnType(t){
+    var m = /^fun(?:ction)?\s*\(/.exec(String(t || '').trim());
+    if (!m) return null;
+    var s = String(t).trim(), dep = 0, i = m[0].length - 1, end = -1;
+    for (; i < s.length; i++) { if (s[i] === '(') dep++; else if (s[i] === ')' && !--dep) { end = i; break; } }
+    if (end < 0) return null;
+    var args = splitTop(s.slice(m[0].length, end)).map(function(a){ var k = /^([\w.]+\??)\s*:\s*(.+)$/.exec(a); return k ? { n: k[1], t: k[2] } : { n: a, t: '' }; });
+    if (!args.length) return null;
+    return { args: args, ret: s.slice(end + 1).replace(/^\s*(->|:)\s*/, '').trim() };
+  }
+  /** <summary>Tên kiểu gọn cho dòng tham số: kiểu hàm có tham số chỉ ghi "function" (đã viết đầy đủ trong khối chữ ký).</summary> */
+  function typeShort(t){ return fnType(t) ? 'function' : (t || 'any'); }
+  /** <summary>Kiểu viết đầy đủ, cho phép xuống dòng sau dấu phẩy (khi không có khối chữ ký, vd tham số sự kiện).</summary> */
+  function typeHtml(t){ return esc(t || 'any').replace(/,/g, ',<wbr>'); }
+
+  /** <summary>Khối chữ ký mở rộng: mỗi tham số một dòng, kiểu hàm tách tiếp từng tham số, dòng cuối là giá trị trả về.</summary> */
+  function sigHtml(r){
+    var h = ['<div class="apr-sig"><div>' + nameOf(r) + '<span class="p">(</span>' + (r.params.length ? '' : '<span class="p">)</span>') + '</div>'];
+    var ps = r.params.filter(function(p){ return !p.ig; });
+    ps.forEach(function(p, i){
+      var f = fnType(p.t), comma = i < ps.length - 1 ? '<span class="p">,</span>' : '';
+      var name = '<b>' + esc(p.n) + '</b>' + (p.opt ? '<i>?</i>' : '');
+      if (!f) { h.push('<div class="i1">' + name + (p.t ? '<span class="p">: </span><em>' + typeHtml(p.t) + '</em>' : '') + comma + '</div>'); return; }
+      h.push('<div class="i1">' + name + '<span class="p">: </span><em>function</em><span class="p">(</span></div>');
+      f.args.forEach(function(a, j){ h.push('<div class="i2">' + esc(a.n) + (a.t ? '<span class="p">: </span><em>' + typeHtml(a.t) + '</em>' : '') + (j < f.args.length - 1 ? '<span class="p">,</span>' : '') + '</div>'); });
+      h.push('<div class="i1"><span class="p">)</span>' + (f.ret ? '<span class="p"> → </span><em>' + typeHtml(f.ret) + '</em>' : '') + comma + '</div>');
+    });
+    if (r.params.length) h.push('<div><span class="p">)</span></div>');
+    if (r.rets && r.rets.length) h.push('<div class="ret"><span class="p">→ </span>' + r.rets.map(function(x){ return x.n ? '<b>' + esc(x.n) + '</b>' + (x.t ? '<span class="p">: </span><em>' + typeHtml(x.t) + '</em>' : '') : '<em>' + typeHtml(x.t) + '</em>'; }).join('<span class="p">, </span>') + (r.retsMore ? '<span class="p">, …</span>' : '') + '</div>');
+    h.push('</div>');
+    return h.join('');
+  }
+
+  /** <summary>Một dòng tham số / giá trị trả về: "tên : kiểu" rồi mô tả ở dòng dưới.</summary> */
+  function itemHtml(p, full){
+    var who = p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '';
+    var d = who + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '');
+    return '<div class="apr-it"><div class="apr-it-h"><b>' + esc(p.n || '—') + '</b>' + (p.opt ? '<i>?</i>' : '') + '<span class="p">:</span><em>' + (full ? typeHtml(p.t) : esc(typeShort(p.t))) + '</em></div>' + (d.trim() ? '<div class="apr-it-d">' + d + '</div>' : '') + '</div>';
+  }
+
+  /**
+   * <summary>Khung tài liệu: đầu mục (loại, tên, mô tả) → khối chữ ký mở rộng → tab Tham số / Trả về → ghi chú → Sẽ chèn.</summary>
+   * <param name="o">Tùy chọn của hộp: locals (lưu kết quả vào biến local), dtab (tab đang mở: 'p' | 'r').</param>
+   */
   function detailHtml(r, o){
     if (!r) return '<p class="evf-empty">' + esc(tr('Nothing selected.')) + '</p>';
     var t = tabOf(r.k), h = [];
-    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(tr(t.one || t.name)) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">' + esc(tr('internal')) + '</span>' : '') + '</div>');
+    h.push('<div class="apr-head">');
+    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(tr(t.one || t.name)) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">' + esc(tr('internal')) + '</span>' : '') + (r.scope ? '<span class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</span>' : '') + '</div>');
     h.push('<h4>' + (r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '') + esc(r.label ? r.label : r.name) + (r.params ? '<small>' + esc(sigShort(r.params)) + '</small>' : '') + '</h4>');
-    if (r.scope) h.push('<p class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</p>');
     if (r.label) h.push('<p class="apr-id">ID <b>' + esc(r.name) + '</b></p>');
     if (r.doc) h.push('<p class="evf-desc">' + mdLite(r.doc) + '</p>');
     if (r.value != null) h.push('<p class="apr-val">' + esc(tr('Value')) + ' <code>' + esc(r.value) + '</code></p>');
+    h.push('</div>');
+
+    var ev = r.k === 'ev', sig = r.params && !ev && (r.params.length || (r.rets && r.rets.length));
+    if (sig) h.push(sigHtml(r));
+
+    // Tab: Tham số luôn có (trừ mục không phải hàm), Trả về chỉ khi có giá trị trả về
+    var tabs = [];
+    if (r.params && (r.params.length || !ev)) tabs.push({ id: 'p', icon: 'fa-sliders', name: ev ? tr('Handler parameters (e.name)') : tr('Parameters'), n: r.params.length, items: r.params, empty: tr('No parameters.') });
+    if (r.rets && r.rets.length) tabs.push({ id: 'r', icon: 'fa-arrow-turn-down', name: tr('Returns'), n: r.rets.length, items: r.rets, more: r.retsMore });
     if (r.unknown) h.push('<p class="field-hint">' + esc(tr('Parameters for this event are not known yet.')) + '</p>');
-    if (r.params && r.params.length) {
-      h.push('<div class="field-lab">' + esc(r.k === 'ev' ? tr('Handler parameters (e.name)') : tr('Parameters')) + '</div><div class="apr-params">');
-      r.params.forEach(function(p){
-        h.push('<div class="apr-p"><code>' + esc(p.n) + (p.opt ? '<i>?</i>' : '') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '') + '</span></div>');
+    if (tabs.length) {
+      var on = tabs.filter(function(x){ return x.id === o.dtab; })[0] || tabs[0];
+      h.push('<div class="apr-dtabs" role="tablist">' + tabs.map(function(x){ return '<button type="button" role="tab" data-dtab="' + x.id + '"' + (x === on ? ' class="on" aria-selected="true"' : '') + '><i class="fa-solid ' + x.icon + '"></i>' + esc(x.name) + '<b>' + x.n + '</b></button>'; }).join('') + '</div>');
+      tabs.forEach(function(x){
+        h.push('<div class="apr-box" data-dpane="' + x.id + '"' + (x === on ? '' : ' hidden') + '>');
+        if (!x.items.length) h.push('<p class="apr-none">' + esc(x.empty) + '</p>');
+        x.items.forEach(function(p){ if (!p.ig) h.push(itemHtml(p, !sig)); });
+        if (x.more) h.push('<div class="apr-it"><div class="apr-it-h"><b>…</b></div></div>');
+        h.push('</div>');
       });
-      h.push('</div>');
-    } else if (r.params && r.k !== 'ev') h.push('<p class="field-hint">' + esc(tr('No parameters.')) + '</p>');
-    if (r.rets && r.rets.length) {
-      h.push('<div class="field-lab">' + esc(tr('Returns')) + '</div><div class="apr-params">');
-      r.rets.forEach(function(p){ h.push('<div class="apr-p"><code>' + esc(p.n || '—') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + '</span></div>'); });
-      if (r.retsMore) h.push('<div class="apr-p"><code>…</code><em></em><span></span></div>');
-      h.push('</div>');
     }
-    if (r.note) h.push('<p class="field-hint">' + esc(r.note) + '</p>');
-    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
-    h.push('<div class="apr-prev-h"><span class="field-lab">' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
+    if (r.note) h.push('<div class="apr-note' + (r.k === 'trig' || r.internal ? ' warn' : '') + '"><i class="fa-solid ' + (r.k === 'trig' || r.internal ? 'fa-triangle-exclamation' : 'fa-circle-info') + '"></i><div>' + esc(r.note) + '</div></div>');
+    h.push('<div class="apr-prev-h"><span><i class="fa-solid fa-code"></i>' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
     h.push('<pre class="evf-preview apr-prev">' + codeOf(plainOf(r, o)) + '</pre>');
+    if (r.rets && r.rets.length && !ev) h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
     return h.join('');
   }
 
@@ -620,6 +683,14 @@
           if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.innerHTML = codeOf(plainOf(r, opts)); }
         });
         det.addEventListener('click', function(e){
+          // Tab Tham số / Trả về: chỉ ẩn hiện, nhớ tab đang mở khi chuyển sang mục khác
+          var tb = e.target.closest('[data-dtab]');
+          if (tb) {
+            opts.dtab = tb.dataset.dtab;
+            det.querySelectorAll('[data-dtab]').forEach(function(x){ var y = x === tb; x.classList.toggle('on', y); if (y) x.setAttribute('aria-selected', 'true'); else x.removeAttribute('aria-selected'); });
+            det.querySelectorAll('[data-dpane]').forEach(function(x){ x.hidden = x.dataset.dpane !== opts.dtab; });
+            return;
+          }
           if (!e.target.closest('[data-copy]')) return;
           var r = rowByName(cur);
           if (r) copy(plainOf(r, opts));
