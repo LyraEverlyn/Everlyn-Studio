@@ -34,6 +34,16 @@ jobs:
       - name: Build (thử)
         if: github.event_name == 'pull_request'
         run: npx electron-builder --win --publish never
+      # electron-builder tải .exe và .blockmap song song; nếu Release chưa có thì cả hai cùng tạo, một bên lỗi 422 và latest.yml bị thiếu.
+      # Tạo Release trước để tránh tranh chấp đó.
+      - name: Tạo Release trước
+        if: github.event_name != 'pull_request'
+        shell: bash
+        run: |
+          v=$(node -p "require('./package.json').version")
+          gh release view "v$v" >/dev/null 2>&1 || gh release create "v$v" --target "$GITHUB_SHA" --title "$v" --notes ""
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build và phát hành
         if: github.event_name != 'pull_request'
         run: npx electron-builder --win --publish always
