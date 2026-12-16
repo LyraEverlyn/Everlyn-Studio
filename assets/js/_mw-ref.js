@@ -209,9 +209,21 @@
     // Lớp nội bộ: Trigger, Trigger.<Mod>, threadpool
     var inn = raw.internal || {}, tr = inn.trigger, note = L('Internal class of the visual trigger blocks. It works in scripts, but it is not part of the documented API.', 'Lớp nội bộ của khối lệnh trực quan. Dùng được trong script nhưng không thuộc API có tài liệu.');
     if (tr && tr.modules) Object.keys(tr.modules).forEach(function(m){
+      var mod = tr.modules[m];
+      if (mod && typeof mod.functions === 'object') {
+        // Dạng đầy đủ như module gốc: { desc, extends?, functions }
+        var ext = mod['extends'], extNote = ext ? L('Also has every function of ' + ext + '.', 'Dùng được cả mọi hàm của ' + ext + '.') : '';
+        groups.trig.push({ v: m, label: m, desc: firstLine(mod.desc) });
+        Object.keys(mod.functions).forEach(function(fn){
+          var r = fnRow('trig', m, ':', fn, mod.functions[fn], m);
+          r.note = note + (extNote ? ' ' + extNote : '');
+          rows.push(r);
+        });
+        return;
+      }
       groups.trig.push({ v: m, label: m });
-      Object.keys(tr.modules[m]).forEach(function(fn){
-        var r = parseLoose(tr.modules[m][fn]), full = m + ':' + fn;
+      Object.keys(mod || {}).forEach(function(fn){
+        var r = parseLoose(mod[fn]), full = m + ':' + fn;
         rows.push({ k: 'trig', name: full, right: sigShort(r.params), desc: firstLine(r.doc), doc: r.doc, grp: m, gl: m, params: r.params, rets: [], note: note, snip: function(){ return callSnip(full, r.params); } });
       });
     });
