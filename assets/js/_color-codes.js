@@ -149,7 +149,7 @@
   function flowOf(m){
     var c = flowed.get(m), v = m.getVersionId();
     if (c && c.v === v) return c.segs;
-    var src = m.getValue(), toks = lexOf(m).tokens, segs = [], vars = {};
+    var src = m.getValue(), toks = lexOf(m).tokens, segs = [], vars = Object.create(null);
     var stack = [{ st: null, pend: null }];
     function brk(f){
       if (f.pend) { if (f.st && !same(f.st, PLAIN)) vars[f.pend] = f.st; else delete vars[f.pend]; f.pend = null; }

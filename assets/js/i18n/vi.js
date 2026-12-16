@@ -648,7 +648,7 @@
     "Unused local functions": "Hàm cục bộ không dùng",
     "Local functions that are never called": "Hàm cục bộ không bao giờ được gọi",
     "Unused parameters and loop variables": "Tham số và biến vòng lặp không dùng",
-    "Only the last ones in the list (earlier ones keep their place)": "Chỉ những cái cuối danh sách (cái phía trước còn giữ chỗ)",
+    "Only the last ones in the list (earlier ones keep their place); self is never reported": "Chỉ những cái cuối danh sách (cái phía trước còn giữ chỗ); không bao giờ báo self",
     "Shadowed locals": "Biến cục bộ bị che",
     "A local with the same name as another local that it hides": "Biến cục bộ trùng tên và che mất một biến cục bộ khác",
     "Unreachable code": "Code không bao giờ chạy",

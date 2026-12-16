@@ -71,7 +71,7 @@
    * <summary>Hàm/biến toàn cục: [chữ ký, en, vi]. Biến (không phải hàm) viết "tên: kiểu".</summary>
    */
   var GLOBALS = [
-    ['assert(v:any, message?:string) -> any...', 'Raises an error with message when v is false or nil; otherwise returns all its arguments.', 'Kiểm tra điều kiện; nếu v là false/nil thì báo lỗi với thông báo message, ngược lại trả về toàn bộ tham số.'],
+    ['assert(v:any, message?:any) -> any...', 'Raises an error with message when v is false or nil; otherwise returns all its arguments.', 'Kiểm tra điều kiện; nếu v là false/nil thì báo lỗi với thông báo message, ngược lại trả về toàn bộ tham số.'],
     ['error(message:any, level?:number)', 'Raises an error and stops the running function (can be caught with pcall/xpcall).', 'Ném ra lỗi, dừng hàm đang chạy (có thể bắt bằng pcall/xpcall).'],
     ['ipairs(t:table) -> function, table, number', 'Iterator over the array part of t: indexes 1, 2, 3... until the first nil. Use in a for loop.', 'Tạo bộ lặp duyệt phần mảng của table theo chỉ số 1, 2, 3... cho đến phần tử nil đầu tiên. Dùng trong vòng for.'],
     ['next(table:table, index?:any) -> any, any', 'Returns the next key/value pair of the table; pass nil to get the first pair.', 'Lấy cặp khóa/giá trị kế tiếp trong table; truyền nil để lấy cặp đầu tiên.'],
