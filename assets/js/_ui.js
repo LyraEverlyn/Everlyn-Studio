@@ -152,7 +152,11 @@
       var prev = document.activeElement;
       dlg.classList.toggle('wide', !!o.wide);
       dlg.classList.toggle('bare', !!o.bare);
-      dlg.innerHTML = o.bare ? (o.html || '') : '<h3>' + esc(t(o.title)) + '</h3>' + (o.html || '') +
+      dlg.classList.toggle('framed', !o.bare);
+      // Tiêu đề + nút X và hàng nút dưới luôn đứng yên, chỉ phần giữa cuộn (danh sách dài như Phím tắt)
+      dlg.innerHTML = o.bare ? (o.html || '') : '<div class="dlg-head"><h3>' + esc(t(o.title)) + '</h3>' +
+          '<button class="dlg-x" data-x="cancel" title="' + esc(t('Close (Esc)')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
+        '<div class="dlg-body">' + (o.html || '') + '</div>' +
         '<div class="dlg-acts">' +
           (o.extra ? '<button class="btn" data-x="' + esc(o.extra.x) + '">' + esc(t(o.extra.label)) + '</button>' : '') +
           (o.ok ? '<button class="btn" data-x="cancel">' + esc(t(o.cancel || 'Cancel')) + '</button><button class="btn btn-primary" data-x="ok">' + esc(t(o.ok)) + '</button>'
@@ -163,7 +167,7 @@
       // force = đóng do hộp khác mở đè lên: không hỏi canClose
       closeDlg = function(v, force){
         if (!force && v === null && o.canClose && o.canClose() === false) return;
-        closeDlg = null; wrap.hidden = true; dlg.innerHTML = ''; dlg.classList.remove('bare');
+        closeDlg = null; wrap.hidden = true; dlg.innerHTML = ''; dlg.classList.remove('bare', 'framed');
         if (o.onClose) o.onClose();
         if (prev && prev.focus) prev.focus();
         res(v);
@@ -182,7 +186,7 @@
         if (e.key === 'Enter' && o.ok && e.target.tagName === 'INPUT') { e.preventDefault(); ok(); }
       };
       if (o.onOpen) o.onOpen(dlg);
-      var first = o.bare ? null : dlg.querySelector('input:not([type=radio]),select') || dlg.querySelector('[data-x=ok]') || dlg.querySelector('[data-x]');
+      var first = o.bare ? null : dlg.querySelector('input:not([type=radio]),select') || dlg.querySelector('[data-x=ok]') || dlg.querySelector('.dlg-acts [data-x]');
       if (first) { first.focus(); if (first.select) first.select(); }
     });
   };

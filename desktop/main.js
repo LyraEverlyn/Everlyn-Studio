@@ -6,12 +6,13 @@
  * - Quyền thư mục (File System Access API) được cấp ngay khi Studio xin, không cần bấm thêm hộp hỏi.
  * - Liên kết ra ngoài mở bằng trình duyệt mặc định. Mất mạng → offline.html với nút Thử lại.
  * - Đóng cửa sổ khi còn tệp chưa lưu → hỏi lại (Electron mặc định im lặng chặn đóng).
+ * - Thư mục dự án mặc định C:\Users\<tên>\Everlyn Studio được tạo sẵn; hộp chọn thư mục mở thẳng ở đó.
  * - Bản cài (.exe) tự kiểm tra bản mới trên GitHub Releases.
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
 'use strict';
-const { app, BrowserWindow, Menu, dialog, shell, session } = require('electron');
+const { app, BrowserWindow, Menu, dialog, shell, session, ipcMain } = require('electron');
 const path = require('path');
 const fs = require('fs');
 
@@ -21,6 +22,8 @@ const APP_URL = process.env.EVERLYN_URL || 'https://lyraeverlyn.github.io/Everly
 const APP = new URL(APP_URL);
 /** <summary>Các quyền trang Studio được dùng; quyền khác đều bị từ chối.</summary> */
 const ALLOWED = new Set(['fileSystem', 'clipboard-read', 'clipboard-sanitized-write', 'notifications', 'fullscreen']);
+/** <summary>Thư mục dự án mặc định: C:\Users\<tên>\Everlyn Studio. Nằm ngoài Documents/Desktop nên Controlled folder access của Windows không chặn.</summary> */
+const PROJECTS_DIR = path.join(app.getPath('home'), 'Everlyn Studio');
 const VI = () => /^vi\b/i.test(app.getLocale());
 const STATE_FILE = () => path.join(app.getPath('userData'), 'window-state.json');
 //#endregion
@@ -59,6 +62,16 @@ app.userAgentFallback = app.userAgentFallback
   .replace(/\s?(Electron|EverlynStudio|Everlyn Studio|everlyn-studio)\/\S+/gi, '');
 //#endregion
 
+//#region [Projects folder]
+// Tự tạo thư mục dự án, rồi cho "documents" trỏ vào nó: mọi hộp chọn của Studio (startIn: 'documents') mở thẳng ở đây,
+// lần đầu người dùng chỉ cần bấm Select Folder. Thư mục được cho phép trong setupRestricted (nằm trong thư mục người dùng).
+try { fs.mkdirSync(PROJECTS_DIR, { recursive: true }); app.setPath('documents', PROJECTS_DIR); } catch (e) {}
+ipcMain.on('everlyn:info', (e) => {
+  const url = (e.senderFrame && e.senderFrame.url) || '';
+  e.returnValue = originOf(url) === APP.origin ? { version: app.getVersion(), projectsDir: PROJECTS_DIR, platform: process.platform } : null;
+});
+//#endregion
+
 //#region [Window]
 let win = null;
 
@@ -72,7 +85,7 @@ function createWindow(){
     backgroundColor: '#0d0f1e',
     autoHideMenuBar: true,
     show: false,
-    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false }
+    webPreferences: { contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: false, preload: path.join(__dirname, 'preload.js') }
   });
   if (st.max) win.maximize();
   win.once('ready-to-show', () => win.show());

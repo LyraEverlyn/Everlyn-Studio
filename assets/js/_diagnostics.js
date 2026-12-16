@@ -34,6 +34,7 @@
     { id: 'unreachable', group: 'flow', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
     { id: 'arg-count', group: 'calls', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
     { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown fields', note: 'Like math.flor, s:lenght(), Store.nam on a table whose fields are all known, or e.notAField in an event handler' },
+    { id: 'arg-type', group: 'calls', def: 'warning', name: 'Wrong argument type', note: 'A value of the wrong type passed to a Mini World API or a function with ---@param, like Player:getPosition("abc")' },
     { id: 'type-mismatch', group: 'calls', def: 'warning', name: 'Wrong value types', note: 'Operations that always fail at runtime, like "abc" + 1, true .. "x" or 1 < "2"' },
     { id: 'extra-return-vars', group: 'calls', def: 'warning', name: 'More variables than return values', note: 'Like local code, name, x = Player:getNickname(id) when the function returns only 2 values' },
     { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
@@ -135,6 +136,7 @@
     noTableField: ["'{1}' has no field '{0}', so this is always nil{2}", "'{1}' không có trường '{0}', nên giá trị này luôn là nil{2}"],
     noEventField: ["The event '{1}' has no parameter '{0}', so this is always nil{2}", "Sự kiện '{1}' không có tham số '{0}', nên giá trị này luôn là nil{2}"],
     badArith: ["Cannot do math with {0}: this fails at runtime", "Không thể tính toán với {0}: sẽ lỗi khi chạy"],
+    argType: ["'{1}' expects {2} for '{0}', got {3}", "'{1}' cần {2} cho tham số '{0}', đang truyền {3}"],
     badConcat: ["Cannot join {0} with '..': this fails at runtime (use tostring)", "Không thể nối {0} bằng '..': sẽ lỗi khi chạy (dùng tostring)"],
     badCompare: ["Cannot compare {0} with {1} using '{2}': this fails at runtime", "Không thể so sánh {0} với {1} bằng '{2}': sẽ lỗi khi chạy"],
     badLen: ["Cannot take the length (#) of {0}: this fails at runtime", "Không thể lấy độ dài (#) của {0}: sẽ lỗi khi chạy"],
@@ -334,7 +336,33 @@
       var label = colon ? c.method : (fnT.name && !/[.:]/.test(fnT.name) ? fnT.name : (c.fn.op === 'name' ? c.fn.name : c.fn.key || fnT.name || 'function'));
       if (fixed > max) add('arg-count', s, len, max === 0 ? msg('noArgs', label, n) : msg('tooMany', label, max, n));
       else if (!multi && n < min) add('arg-count', s, len, msg('tooFew', label, min, n, missing[n] || missing[missing.length - 1]));
+      // Sai kiểu tham số: chỉ khi biết chắc giá trị (hằng, hoặc biến local gán một lần bằng hằng) và kiểu tham số rõ ràng
+      params.forEach(function(p, i){
+        var a = c.args[i];
+        if (!a || (multi && i === n - 1) || (user && !p.label)) return;
+        var want = kindsOf(p.type), got = want && known(a);
+        if (!got) return;
+        if (got.k === 'nil' ? (p.opt || want.indexOf('nil') >= 0 || /(^|\|)nil(\||$)|\?$/.test(p.label || '')) : fits(got, want)) return;
+        add('arg-type', opStart(a), opEnd(a) - opStart(a), msg('argType', p.name, label, want.map(function(k){ return what({ k: k }); }).join(vi() ? ' hoặc ' : ' or '), what(got)));
+      });
     });
+    /** <summary>Các kiểu cơ bản mà tham số nhận (null = không rõ / nhận mọi thứ).</summary> */
+    function kindsOf(t){
+      if (!t) return null;
+      var list = t.k === 'union' ? t.of : [t], out = [];
+      for (var i = 0; i < list.length; i++) {
+        var k = list[i].k;
+        if (!/^(number|string|boolean|table|function|nil)$/.test(k)) return null;
+        if (out.indexOf(k) < 0) out.push(k);
+      }
+      return out.length ? out : null;
+    }
+    /** <summary>Giá trị hợp với kiểu tham số (Lua tự đổi chuỗi số ↔ số khi gọi API).</summary> */
+    function fits(got, want){
+      if (want.indexOf(got.k) >= 0) return true;
+      if (got.k === 'string' && want.indexOf('number') >= 0 && numberLike(got)) return true;
+      return got.k === 'number' && want.indexOf('string') >= 0;
+    }
     //#endregion
 
     //#region Tên sự kiện không có thật: registerEvent("Player.Dye", ...) (chỉ khi đã nạp danh sách sự kiện)
