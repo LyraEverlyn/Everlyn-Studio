@@ -49,38 +49,72 @@
 .apr-block,.apr-badge.apr-item,.apr-creature{background:var(--meadow)}
 /* #endregion */
 
-/* #region [Detail] */
-.apr-detail{padding:2px 6px 6px 2px}
-.apr-kind{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--muted);font-size:12px}
+/* #region [Detail] Đầu mục (hộp nền nhạt) → khối chữ ký mở rộng → tab Tham số / Trả về → ghi chú → Sẽ chèn */
+.apr-detail{display:flex;flex-direction:column;gap:12px;padding:2px 6px 8px 2px}
+.apr-detail>*{flex-shrink:0}
+.apr-detail .field-hint{margin:0}
+.apr-head{padding:12px 14px;border:1px solid var(--line-soft);border-radius:12px;background:linear-gradient(135deg,var(--lav-s),transparent 70%)}
+.apr-kind{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--muted);font-size:12px}
 .apr-badge{padding:2px 9px;border-radius:999px;color:var(--page);font-weight:700;font-size:11px;letter-spacing:.02em}
 .apr-warn{padding:1px 8px;border:1px solid var(--rose);border-radius:999px;color:var(--rose);font-size:11px}
+.apr-scope{display:inline-flex;align-items:center;gap:6px;padding:1px 9px;border-radius:999px;background:var(--sky-s);color:var(--sky);font-size:11.5px}
+.apr-scope i{font-size:10.5px}
 .apr-detail h4{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;margin:8px 0 4px}
 .apr-detail h4 small{color:var(--muted);font:500 12.5px 'Cascadia Code',Consolas,monospace}
 .apr-detail h4 .apr-sw{width:16px;height:16px;align-self:center}
-.apr-scope{display:flex;align-items:baseline;gap:6px;margin:0 0 6px;color:var(--meadow);font-size:12.5px}
-.apr-scope i{font-size:11px}
+.apr-head .evf-desc{margin:0;line-height:1.55}
 .apr-id{margin:0 0 4px;color:var(--muted);font-size:12.5px}
 .apr-id b{color:var(--sky);font-family:'Cascadia Code',Consolas,monospace}
-.apr-val code,.apr-detail .evf-desc code,.apr-p span code{padding:0 4px;border-radius:4px;background:var(--input);color:var(--text);font:12px 'Cascadia Code',Consolas,monospace}
-.apr-params{display:flex;flex-direction:column;gap:1px;margin-bottom:6px}
-.apr-p{display:grid;grid-template-columns:minmax(80px,max-content) minmax(56px,max-content) 1fr;align-items:baseline;gap:10px;padding:4px 6px;border-radius:6px}
-.apr-p:hover{background:var(--card-h)}
-.apr-p>code{color:var(--text);font:600 12.5px 'Cascadia Code',Consolas,monospace}
-.apr-p>code i{color:var(--muted);font-style:normal}
-.apr-p>em{color:var(--sky);font-size:11.5px;font-style:normal}
-.apr-p>span{color:var(--muted);font-size:12px;line-height:1.4}
+.apr-val{margin:6px 0 0}
+.apr-val code,.apr-detail .evf-desc code,.apr-it-d code{padding:0 4px;border-radius:4px;background:var(--input);color:var(--text);font:12px 'Cascadia Code',Consolas,monospace}
+
+/* Khối chữ ký: mỗi tham số một dòng, kiểu hàm thụt thêm một bậc */
+.apr-sig{padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--input);color:var(--ed-fg,var(--text));font:12.5px/1.75 'Cascadia Code',Consolas,monospace;overflow-wrap:anywhere}
+.apr-sig b{font-weight:600}
+.apr-sig i{color:var(--muted);font-style:normal}
+.apr-sig em{color:var(--sky);font-style:normal}
+.apr-sig .p{color:var(--faint)}
+.apr-sig .i1{padding-left:20px}
+.apr-sig .i2{padding-left:40px}
+.apr-sig .ret{margin-top:4px}
+
+/* Tab Tham số / Trả về: viên thuốc trên nền tối */
+.apr-dtabs{display:flex;flex-wrap:wrap;gap:4px;width:max-content;max-width:100%;padding:3px;border-radius:999px;background:var(--input)}
+.apr-dtabs button{display:inline-flex;align-items:center;gap:6px;padding:4px 13px;border:0;border-radius:999px;background:none;color:var(--muted);font:12.5px 'Segoe UI',system-ui,sans-serif;cursor:pointer}
+.apr-dtabs button:hover{color:var(--text)}
+.apr-dtabs button i{font-size:11px}
+.apr-dtabs button b{font-weight:400;opacity:.7}
+.apr-dtabs button.on{background:var(--lav);color:var(--on-accent,var(--page));font-weight:700}
+.apr-box{margin-top:-4px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.apr-box[hidden]{display:none}
+.apr-it{padding:8px 12px}
+.apr-it+.apr-it{border-top:1px solid var(--line-soft)}
+.apr-it-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px;font:12.5px/1.6 'Cascadia Code',Consolas,monospace}
+.apr-it-h b{color:var(--lav-t);font-weight:600}
+.apr-it-h i{margin-left:-6px;color:var(--muted);font-style:normal}
+.apr-it-h .p{color:var(--faint)}
+.apr-it-h em{min-width:0;color:var(--sky);font-style:normal;overflow-wrap:anywhere}
+.apr-it-d{margin-top:2px;color:var(--muted);font-size:12.5px;line-height:1.5}
+.apr-none{margin:0;padding:8px 12px;color:var(--faint);font-size:12.5px}
 .apr-who{display:inline-flex;align-items:center;gap:5px;margin:0 4px 2px 0;padding:1px 9px;border:1px solid currentColor;border-radius:999px;font-size:11.5px;font-weight:700;line-height:1.5;white-space:nowrap}
 .apr-who i{font-size:10px}
 .apr-who-player{color:var(--sky)}
 .apr-who-actor{color:var(--gold)}
 .apr-who-creature{color:var(--meadow)}
 .apr-who-drop,.apr-who-any{color:var(--rose)}
-.apr-p .apr-enum{background:var(--input);color:var(--ed-mw-const)}
-.apr-opt{margin-top:8px}
-.apr-prev-h{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
-.apr-prev-h .field-lab{margin:0}
+.apr-it-d .apr-enum{background:var(--input);color:var(--ed-mw-const)}
+
+/* Ghi chú: thanh màu bên trái; warn = lớp nội bộ / không có tài liệu */
+.apr-note{display:flex;gap:10px;padding:9px 12px;border-left:3px solid var(--sky);border-radius:8px;background:var(--sky-s);color:var(--text);font-size:12.5px;line-height:1.5}
+.apr-note>i{margin-top:3px;color:var(--sky)}
+.apr-note.warn{border-left-color:var(--rose);background:var(--rose-s)}
+.apr-note.warn>i{color:var(--rose)}
+
+.apr-opt{margin-top:-4px}
+.apr-prev-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:-6px;color:var(--muted);font-size:12.5px}
+.apr-prev-h>span i{margin-right:6px;color:var(--lav)}
 .apr-copy{height:28px;padding:0 12px;font-size:12.5px}
-.apr-prev{margin-top:6px;white-space:pre-wrap;overflow-wrap:anywhere}
+.apr-prev{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 /* #endregion */
 
 /* #region [Narrow] */
