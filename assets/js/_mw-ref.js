@@ -351,11 +351,19 @@
     if (r.note) h.push('<p class="field-hint">' + esc(r.note) + '</p>');
     if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
     h.push('<div class="apr-prev-h"><span class="field-lab">' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
-    h.push('<pre class="evf-preview apr-prev">' + esc(plainOf(r, o)) + '</pre>');
+    h.push('<pre class="evf-preview apr-prev">' + codeOf(plainOf(r, o)) + '</pre>');
     return h.join('');
   }
 
   /** <summary>Đoạn chèn ở dạng chữ thường (bỏ cú pháp ô điền của snippet).</summary> */
+  /** <summary>Tên trong danh sách, tô màu như trong code (module, hàm API, sự kiện, hằng).</summary> */
+  function nameOf(r){
+    var kind = r.k === 'ev' ? 'event' : r.k === 'enum' || r.k === 'mod' ? 'const' : r.k === 'trig' || r.k === 'glob' || r.k === 'lua' ? 'fn' : null;
+    return kind && S.syntax ? S.syntax.nameHtml(r.name, kind) : S.ui.esc(r.name);
+  }
+  /** <summary>Khung "Sẽ chèn": code tô màu theo bộ màu code đang dùng.</summary> */
+  function codeOf(text){ return S.syntax ? S.syntax.html(text) : S.ui.esc(text); }
+
   function plainOf(r, o){
     return r.snip(o).replace(/\$\{\d+:((?:\\.|[^}])*)\}/g, '$1').replace(/\$\d+/g, '').replace(/\\([\\$}])/g, '$1').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
   }
@@ -544,7 +552,7 @@
             if (t.ids) return '<div class="evf-item idp-item' + on + '" role="option" data-n="' + esc(r.name) + '"><em>' + esc(r.name) + '</em><div><b>' + esc(r.label) + '</b>' + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '') + '</div></div>';
             return '<div class="evf-item apr-row' + on + (r.unknown || r.internal ? ' unknown' : '') + '" role="option" data-n="' + esc(r.name) + '">' +
               (k === 'all' ? '<i class="apr-dot apr-' + r.k + '" title="' + esc(tr(tabOf(r.k).name)) + '"></i>' : r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '<i></i>') +
-              '<b>' + esc(r.name) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
+              '<b>' + nameOf(r) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
           }).join('') : '<p class="evf-empty">' + esc(tr('Nothing matches.')) + '</p>';
           d.querySelector('#aprCount').textContent = S.i18n.tn(res.length, '{0} result', '{0} results').replace(String(res.length), res.length.toLocaleString(nf()));
           pager.hidden = res.length <= PAGE;
@@ -597,7 +605,7 @@
         list.addEventListener('click', function(e){ var it = e.target.closest('.evf-item'); if (it) choose(it.dataset.n); });
         list.addEventListener('dblclick', function(e){ if (e.target.closest('.evf-item')) d.querySelector('[data-x=ok]').click(); });
         det.addEventListener('change', function(e){
-          if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.textContent = plainOf(r, opts); }
+          if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.innerHTML = codeOf(plainOf(r, opts)); }
         });
         det.addEventListener('click', function(e){
           if (!e.target.closest('[data-copy]')) return;

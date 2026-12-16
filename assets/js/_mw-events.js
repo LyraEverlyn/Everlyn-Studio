@@ -525,7 +525,7 @@
           list.innerHTML = arr.length ? arr.map(function(n){
             var ev = data.e[n];
             return '<div class="evf-item' + (n === sel ? ' on' : '') + (ev.u ? ' unknown' : '') + '" role="option" data-ev="' + esc(n) + '">' +
-              '<b>' + esc(n) + '</b><span>' + esc(txt(ev.d)) + '</span></div>';
+              '<b>' + (S.syntax ? S.syntax.nameHtml(n, 'event') : esc(n)) + '</b><span>' + esc(txt(ev.d)) + '</span></div>';
           }).join('') : '<p class="evf-empty">' + esc(t('No event matches.')) + '</p>';
           renderDetail();
           var on = list.querySelector('.on');
@@ -563,7 +563,9 @@
         }
         function preview(){
           var pv = det.querySelector('#evfPrev');
-          if (pv && sel) pv.textContent = build(sel, opts()).replace(/\$0/, '').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
+          if (!pv || !sel) return;
+          var code = build(sel, opts()).replace(/\$0/, '').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
+          if (S.syntax) pv.innerHTML = S.syntax.html(code); else pv.textContent = code;
         }
         function pick(n){ sel = n; list.querySelectorAll('.evf-item').forEach(function(x){ x.classList.toggle('on', x.dataset.ev === n); }); renderDetail(); }
         function move(dlt){
