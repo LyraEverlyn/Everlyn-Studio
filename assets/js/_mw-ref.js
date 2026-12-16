@@ -382,51 +382,47 @@
     return h.join('');
   }
 
-  /** <summary>Một dòng tham số / giá trị trả về: "tên : kiểu" rồi mô tả ở dòng dưới.</summary> */
+  /** <summary>Một dòng của bảng tham số / giá trị trả về: cột trái tên + kiểu, cột phải mô tả.</summary> */
   function itemHtml(p, full){
     var who = p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '';
     var d = who + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '');
-    return '<div class="apr-it"><div class="apr-it-h"><b>' + esc(p.n || '—') + '</b>' + (p.opt ? '<i>?</i>' : '') + '<span class="p">:</span><em>' + (full ? typeHtml(p.t) : esc(typeShort(p.t))) + '</em></div>' + (d.trim() ? '<div class="apr-it-d">' + d + '</div>' : '') + '</div>';
+    return '<div class="apr-k"><b>' + esc(p.n || '—') + (p.opt ? '<i>?</i>' : '') + '</b><em>' + (full ? typeHtml(p.t) : esc(typeShort(p.t))) + '</em></div><div class="apr-v">' + (d.trim() || '<span class="apr-nod">—</span>') + '</div>';
   }
 
   /**
-   * <summary>Khung tài liệu: đầu mục (loại, tên, mô tả) → khối chữ ký mở rộng → tab Tham số / Trả về → ghi chú → Sẽ chèn.</summary>
-   * <param name="o">Tùy chọn của hộp: locals (lưu kết quả vào biến local), dtab (tab đang mở: 'p' | 'r').</param>
+   * <summary>Khung tài liệu, ba phần: đầu (loại, tên, mô tả) | thân cuộn (chữ ký mở rộng, Tham số, Trả về, ghi chú) | đáy (Sẽ chèn).</summary>
+   * <param name="o">Tùy chọn của hộp: locals (lưu kết quả vào biến local).</param>
    */
   function detailHtml(r, o){
     if (!r) return '<p class="evf-empty">' + esc(tr('Nothing selected.')) + '</p>';
     var t = tabOf(r.k), h = [];
-    h.push('<div class="apr-head">');
+    h.push('<div class="apr-dh">');
     h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(tr(t.one || t.name)) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">' + esc(tr('internal')) + '</span>' : '') + (r.scope ? '<span class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</span>' : '') + '</div>');
     h.push('<h4>' + (r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '') + esc(r.label ? r.label : r.name) + (r.params ? '<small>' + esc(sigShort(r.params)) + '</small>' : '') + '</h4>');
     if (r.label) h.push('<p class="apr-id">ID <b>' + esc(r.name) + '</b></p>');
     if (r.doc) h.push('<p class="evf-desc">' + mdLite(r.doc) + '</p>');
     if (r.value != null) h.push('<p class="apr-val">' + esc(tr('Value')) + ' <code>' + esc(r.value) + '</code></p>');
-    h.push('</div>');
+    h.push('</div><div class="apr-db">');
 
     var ev = r.k === 'ev', sig = r.params && !ev && (r.params.length || (r.rets && r.rets.length));
     if (sig) h.push(sigHtml(r));
-
-    // Tab: Tham số luôn có (trừ mục không phải hàm), Trả về chỉ khi có giá trị trả về
-    var tabs = [];
-    if (r.params && (r.params.length || !ev)) tabs.push({ id: 'p', icon: 'fa-sliders', name: ev ? tr('Handler parameters (e.name)') : tr('Parameters'), n: r.params.length, items: r.params, empty: tr('No parameters.') });
-    if (r.rets && r.rets.length) tabs.push({ id: 'r', icon: 'fa-arrow-turn-down', name: tr('Returns'), n: r.rets.length, items: r.rets, more: r.retsMore });
     if (r.unknown) h.push('<p class="field-hint">' + esc(tr('Parameters for this event are not known yet.')) + '</p>');
-    if (tabs.length) {
-      var on = tabs.filter(function(x){ return x.id === o.dtab; })[0] || tabs[0];
-      h.push('<div class="apr-dtabs" role="tablist">' + tabs.map(function(x){ return '<button type="button" role="tab" data-dtab="' + x.id + '"' + (x === on ? ' class="on" aria-selected="true"' : '') + '><i class="fa-solid ' + x.icon + '"></i>' + esc(x.name) + '<b>' + x.n + '</b></button>'; }).join('') + '</div>');
-      tabs.forEach(function(x){
-        h.push('<div class="apr-box" data-dpane="' + x.id + '"' + (x === on ? '' : ' hidden') + '>');
-        if (!x.items.length) h.push('<p class="apr-none">' + esc(x.empty) + '</p>');
-        x.items.forEach(function(p){ if (!p.ig) h.push(itemHtml(p, !sig)); });
-        if (x.more) h.push('<div class="apr-it"><div class="apr-it-h"><b>…</b></div></div>');
-        h.push('</div>');
-      });
+    function sec(name, items, more, empty){
+      h.push('<div class="apr-sec"><div class="apr-lab">' + esc(name) + '</div>');
+      if (!items.length) { h.push('<p class="apr-none">' + esc(empty) + '</p></div>'); return; }
+      h.push('<div class="apr-tbl">');
+      items.forEach(function(p){ if (!p.ig) h.push(itemHtml(p, !sig)); });
+      if (more) h.push('<div class="apr-k"><b>…</b></div><div class="apr-v"></div>');
+      h.push('</div></div>');
     }
+    if (r.params && (r.params.length || !ev)) sec(ev ? tr('Handler parameters (e.name)') : tr('Parameters'), r.params, false, tr('No parameters.'));
+    if (r.rets && r.rets.length) sec(tr('Returns'), r.rets, r.retsMore);
     if (r.note) h.push('<div class="apr-note' + (r.k === 'trig' || r.internal ? ' warn' : '') + '"><i class="fa-solid ' + (r.k === 'trig' || r.internal ? 'fa-triangle-exclamation' : 'fa-circle-info') + '"></i><div>' + esc(r.note) + '</div></div>');
+    h.push('</div><div class="apr-df">');
     h.push('<div class="apr-prev-h"><span><i class="fa-solid fa-code"></i>' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
     h.push('<pre class="evf-preview apr-prev">' + codeOf(plainOf(r, o)) + '</pre>');
     if (r.rets && r.rets.length && !ev) h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
+    h.push('</div>');
     return h.join('');
   }
 
@@ -529,23 +525,21 @@
           if (t === '-') return '<hr class="apr-sep">';
           return '<button role="tab" data-apt="' + t.id + '"><i class="' + t.icon + '"></i> ' + esc(tr(t.name)) + '<small data-cnt="' + t.id + '"></small></button>';
         }).join('') + '</div>' +
-        '<div class="apr-pane">' +
+        // Khung danh sách: lọc + số kết quả ở đầu, danh sách cuộn ở giữa, chia trang ở đáy
+        '<div class="apr-card apr-lcard">' +
           '<div class="apr-top">' +
             '<div class="field apr-grp"><select id="aprG" aria-label="' + esc(tr('Filter by group')) + '"></select></div>' +
             '<span class="apr-count" id="aprCount"></span>' +
           '</div>' +
-          '<div class="apr-main">' +
-            '<div class="apr-col">' +
-              '<div class="evf-list apr-list" id="aprList" role="listbox" tabindex="-1"></div>' +
-              '<div class="idp-pager" id="aprPager">' +
-                '<button class="btn idp-pg" data-pg="-1" title="' + esc(tr('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
-                '<span id="aprMore"></span>' +
-                '<button class="btn idp-pg" data-pg="1" title="' + esc(tr('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="evf-detail apr-detail" id="aprDetail"></div>' +
+          '<div class="evf-list apr-list" id="aprList" role="listbox" tabindex="-1"></div>' +
+          '<div class="idp-pager apr-pager" id="aprPager">' +
+            '<button class="btn idp-pg" data-pg="-1" title="' + esc(tr('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
+            '<span id="aprMore"></span>' +
+            '<button class="btn idp-pg" data-pg="1" title="' + esc(tr('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
           '</div>' +
         '</div>' +
+        // Khung tài liệu: đầu cố định, thân cuộn, "Sẽ chèn" ghim ở đáy (detailHtml dựng ba phần)
+        '<div class="apr-card evf-detail apr-detail" id="aprDetail"></div>' +
       '</div>' +
       // Chân hộp: ngôn ngữ tài liệu (một cài đặt chung cho cả app) bên trái, nút bên phải
       '<div class="dlg-acts apr-acts"><button class="apr-langlink" data-apr-lang title="' + esc(tr('Docs language for the whole app: suggestions, hovers, events and this box')) + '">' +
@@ -651,7 +645,7 @@
             });
             return;
           }
-          det.innerHTML = detailHtml(r, opts); det.scrollTop = 0;
+          det.innerHTML = detailHtml(r, opts);
           // Chỉ "Replace" khi mục đang chọn cùng loại với tên dưới con trỏ (vd hàm thay hàm); loại khác thì chèn mới
           var okb = d.querySelector('[data-x=ok]');
           if (okb && editor) okb.textContent = tr(sameKind(r) ? 'Replace' : 'Insert');
@@ -683,14 +677,6 @@
           if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.innerHTML = codeOf(plainOf(r, opts)); }
         });
         det.addEventListener('click', function(e){
-          // Tab Tham số / Trả về: chỉ ẩn hiện, nhớ tab đang mở khi chuyển sang mục khác
-          var tb = e.target.closest('[data-dtab]');
-          if (tb) {
-            opts.dtab = tb.dataset.dtab;
-            det.querySelectorAll('[data-dtab]').forEach(function(x){ var y = x === tb; x.classList.toggle('on', y); if (y) x.setAttribute('aria-selected', 'true'); else x.removeAttribute('aria-selected'); });
-            det.querySelectorAll('[data-dpane]').forEach(function(x){ x.hidden = x.dataset.dpane !== opts.dtab; });
-            return;
-          }
           if (!e.target.closest('[data-copy]')) return;
           var r = rowByName(cur);
           if (r) copy(plainOf(r, opts));
