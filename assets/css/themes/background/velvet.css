@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Velvet – nền vùng code của combo Velvet.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Velvet] */
+:root{
+  --ed-base:dark; --ed-bg:#292A44; --ed-line:#2F304D; --ed-sel:#44456B; --ed-gutter:#5B5C78; --ed-gutter-on:#F1EFF7; --ed-cursor:#FF6F9F;
+  --ed-guide:rgba(157,165,180,.16); --ed-guide-on:rgba(157,165,180,.55);
+}
+/* #endregion */

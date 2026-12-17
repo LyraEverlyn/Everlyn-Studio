@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Midnight – nền vùng code của combo Midnight Mint.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Midnight] */
+:root{
+  --ed-base:dark; --ed-bg:#242938; --ed-line:#2A3041; --ed-sel:#3A4360; --ed-gutter:#54596E; --ed-gutter-on:#E4F0FB; --ed-cursor:#5DE4C7;
+  --ed-guide:rgba(166,172,205,.16); --ed-guide-on:rgba(166,172,205,.55);
+}
+/* #endregion */

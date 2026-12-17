@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Daylight – nền trắng tinh cho vùng code.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Daylight] */
+:root{
+  --ed-base:light; --ed-bg:#FFFFFF; --ed-line:#F3F7FC; --ed-sel:#ADD6FF; --ed-gutter:#9AA4B0; --ed-gutter-on:#333333; --ed-cursor:#000000;
+  --ed-guide:rgba(0,0,139,.14); --ed-guide-on:rgba(0,0,139,.45);
+}
+/* #endregion */

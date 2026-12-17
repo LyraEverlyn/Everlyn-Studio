@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Onyx – nền vùng code của combo Onyx.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Onyx] */
+:root{
+  --ed-base:dark; --ed-bg:#282C34; --ed-line:#2C313C; --ed-sel:#3E4451; --ed-gutter:#495162; --ed-gutter-on:#ABB2BF; --ed-cursor:#528BFF;
+  --ed-guide:rgba(171,178,191,.16); --ed-guide-on:rgba(171,178,191,.55);
+}
+/* #endregion */

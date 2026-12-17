@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Carbon – neutral dark, calm and clear.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Carbon] */
+:root{
+  --page:#2B2D30; --panel:#2B2D30; --surface:#313337; --row:#393B40; --row-on:#43454A; --input:#1E1F22;
+  --text:#DFE1E5; --muted:#9EA0A8; --faint:#6F737A; --line:#1E1F22; --line-soft:#35373B;
+  --lav:#548AF7; --lav-d:#3574F0; --lav-s:rgba(84,138,247,.14); --lav-t:#A8C4FB;
+  --sky:#56A8F5; --sky-s:rgba(86,168,245,.14); --meadow:#6AAB73; --rose:#F75464;
+  --on-accent:#2B2D30; --btn-lav-d:#24509F; --grp:#A9B7C5; --gold-ic:#A9B7C5;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(84,138,247,.12),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(86,168,245,.08),transparent 70%),#2B2D30;
+  --ic-project:#548AF7; --ic-folder:#A1A3AB; --ic-lua:#56A8F5; --ic-json:#A1A3AB; --ic-file:#9EA0A8;
+  --card:#313337; --card-h:#393B40; --card-shadow:0 3px 0 #18191B; --rose-s:rgba(247,84,100,.14);
+  --overlay:rgba(6,8,12,.66); --star:rgba(235,240,250,.6); --scroll:rgba(158,160,168,.2); --scroll-h:rgba(158,160,168,.34);
+  --status:#2B2D30; --on-status:#9EA0A8;
+}
+/* #endregion */

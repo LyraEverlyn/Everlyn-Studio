@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Carbon – nền vùng code của combo Carbon.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Carbon] */
+:root{
+  --ed-base:dark; --ed-bg:#1E1F22; --ed-line:#26282E; --ed-sel:#214283; --ed-gutter:#4B5059; --ed-gutter-on:#A1A3AB; --ed-cursor:#CED0D6;
+  --ed-guide:rgba(161,163,171,.16); --ed-guide-on:rgba(161,163,171,.55);
+}
+/* #endregion */

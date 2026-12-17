@@ -1,0 +1,14 @@
+/**
+ * <summary>
+ * [Code colors] Mint – màu chữ code của combo Midnight Mint (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Mint] */
+:root{
+  --ed-fg:#E4F0FB; --ed-comment:#676E95; --ed-keyword:#5DE4C7; --ed-string:#89DDFF; --ed-number:#F087BD; --ed-func:#ADD7FF; --ed-global:#91B4D5; --ed-op:#A6ACCD;
+  --ed-mw-module:#5FB3A1; --ed-mw-method:#ADD7FF; --ed-mw-const:#FCC5E9; --ed-mw-event:#89DDFF; --ed-mw-param:#C5B4F0;
+  --ed-br1:#ADD7FF; --ed-br2:#5DE4C7; --ed-br3:#F087BD;
+}
+/* #endregion */
