@@ -5,8 +5,9 @@
  *   Mô tả có thể bỏ trống (skin); mô tả nhiều dòng (phù phép: từng cấp) giữ xuống dòng.
  *   Thêm loại mới: thêm một mục vào CATS (và tệp .json cùng dạng), không phải sửa chỗ nào khác.
  * - Hộp "Insert ID" (phím tắt mặc định Ctrl+Alt+I, đổi trong Editor settings, hoặc nút # ID trên thanh dưới editor):
- *   đầu hộp giống hộp cài đặt (tiêu đề trái, ô tìm viên thuốc ở giữa, X phải), loại ở thanh dọc bên trái,
- *   danh sách trong một khung (số kết quả ở đầu, chia trang ở đáy). Tìm theo tên (không cần dấu), số ID hoặc mô tả,
+ *   đầu hộp giống hộp cài đặt (tiêu đề trái, ô tìm viên thuốc ở giữa, X phải), ba khung cùng mép:
+ *   loại | danh sách gọn (ảnh nhỏ, ID, tên; số kết quả ở đầu, chia trang ở đáy) | khung xem (ảnh lớn, mô tả, "Sẽ chèn").
+ *   Ảnh khối / vật phẩm lấy theo ID từ kho ảnh MWItemjpg (xem IMG). Tìm theo tên (không cần dấu), số ID hoặc mô tả,
  *   chèn số ID (kèm tên trong chú thích nếu muốn).
  *   Con trỏ đang ở trên một số: hộp mở sẵn ID đó và nút chính thành "Replace" (chọn lại ID).
  * - Đoán loại theo ngữ cảnh: tên tham số của hàm đang gọi (blockid, itemid, actorid...) hoặc tên biến được gán (local blockid = 12).
@@ -25,14 +26,20 @@
    * <summary>Các loại ID. param = tên tham số / tên biến thuộc loại này. Loại sau (trong danh sách) không ghi đè loại trước.</summary>
    */
   var CATS = [
-    { id: 'block', name: 'Blocks', one: 'Block', icon: 'fa-solid fa-cube', file: 'blocks.json', param: /block(?!range)/i },
-    { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', param: /item(?!num|ix|cnt|count)|equipid/i },
+    { id: 'block', name: 'Blocks', one: 'Block', icon: 'fa-solid fa-cube', file: 'blocks.json', img: true, param: /block(?!range)/i },
+    { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', img: true, param: /item(?!num|ix|cnt|count)|equipid/i },
     { id: 'creature', name: 'Creatures', one: 'Creature', icon: 'fa-solid fa-paw', file: 'creatures.json', param: /^(target)?actorid$|creature(?!s?group)|monster|mobid/i },
     // Actor:addEnchant(objid, slot, enchantId, enchantLevel) / removeEnchant: enchantId (không phải enchantLevel)
     { id: 'enchant', name: 'Enchantments', one: 'Enchantment', icon: 'fa-solid fa-wand-magic-sparkles', file: 'enchant.json', param: /enchant(?!s?(level|lv|lvl|list|num|count))/i },
     // Player:openDevGoodsSkinBuyDialog(playerid, skin, desc) / openDevGoodsSkinDetail
     { id: 'skin', name: 'Skins', one: 'Skin', icon: 'fa-solid fa-shirt', file: 'skin.json', param: /^skin(id)?$|skinid/i }
   ];
+  /**
+   * <summary>Ảnh khối / vật phẩm (JPG 103×103, khối và vật phẩm dùng chung số ID). Loại có img: true mới hiện ảnh.
+   * Không phải ID nào cũng có ảnh (404): hiện ô icon thay thế và nhớ lại để không tải lại trong phiên.</summary>
+   */
+  var IMG = 'https://raw.githubusercontent.com/Minisquid2718/MWItemjpg/refs/heads/main/';
+  var noImg = new Set();
   /** <summary>Số dòng mỗi trang của hộp chọn (nút mũi tên để sang trang).</summary> */
   var PAGE = 200;
   //#endregion
@@ -190,9 +197,11 @@
   }
 
   /** <summary>Chèn / thay ID trong editor. Thay cả chú thích tên cũ --[[...]] ngay sau số (nếu có).</summary> */
+  /** <summary>Chữ sẽ chèn cho một ID: số, kèm tên trong chú thích nếu chọn.</summary> */
+  function textOf(r, withName){ return String(r[0]) + (withName ? ' --[[' + r[1].replace(/\]\]/g, '] ]') + ']]' : ''); }
+
   function put(editor, range, r, withName){
-    var model = editor.getModel(), text = String(r[0]);
-    if (withName) text += ' --[[' + r[1].replace(/\]\]/g, '] ]') + ']]';
+    var model = editor.getModel(), text = textOf(r, withName);
     var rg = range || editor.getSelection();
     if (range) {
       var rest = model.getLineContent(range.startLineNumber).slice(range.endColumn - 1), m = /^\s*--\[\[[^\]]*\]\]/.exec(rest);
@@ -202,6 +211,12 @@
     editor.pushUndoStop();
     editor.executeEdits('mw-ids', [{ range: rg, text: text, forceMoveMarkers: true }]);
     editor.pushUndoStop();
+  }
+
+  /** <summary>Ô ảnh của một ID. Mọi loại đều có ô; loại chưa có nguồn ảnh (img không bật) hoặc ID thiếu ảnh: ô icon của loại. cls: idp-thumb (danh sách) hoặc idp-hero-im (khung xem).</summary> */
+  function imgHtml(c, id, cls){
+    if (!c.img || noImg.has(id)) return '<span class="idp-im ' + cls + ' none"><i class="' + c.icon + '"></i></span>';
+    return '<span class="idp-im ' + cls + '"><img src="' + IMG + id + '.jpg" alt="" loading="lazy" decoding="async" data-img="' + id + '"></span>';
   }
 
   /** <summary>Định dạng số theo ngôn ngữ giao diện (2,040 / 2.040).</summary> */
@@ -223,7 +238,7 @@
       '<div class="sd-head"><h3>' + esc(t(title)) + '</h3>' +
         '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search by name, ID or description')) + '" aria-label="' + esc(t('Search by name, ID or description')) + '"></div>' +
         '<button class="sd-x" data-x="cancel" title="' + esc(t('Close (Esc)')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
-      '<div class="side-dlg idp">' +
+      '<div class="side-dlg idp idp3">' +
         '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + CATS.map(function(c){
           return '<button role="tab" data-idk="' + c.id + '"><i class="' + c.icon + '"></i> <span>' + esc(t(c.name)) + '</span><small data-cnt="' + c.id + '"></small></button>';
         }).join('') + '</div>' +
@@ -240,6 +255,8 @@
             '<button class="btn idp-pg" data-pg="1" title="' + esc(t('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
           '</div>' +
         '</div>' +
+        // Khung xem: ảnh lớn, tên, ID, mô tả đầy đủ; "Sẽ chèn" ghim ở đáy
+        '<div class="idp-card idp-det" id="idpDet"></div>' +
       '</div>' +
       // Chân hộp: tùy chọn chú thích tên bên trái, nút bên phải
       '<div class="dlg-acts idp-acts">' +
@@ -254,20 +271,29 @@
       onOpen: function(d){
         d.classList.add('idp-dlg');
         var q = d.querySelector('#idpQ'), list = d.querySelector('#idpList'), more = d.querySelector('#idpMore'), pager = d.querySelector('#idpPager');
-        var count = d.querySelector('#idpCount'), kindEl = d.querySelector('#idpKind');
+        var count = d.querySelector('#idpCount'), kindEl = d.querySelector('#idpKind'), det = d.querySelector('#idpDet');
+        // Ảnh không có (404): đổi thành ô icon, nhớ lại để lần sau không tải nữa
+        d.addEventListener('error', function(e){
+          var im = e.target;
+          if (!im || im.tagName !== 'IMG' || !im.dataset.img) return;
+          noImg.add(+im.dataset.img);
+          var box = im.parentNode; box.classList.add('none'); box.innerHTML = '<i class="' + cat(kind).icon + '"></i>';
+        }, true);
         function tab(k){
           kind = k; last.kind = k;
           d.querySelectorAll('[data-idk]').forEach(function(b){ var on = b.dataset.idk === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
           q.value = last.q[k] || '';
           if (kindEl) kindEl.innerHTML = '<i class="' + cat(k).icon + '"></i> ' + esc(t(cat(k).name));
           count.textContent = '';
-          cur = pick != null && find(k, pick) ? pick : last.sel[k] || null;
-          pick = null;
+          /** <summary>ID mở sẵn: số dưới con trỏ (nếu có trong loại này), không thì ID chọn lần trước. Chạy lại khi dữ liệu vừa tải xong.</summary> */
+          function startAt(){ cur = pick != null && find(k, pick) ? pick : last.sel[k] || null; pick = null; }
           if (!data[k]) {
-            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> ' + esc(t('Loading…')) + '</p>'; pager.hidden = true;
-            load(k).then(function(){ if (kind === k) { counts(); render(); } }, function(){ if (kind === k) list.innerHTML = '<p class="evf-empty">' + esc(t('Could not load the list. Check your connection and try again.')) + '</p>'; });
+            cur = null;
+            list.innerHTML = '<p class="evf-empty"><i class="fa-solid fa-spinner fa-spin"></i> ' + esc(t('Loading…')) + '</p>'; pager.hidden = true; detail();
+            load(k).then(function(){ if (kind === k) { startAt(); counts(); render(); } }, function(){ if (kind === k) list.innerHTML = '<p class="evf-empty">' + esc(t('Could not load the list. Check your connection and try again.')) + '</p>'; });
             return;
           }
+          startAt();
           render();
         }
         function counts(){ CATS.forEach(function(c){ var s = d.querySelector('[data-cnt="' + c.id + '"]'); if (s && data[c.id]) s.textContent = data[c.id].rows.length.toLocaleString(nf()); }); }
@@ -277,15 +303,15 @@
         function render(to){
           var dd = data[kind];
           if (!dd) return;
-          var res = search(dd, q.value), pages = Math.max(1, Math.ceil(res.total / PAGE));
+          var c = cat(kind), res = search(dd, q.value), pages = Math.max(1, Math.ceil(res.total / PAGE));
           var r0 = cur != null ? dd.byId.get(cur) : null, at = r0 ? res.list.indexOf(r0) : -1;
           if (to != null) { page = Math.max(0, Math.min(pages - 1, to)); r0 = null; }
           else page = at >= 0 ? Math.floor(at / PAGE) : 0;
           shownList = res.list.slice(page * PAGE, page * PAGE + PAGE);
           if (!r0 || shownList.indexOf(r0) < 0) cur = shownList.length ? shownList[0][0] : null;
           list.innerHTML = shownList.length ? shownList.map(function(r){
-            return '<div class="evf-item idp-item' + (r[0] === cur ? ' on' : '') + '" role="option" data-id="' + r[0] + '">' +
-              '<em>' + r[0] + '</em><div><b>' + esc(r[1]) + '</b>' + (r[2] ? '<span>' + esc(r[2]) + '</span>' : '') + '</div></div>';
+            return '<div class="evf-item idp-item idp-row' + (r[0] === cur ? ' on' : '') + '" role="option" data-id="' + r[0] + '" title="' + esc(r[1]) + '">' +
+              imgHtml(c, r[0], 'idp-thumb') + '<em>' + r[0] + '</em><b>' + esc(r[1]) + '</b></div>';
           }).join('') : '<p class="evf-empty">' + esc(t('No {0} match.', t(cat(kind).name).toLowerCase())) + '</p>';
           // "201–400 of 2,040" + mũi tên trang trước / sau
           pager.hidden = !res.total;
@@ -296,8 +322,21 @@
           pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
           if (to != null) list.scrollTop = 0;
           var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
+          detail();
         }
-        function choose(id){ cur = id; last.sel[kind] = id; list.querySelectorAll('.idp-item').forEach(function(x){ x.classList.toggle('on', +x.dataset.id === id); }); }
+        /** <summary>Vẽ khung xem cho ID đang chọn: ảnh lớn, loại, tên, ID, mô tả đầy đủ, "Sẽ chèn" ở đáy.</summary> */
+        function detail(){
+          var c = cat(kind), r = cur != null && data[kind] ? find(kind, cur) : null;
+          if (!r) { det.innerHTML = '<p class="evf-empty">' + esc(t(data[kind] ? 'Pick an ID on the left to see it here.' : 'Loading…')) + '</p>'; return; }
+          det.innerHTML =
+            '<div class="idp-det-body">' +
+              '<div class="idp-hero">' + imgHtml(c, r[0], 'idp-hero-im') +
+                '<div><span class="apr-badge apr-' + c.id + '">' + esc(t(c.one)) + '</span><h4>' + esc(r[1]) + '</h4><div class="idp-num">ID <b>' + r[0] + '</b></div></div></div>' +
+              (r[2] ? '<p class="idp-desc">' + esc(r[2]) + '</p>' : '<p class="idp-desc none">' + esc(t('No description.')) + '</p>') +
+            '</div>' +
+            '<div class="idp-det-foot"><small><i class="fa-solid fa-code"></i> ' + esc(t('Inserts')) + '</small><code>' + esc(textOf(r, d.querySelector('#idpName').checked)) + '</code></div>';
+        }
+        function choose(id){ cur = id; last.sel[kind] = id; list.querySelectorAll('.idp-item').forEach(function(x){ x.classList.toggle('on', +x.dataset.id === id); }); detail(); }
         function move(dl){
           if (!shownList.length) return;
           var i = -1; shownList.forEach(function(r, j){ if (r[0] === cur) i = j; });
@@ -314,7 +353,7 @@
         });
         list.addEventListener('click', function(e){ var it = e.target.closest('.idp-item'); if (it) choose(+it.dataset.id); });
         list.addEventListener('dblclick', function(e){ if (e.target.closest('.idp-item')) d.querySelector('[data-x=ok]').click(); });
-        d.querySelector('#idpName').addEventListener('change', function(e){ S.prefs.set('idComment', e.target.checked); });
+        d.querySelector('#idpName').addEventListener('change', function(e){ S.prefs.set('idComment', e.target.checked); detail(); });
         counts();
         tab(kind);
         loadAll().then(counts);
