@@ -746,6 +746,8 @@
     "Name": "Tên",
     "Pick another ID": "Chọn ID khác",
     "Loading…": "Đang tải…",
+    "Pick an ID on the left to see it here.": "Chọn một ID bên trái để xem ở đây.",
+    "No description.": "Chưa có mô tả.",
     "Could not load the list. Check your connection and try again.": "Không tải được danh sách. Hãy kiểm tra kết nối rồi thử lại.",
     "No {0} match.": "Không có {0} nào khớp.",
     "{0}–{1} of {2}": "{0}–{1} / {2}",

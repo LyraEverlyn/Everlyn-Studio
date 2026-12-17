@@ -8,8 +8,9 @@
 
 /* #region [Layout] Thanh loại | khung danh sách, cùng chiều cao */
 .idp-root{display:contents}
-.dlg.wide.idp-dlg{width:min(980px,100%)}
+.dlg.wide.idp-dlg{width:min(1120px,100%)}
 .side-dlg.idp:not(.apr){align-items:stretch;height:min(64vh,580px)}
+.side-dlg.idp3{display:grid;grid-template-columns:196px minmax(280px,1fr) minmax(280px,.9fr);gap:14px}
 .idp:not(.apr)>.side-tabs{height:100%;overflow:auto;align-content:flex-start}
 .idp .side-tabs button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .idp .side-tabs button small{margin-left:auto;padding-left:8px;color:inherit;font:500 11px 'Cascadia Code',Consolas,monospace;opacity:.7}
@@ -29,6 +30,34 @@
 .idp-pg:disabled{opacity:.35;cursor:default}
 /* #endregion */
 
+/* #region [Image] Ô ảnh khối / vật phẩm (ảnh nền tối sẵn); thiếu ảnh: ô icon */
+.idp-im{flex:none;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line-soft);border-radius:8px;background:#2E3138}
+.idp-im img{display:block;width:100%;height:100%;object-fit:cover}
+.idp-im.none{background:var(--input);color:var(--muted)}
+.idp-im i{margin:0;line-height:1}
+.idp-item .idp-im{display:grid;-webkit-line-clamp:none}
+.idp-thumb{width:30px;height:30px;border-radius:7px}
+.idp-thumb.none i{font-size:12px}
+.idp-hero-im{width:112px;height:112px;border-radius:14px}
+.idp-hero-im.none i{font-size:30px}
+/* #endregion */
+
+/* #region [Detail] Khung xem: thân cuộn, "Sẽ chèn" ghim đáy */
+.idp-det{position:relative}
+.idp-det>.evf-empty{margin:auto;padding:20px;text-align:center}
+.idp-det-body{flex:1;min-height:0;overflow:auto;padding:18px}
+.idp-hero{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+.idp-hero>div{min-width:0}
+.idp-hero h4{margin:6px 0 4px;color:var(--text);font:600 18px 'Lora',Georgia,serif;overflow-wrap:anywhere}
+.idp-num{color:var(--muted);font:12.5px 'Cascadia Code',Consolas,monospace}
+.idp-num b{color:var(--sky)}
+.idp-desc{margin:0;color:var(--muted);font-size:13px;line-height:1.6;white-space:pre-line}
+.idp-desc.none{font-style:italic;opacity:.7}
+.idp-det-foot{flex:none;padding:12px 18px 14px;border-top:1px solid var(--line-soft)}
+.idp-det-foot small{display:flex;align-items:center;gap:6px;margin-bottom:6px;color:var(--muted);font-size:12px}
+.idp-det-foot code{display:block;overflow:hidden;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--input);color:var(--ed-number,var(--text));font:13px 'Cascadia Code',Consolas,monospace;text-overflow:ellipsis;white-space:nowrap}
+/* #endregion */
+
 /* #region [Foot] Tùy chọn chú thích tên bên trái, Cancel / Insert bên phải */
 .idp-acts{align-items:center;margin-top:16px}
 .idp-acts .idp-opt{margin-right:auto}
@@ -36,7 +65,7 @@
 .idp-opt code{font:12px 'Cascadia Code',Consolas,monospace;color:var(--text)}
 /* #endregion */
 
-/* #region [Item] Cột ID cố định bên trái, tên và mô tả cùng một cột bên phải */
+/* #region [Item] Cột ID cố định bên trái, tên và mô tả cùng một cột bên phải (API reference dùng); hộp Insert ID dùng dòng gọn .idp-row */
 .idp-item{display:grid;grid-template-columns:7ch minmax(0,1fr);align-items:baseline;column-gap:12px}
 .idp-item>em{color:var(--sky);font:600 12.5px 'Cascadia Code',Consolas,monospace;font-style:normal;text-align:right}
 .idp-item>div{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -44,9 +73,17 @@
 .idp-item span{display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 /* #endregion */
 
+/* #region [Row] Dòng gọn của hộp Insert ID: [ảnh] ID tên (một dòng) */
+.idp-item.idp-row{display:grid;grid-template-columns:30px 7ch minmax(0,1fr);align-items:center;padding:6px 10px}
+.idp-row>b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.idp-row>em{text-align:left}
+/* #endregion */
+
 /* #region [Narrow] */
 @media (max-width:640px){
   .side-dlg.idp:not(.apr){height:auto}
+  .side-dlg.idp3{display:flex}
+  .idp-det{display:none}
   .idp:not(.apr)>.side-tabs{height:auto}
   .idp-card .idp-list{max-height:300px}
   .idp-acts{flex-wrap:wrap}
