@@ -1,10 +1,13 @@
 /**
  * <summary>
- * [MW IDs] ID khối, vật phẩm, sinh vật của Mini World trong Everlyn Studio:
- * - Dữ liệu: assets/data/ids/<loại>.json { format: 'everlyn-studio-ids', v, lang, rows: [[id, tên, mô tả], ...] }, chỉ tải khi cần.
+ * [MW IDs] ID khối, vật phẩm, sinh vật, phù phép, skin của Mini World trong Everlyn Studio:
+ * - Dữ liệu: assets/data/ids/<loại>.json { format: 'everlyn-studio-ids', v, lang, rows: [[id, tên, mô tả?], ...] }, chỉ tải khi cần.
+ *   Mô tả có thể bỏ trống (skin); mô tả nhiều dòng (phù phép: từng cấp) giữ xuống dòng.
  *   Thêm loại mới: thêm một mục vào CATS (và tệp .json cùng dạng), không phải sửa chỗ nào khác.
  * - Hộp "Insert ID" (phím tắt mặc định Ctrl+Alt+I, đổi trong Editor settings, hoặc nút # ID trên thanh dưới editor):
- *   chọn loại ở thanh bên trái, tìm theo tên (không cần dấu), số ID hoặc mô tả, chèn số ID (kèm tên trong chú thích nếu muốn).
+ *   đầu hộp giống hộp cài đặt (tiêu đề trái, ô tìm viên thuốc ở giữa, X phải), loại ở thanh dọc bên trái,
+ *   danh sách trong một khung (số kết quả ở đầu, chia trang ở đáy). Tìm theo tên (không cần dấu), số ID hoặc mô tả,
+ *   chèn số ID (kèm tên trong chú thích nếu muốn).
  *   Con trỏ đang ở trên một số: hộp mở sẵn ID đó và nút chính thành "Replace" (chọn lại ID).
  * - Đoán loại theo ngữ cảnh: tên tham số của hàm đang gọi (blockid, itemid, actorid...) hoặc tên biến được gán (local blockid = 12).
  * - Hover trên số ở các chỗ đó: tên và mô tả. Gợi ý code ở các chỗ đó: gõ tên khối/vật phẩm, chọn thì chèn số ID.
@@ -24,7 +27,11 @@
   var CATS = [
     { id: 'block', name: 'Blocks', one: 'Block', icon: 'fa-solid fa-cube', file: 'blocks.json', param: /block(?!range)/i },
     { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', param: /item(?!num|ix|cnt|count)|equipid/i },
-    { id: 'creature', name: 'Creatures', one: 'Creature', icon: 'fa-solid fa-paw', file: 'creatures.json', param: /^(target)?actorid$|creature(?!s?group)|monster|mobid/i }
+    { id: 'creature', name: 'Creatures', one: 'Creature', icon: 'fa-solid fa-paw', file: 'creatures.json', param: /^(target)?actorid$|creature(?!s?group)|monster|mobid/i },
+    // Actor:addEnchant(objid, slot, enchantId, enchantLevel) / removeEnchant: enchantId (không phải enchantLevel)
+    { id: 'enchant', name: 'Enchantments', one: 'Enchantment', icon: 'fa-solid fa-wand-magic-sparkles', file: 'enchant.json', param: /enchant(?!s?(level|lv|lvl|list|num|count))/i },
+    // Player:openDevGoodsSkinBuyDialog(playerid, skin, desc) / openDevGoodsSkinDetail
+    { id: 'skin', name: 'Skins', one: 'Skin', icon: 'fa-solid fa-shirt', file: 'skin.json', param: /^skin(id)?$|skinid/i }
   ];
   /** <summary>Số dòng mỗi trang của hộp chọn (nút mũi tên để sang trang).</summary> */
   var PAGE = 200;
@@ -36,8 +43,11 @@
 
   /** <summary>Bỏ dấu tiếng Việt + chữ thường, để tìm "cat lun" ra "Cát Lún".</summary> */
   function fold(s){ return String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'd').toLowerCase(); }
-  /** <summary>Bỏ mã màu / định dạng của Mini World (#cRRGGBB, #R, #n...) khỏi mô tả để hiển thị.</summary> */
-  function plain(s){ return String(s || '').replace(/#c[0-9a-fA-F]{0,6}/g, '').replace(/#[WKRGBYLnbr]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  /** <summary>Bỏ mã màu / định dạng của Mini World (#cRRGGBB, #R, #n...) khỏi mô tả để hiển thị. Giữ xuống dòng (mô tả từng cấp phù phép).</summary> */
+  function plain(s){
+    return String(s || '').replace(/#c[0-9a-fA-F]{0,6}/g, '').replace(/#[WKRGBYLnbr]/g, ' ').replace(/\r/g, '')
+      .split('\n').map(function(l){ return l.replace(/\s+/g, ' ').trim(); }).filter(Boolean).join('\n');
+  }
 
   /**
    * <summary>Tải một loại (một lần). Trả Promise { rows, byId: Map, keys: chuỗi tìm đã bỏ dấu }.</summary>
@@ -51,7 +61,7 @@
       .then(function(r){ if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
       .then(function(j){
         var rows = (j && j.rows) || [], byId = new Map(), keys = new Array(rows.length);
-        rows.forEach(function(r, i){ r[2] = plain(r[2]); byId.set(r[0], r); keys[i] = fold(r[1]); });
+        rows.forEach(function(r, i){ r[0] = +r[0]; r[1] = String(r[1] || ''); r[2] = plain(r[2]); byId.set(r[0], r); keys[i] = fold(r[1]); });
         delete loading[id];
         return (data[id] = { rows: rows, byId: byId, keys: keys });
       }, function(e){ delete loading[id]; throw e; });
@@ -115,7 +125,7 @@
   function L(en, vi){ return S.settings.get('docsLang') === 'vi' ? vi : en; }
 
   function rowDoc(c, r){
-    return '**' + c.one + ' ' + r[0] + '** · ' + r[1] + (r[2] ? '\n\n' + r[2] : '') +
+    return '**' + c.one + ' ' + r[0] + '** · ' + r[1] + (r[2] ? '\n\n' + r[2].replace(/\n/g, '  \n') : '') +
       '\n\n*' + L('Pick another ID: ', 'Chọn ID khác: ') + S.settings.get('idKey') + '*';
   }
 
@@ -206,34 +216,51 @@
     try { ctx = kindAt(model, pos); } catch (e) { ctx = null; }
     var kind = ctx ? ctx.kind : last.kind, pick = at ? at.value : null;
 
+    var title = at ? 'Pick another ID' : 'Insert ID', ok0 = at ? 'Replace' : 'Insert';
     var html =
+      '<div class="idp-root">' +
+      // Đầu hộp giống hộp cài đặt: tiêu đề trái, ô tìm (viên thuốc) ở giữa, X phải
+      '<div class="sd-head"><h3>' + esc(t(title)) + '</h3>' +
+        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search by name, ID or description')) + '" aria-label="' + esc(t('Search by name, ID or description')) + '"></div>' +
+        '<button class="sd-x" data-x="cancel" title="' + esc(t('Close (Esc)')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
       '<div class="side-dlg idp">' +
         '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' + CATS.map(function(c){
-          return '<button role="tab" data-idk="' + c.id + '"><i class="' + c.icon + '"></i> ' + esc(t(c.name)) + '<small data-cnt="' + c.id + '"></small></button>';
+          return '<button role="tab" data-idk="' + c.id + '"><i class="' + c.icon + '"></i> <span>' + esc(t(c.name)) + '</span><small data-cnt="' + c.id + '"></small></button>';
         }).join('') + '</div>' +
-        '<div class="idp-pane">' +
-          '<div class="field search"><input id="idpQ" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search by name, ID or description')) + '"><i class="fa-solid fa-magnifying-glass"></i></div>' +
-          (ctx ? '<p class="idp-ctx"><i class="fa-solid fa-location-crosshairs"></i> ' + esc(t(ctx.fn ? 'Here the code expects {0} ({1} of {2})' : 'Here the code expects {0} ({1})', t(cat(ctx.kind).name).toLowerCase(), ctx.why, ctx.fn)) + '</p>' : '') +
+        // Một khung: ngữ cảnh + số kết quả ở đầu, danh sách cuộn ở giữa, chia trang ở đáy
+        '<div class="idp-card">' +
+          '<div class="idp-top">' +
+            (ctx ? '<p class="idp-ctx"><i class="fa-solid fa-location-crosshairs"></i> ' + esc(t(ctx.fn ? 'Here the code expects {0} ({1} of {2})' : 'Here the code expects {0} ({1})', t(cat(ctx.kind).name).toLowerCase(), ctx.why, ctx.fn)) + '</p>' : '<b class="idp-kind" id="idpKind"></b>') +
+            '<span class="idp-count" id="idpCount"></span>' +
+          '</div>' +
           '<div class="evf-list idp-list" id="idpList" role="listbox" tabindex="-1"></div>' +
           '<div class="idp-pager" id="idpPager">' +
             '<button class="btn idp-pg" data-pg="-1" title="' + esc(t('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
             '<span id="idpMore"></span>' +
             '<button class="btn idp-pg" data-pg="1" title="' + esc(t('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
           '</div>' +
-          '<label class="idp-opt"><input type="checkbox" id="idpName"' + (S.prefs.get('idComment', false) ? ' checked' : '') + '> ' + t('Add the name as a comment, like {0}', '<code>12 --[[' + esc(t('Name')) + ']]</code>') + '</label>' +
         '</div>' +
+      '</div>' +
+      // Chân hộp: tùy chọn chú thích tên bên trái, nút bên phải
+      '<div class="dlg-acts idp-acts">' +
+        '<label class="idp-opt"><input type="checkbox" id="idpName"' + (S.prefs.get('idComment', false) ? ' checked' : '') + '> ' + t('Add the name as a comment, like {0}', '<code>12 --[[' + esc(t('Name')) + ']]</code>') + '</label>' +
+        '<button class="btn" data-x="cancel">' + esc(t('Cancel')) + '</button><button class="btn btn-primary" data-x="ok">' + esc(t(ok0)) + '</button>' +
+      '</div>' +
       '</div>';
 
     var cur = null, shownList = [], page = 0;
     S.ui.dialog({
-      title: at ? 'Pick another ID' : 'Insert ID', html: html, ok: at ? 'Replace' : 'Insert', wide: true,
+      title: title, html: html, ok: ok0, wide: true, bare: true,
       onOpen: function(d){
         d.classList.add('idp-dlg');
         var q = d.querySelector('#idpQ'), list = d.querySelector('#idpList'), more = d.querySelector('#idpMore'), pager = d.querySelector('#idpPager');
+        var count = d.querySelector('#idpCount'), kindEl = d.querySelector('#idpKind');
         function tab(k){
           kind = k; last.kind = k;
           d.querySelectorAll('[data-idk]').forEach(function(b){ var on = b.dataset.idk === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
           q.value = last.q[k] || '';
+          if (kindEl) kindEl.innerHTML = '<i class="' + cat(k).icon + '"></i> ' + esc(t(cat(k).name));
+          count.textContent = '';
           cur = pick != null && find(k, pick) ? pick : last.sel[k] || null;
           pick = null;
           if (!data[k]) {
@@ -262,6 +289,8 @@
           }).join('') : '<p class="evf-empty">' + esc(t('No {0} match.', t(cat(kind).name).toLowerCase())) + '</p>';
           // "201–400 of 2,040" + mũi tên trang trước / sau
           pager.hidden = !res.total;
+          // Số kết quả ở đầu khung: "2,040 IDs" hoặc "12 / 2,040" khi đang tìm
+          count.textContent = q.value.trim() ? t('{0} of {1}', res.total.toLocaleString(nf()), dd.rows.length.toLocaleString(nf())) : t('{0} IDs', dd.rows.length.toLocaleString(nf()));
           more.textContent = res.total ? t('{0}–{1} of {2}', (page * PAGE + 1).toLocaleString(nf()), (page * PAGE + shownList.length).toLocaleString(nf()), res.total.toLocaleString(nf())) : '';
           pager.querySelector('[data-pg="-1"]').disabled = page === 0;
           pager.querySelector('[data-pg="1"]').disabled = page >= pages - 1;
@@ -289,6 +318,8 @@
         counts();
         tab(kind);
         loadAll().then(counts);
+        // Hộp "bare" không tự đặt con trỏ: vào ô tìm luôn
+        setTimeout(function(){ q.focus({ preventScroll: true }); }, 0);
       },
       onOk: function(d){
         var r = cur != null && find(kind, cur);
