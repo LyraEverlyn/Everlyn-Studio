@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Latte – nền kem sữa ấm cho vùng code.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Latte] */
+:root{
+  --ed-base:light; --ed-bg:#FBFAF5; --ed-line:#F2F0E6; --ed-sel:#DCE4CF; --ed-gutter:#A4A894; --ed-gutter-on:#3A5530; --ed-cursor:#5E8350;
+  --ed-guide:rgba(185,126,12,.22); --ed-guide-on:rgba(185,126,12,.85);
+}
+/* #endregion */

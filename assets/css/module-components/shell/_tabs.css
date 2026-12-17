@@ -5,11 +5,15 @@
  */
 
 /* #region [Tabs] */
-.tabs{display:flex;flex:1;min-width:0;height:35px;overflow-x:auto;overflow-y:hidden;background:var(--panel);scrollbar-width:none}
+.tabs{display:flex;align-items:flex-end;gap:3px;flex:1;min-width:0;height:35px;padding:0 4px;overflow-x:auto;overflow-y:hidden;background:var(--panel);scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{display:flex;align-items:center;gap:7px;min-width:110px;max-width:220px;padding:0 6px 0 12px;border:none;border-right:1px solid var(--line-soft);border-top:2px solid transparent;background:var(--panel);color:var(--muted);white-space:nowrap;cursor:pointer}
-.tab:hover{color:var(--text)}
-.tab.on{background:var(--ed-bg);color:var(--ed-fg);border-top-color:var(--lav)}
+.tab{position:relative;display:flex;align-items:center;gap:7px;flex:none;min-width:110px;max-width:220px;height:30px;padding:0 6px 0 12px;border:none;border-radius:9px 9px 0 0;background:transparent;color:var(--muted);white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
+.tab:hover{background:var(--row);color:var(--text)}
+.tab.on{background:var(--ed-bg);color:var(--ed-fg)}
+/* Vạch nhấn: viên thuốc nằm trong mép trên tab (không chạm hai góc bo) */
+.tab::before{content:"";position:absolute;top:0;left:10px;right:10px;height:2px;border-radius:0 0 2px 2px;background:transparent}
+.tab.on::before{background:var(--lav)}
+.tab .x{border-radius:6px}
 .tab .nm{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .tab .x{visibility:hidden}
 .tab:hover .x,.tab.on .x{visibility:visible}

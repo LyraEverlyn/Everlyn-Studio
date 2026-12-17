@@ -24,7 +24,10 @@
       { id: 'ember-hearth', name: 'Ember Hearth', note: 'Warm charcoal, amber glow', sw: ['#1B1614', '#27211D', '#EAB780', '#FFC94D'] },
       { id: 'twilight', name: 'Twilight', note: 'Violet dusk with peach light', sw: ['#1D1A2C', '#29253D', '#F1B9A7', '#BFB6F3'] },
       { id: 'sakura-morning', name: 'Sakura Morning', note: 'Light cherry blossom, plum text', sw: ['#FBF4F6', '#FFFFFF', '#C06698', '#FFC94D'] },
-      { id: 'moon-mist', name: 'Moon Mist', note: 'Light silver blue, night ink', sw: ['#F1F4F9', '#FFFFFF', '#4F6BD8', '#FFC94D'] }
+      { id: 'moon-mist', name: 'Moon Mist', note: 'Light silver blue, night ink', sw: ['#F1F4F9', '#FFFFFF', '#4F6BD8', '#FFC94D'] },
+      { id: 'slate-frost', name: 'Slate Frost', note: 'Cool slate grey, frosty blue', sw: ['#171A1F', '#22272E', '#9DB8D6', '#FFC94D'] },
+      { id: 'graphite', name: 'Graphite', note: 'Neutral charcoal, soft gold', sw: ['#1A1A1C', '#252528', '#E3C27A', '#9FB9D4'] },
+      { id: 'matcha-latte', name: 'Matcha Latte', note: 'Light milky cream, matcha green', sw: ['#F3F1EA', '#FCFBF7', '#5E8350', '#FFC94D'] }
     ] },
     bg: { pref: 'bgTheme', def: 'night', dir: 'background/', items: [
       { id: 'night', name: 'Night sky', tone: 'dark', c: '#14162E' },
@@ -35,10 +38,13 @@
       { id: 'abyss', name: 'Abyss', tone: 'dark', c: '#0F1722' },
       { id: 'hearth', name: 'Hearth', tone: 'dark', c: '#191412' },
       { id: 'dusk', name: 'Dusk', tone: 'dark', c: '#1B1726' },
+      { id: 'slate', name: 'Slate', tone: 'dark', c: '#161A1F' },
+      { id: 'graphite', name: 'Graphite', tone: 'dark', c: '#19191B' },
       { id: 'dawn', name: 'White', tone: 'light', c: '#FFFFFF' },
       { id: 'paper', name: 'Paper', tone: 'light', c: '#FBF8F1' },
       { id: 'blossom', name: 'Blossom', tone: 'light', c: '#FEFAFB' },
-      { id: 'mist', name: 'Mist', tone: 'light', c: '#F8FAFD' }
+      { id: 'mist', name: 'Mist', tone: 'light', c: '#F8FAFD' },
+      { id: 'latte', name: 'Latte', tone: 'light', c: '#FBFAF5' }
     ] },
     // pv: [chữ, từ khóa, chuỗi, số, chú thích]
     code: { pref: 'codeTheme', def: 'lavender', dir: 'code/', items: [
@@ -50,10 +56,13 @@
       { id: 'coral', name: 'Coral', tone: 'dark', pv: ['#E5EEF7', '#91D3ED', '#F1BCA8', '#C7B2F3', '#67808E'] },
       { id: 'amber', name: 'Amber', tone: 'dark', pv: ['#F2EAE2', '#EAB780', '#C3D496', '#BFB6F3', '#877B6D'] },
       { id: 'dusk', name: 'Dusk', tone: 'dark', pv: ['#EFEBF7', '#CCB2F3', '#F1B9A7', '#9BD7C4', '#827F99'] },
+      { id: 'frost', name: 'Frost', tone: 'dark', pv: ['#E3E7EC', '#9DB8D6', '#D8C08E', '#B7A6D9', '#6F7B87'] },
+      { id: 'ash', name: 'Ash', tone: 'dark', pv: ['#E8E6E1', '#E3C27A', '#A9C99A', '#C9A9D9', '#7A7872'] },
       { id: 'violet', name: 'Violet ink', tone: 'light', pv: ['#24224F', '#6A3FD8', '#B4651B', '#1E8A5A', '#6F8F76'] },
       { id: 'ink', name: 'Ink', tone: 'light', pv: ['#2B2A33', '#7A3FD8', '#A35A12', '#1F7A4D', '#8C8F7A'] },
       { id: 'plum', name: 'Plum', tone: 'light', pv: ['#362333', '#A04578', '#8D582D', '#2C6D62', '#89818C'] },
-      { id: 'moonlight', name: 'Moonlight', tone: 'light', pv: ['#1E2A44', '#3E58C0', '#A0561A', '#1F7A4D', '#7A8A82'] }
+      { id: 'moonlight', name: 'Moonlight', tone: 'light', pv: ['#1E2A44', '#3E58C0', '#A0561A', '#1F7A4D', '#7A8A82'] },
+      { id: 'matcha', name: 'Matcha', tone: 'light', pv: ['#2E3A2C', '#4C6E41', '#A0561A', '#2C6D8A', '#8E9483'] }
     ] }
   };
   var COMBOS = [
@@ -68,7 +77,10 @@
     { id: 'ember-hearth', name: 'Ember Hearth', ui: 'ember-hearth', bg: 'hearth', code: 'amber' },
     { id: 'twilight', name: 'Twilight', ui: 'twilight', bg: 'dusk', code: 'dusk' },
     { id: 'sakura-morning', name: 'Sakura Morning', ui: 'sakura-morning', bg: 'blossom', code: 'plum' },
-    { id: 'moon-mist', name: 'Moon Mist', ui: 'moon-mist', bg: 'mist', code: 'moonlight' }
+    { id: 'moon-mist', name: 'Moon Mist', ui: 'moon-mist', bg: 'mist', code: 'moonlight' },
+    { id: 'slate-frost', name: 'Slate Frost', ui: 'slate-frost', bg: 'slate', code: 'frost' },
+    { id: 'graphite', name: 'Graphite', ui: 'graphite', bg: 'graphite', code: 'ash' },
+    { id: 'matcha-latte', name: 'Matcha Latte', ui: 'matcha-latte', bg: 'latte', code: 'matcha' }
   ];
   //#endregion
 

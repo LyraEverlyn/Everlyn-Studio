@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Background] Slate – nền xám xanh đá phiến cho vùng code.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Slate] */
+:root{
+  --ed-base:dark; --ed-bg:#161A1F; --ed-line:#1D2228; --ed-sel:#33404F; --ed-gutter:#5E6773; --ed-gutter-on:#C4D6EA; --ed-cursor:#FFC94D;
+}
+/* #endregion */

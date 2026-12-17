@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Matcha – chữ xanh rêu đậm, từ khóa xanh trà (cho nền sáng).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Matcha] */
+:root{
+  --ed-fg:#2E3A2C; --ed-comment:#8E9483; --ed-keyword:#4C6E41; --ed-string:#A0561A; --ed-number:#2C6D8A; --ed-func:#8A5A9E; --ed-global:#B0466E; --ed-op:#5F6B58;
+  --ed-mw-module:#1F7A74; --ed-mw-method:#B0466E; --ed-mw-const:#7A6A00; --ed-mw-event:#8A5A9E; --ed-mw-param:#9A5A90;
+}
+/* #endregion */

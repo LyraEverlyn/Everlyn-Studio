@@ -7,18 +7,21 @@
 /* #region [Sidebar] */
 .sidebar{display:flex;flex-direction:column;width:var(--sb-w,260px);min-width:170px;max-width:60vw;flex:none;background:var(--panel)}
 .sidebar.closed,.sidebar.closed+.resizer{display:none}
-.sb-head{display:flex;align-items:center;justify-content:space-between;height:34px;padding:0 8px 0 18px;font-size:11px;font-weight:600;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+.sb-head{display:flex;align-items:center;justify-content:space-between;height:38px;padding:0 8px 0 16px;color:var(--muted)}
+/* Tên khung (Explorer / Search): chữ nghiêng Cormorant giống tiêu đề "Get started" */
+#sbTitle{font:italic 600 19px 'Cormorant Garamond','Lora',Georgia,serif;color:var(--text)}
 .sb-acts{display:flex;gap:2px}
-.sb-project{padding:4px 18px;font-size:11px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-project{padding:2px 16px 6px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .resizer{width:4px;flex:none;margin-left:-2px;margin-right:-2px;z-index:5;cursor:col-resize;background:transparent;transition:background .15s}
 .resizer:hover,.resizer.drag{background:var(--lav-d)}
 /* #endregion */
 
 /* #region [Tree] */
 .tree{flex:1;min-height:0;overflow:auto;padding-bottom:20px}
-.tr-row{display:flex;align-items:center;gap:6px;width:100%;height:24px;padding:0 8px 0 calc(var(--d,0)*14px + 10px);border:1px solid transparent;background:none;text-align:left;white-space:nowrap;cursor:pointer}
+.tr-row{display:flex;align-items:center;gap:6px;width:calc(100% - 12px);height:24px;margin:0 6px;padding:0 8px 0 calc(var(--d,0)*14px + 4px);border:1px solid transparent;border-radius:7px;background:none;text-align:left;white-space:nowrap;cursor:pointer}
 .tr-row:hover{background:var(--row)}
 .tr-row.sel{background:var(--row-on)}
+.tr-row.sel .nm{font-weight:600}
 .tree:focus-within .tr-row.sel{border-color:var(--lav-d)}
 .tr-row .chev{width:10px;font-size:10px;color:var(--muted);transition:transform .1s}
 .tr-row.shut .chev{transform:rotate(-90deg)}
@@ -32,7 +35,7 @@
 /* #endregion */
 
 /* #region [Mini World] Mục gốc, UI, nhóm, script và checkbox bật/tắt */
-.tr-row.k-sec{height:28px;margin-top:4px;font-weight:700;letter-spacing:.2px}
+.tr-row.k-sec{height:28px;margin-top:6px;font-weight:700;letter-spacing:.2px}
 .tr-row.k-sec .chev{color:var(--text)}
 .tr-row.k-ui .nm{color:var(--sky)}
 .tr-row.k-ui .chev{color:var(--sky)}
