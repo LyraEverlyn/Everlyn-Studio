@@ -1,13 +1,13 @@
 /**
  * <summary>
- * [Code colors] Ash – chữ trắng ngà, từ khóa vàng nhạt, màu trầm (cho nền tối).
+ * [Code colors] Ash – chữ trắng ngà, từ khóa xám thép, màu trầm (cho nền tối).
  * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
  * </summary>
  */
 
 /* #region [Ash] */
 :root{
-  --ed-fg:#E8E6E1; --ed-comment:#7A7872; --ed-keyword:#E3C27A; --ed-string:#A9C99A; --ed-number:#C9A9D9; --ed-func:#9FC1DE; --ed-global:#E6A0A8; --ed-op:#B8B5AE;
-  --ed-mw-module:#86CBBE; --ed-mw-method:#E6A0A8; --ed-mw-const:#E0AE86; --ed-mw-event:#9FC1DE; --ed-mw-param:#C6B6D2;
+  --ed-fg:#E2E2E2; --ed-comment:#76777B; --ed-keyword:#AEB9C8; --ed-string:#B4C4AA; --ed-number:#C2B6CC; --ed-func:#A7BED3; --ed-global:#D6AEB3; --ed-op:#B4B5B8;
+  --ed-mw-module:#9CC5BE; --ed-mw-method:#D6AEB3; --ed-mw-const:#D3BBA2; --ed-mw-event:#A7BED3; --ed-mw-param:#C2B8CB;
 }
 /* #endregion */

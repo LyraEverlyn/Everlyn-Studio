@@ -26,8 +26,8 @@
       { id: 'sakura-morning', name: 'Sakura Morning', note: 'Light cherry blossom, plum text', sw: ['#FBF4F6', '#FFFFFF', '#C06698', '#FFC94D'] },
       { id: 'moon-mist', name: 'Moon Mist', note: 'Light silver blue, night ink', sw: ['#F1F4F9', '#FFFFFF', '#4F6BD8', '#FFC94D'] },
       { id: 'slate-frost', name: 'Slate Frost', note: 'Cool slate grey, frosty blue', sw: ['#171A1F', '#22272E', '#9DB8D6', '#FFC94D'] },
-      { id: 'graphite', name: 'Graphite', note: 'Neutral charcoal, soft gold', sw: ['#1A1A1C', '#252528', '#E3C27A', '#9FB9D4'] },
-      { id: 'matcha-latte', name: 'Matcha Latte', note: 'Light milky cream, matcha green', sw: ['#F3F1EA', '#FCFBF7', '#5E8350', '#FFC94D'] }
+      { id: 'graphite', name: 'Graphite', note: 'Neutral charcoal, silver', sw: ['#1A1A1C', '#252528', '#C3C8CF', '#9FB9D4'] },
+      { id: 'matcha-latte', name: 'Matcha Latte', note: 'Light green-white, soft matcha', sw: ['#F2F4F0', '#FBFCFA', '#6A8A5F', '#DDE5D7'] }
     ] },
     bg: { pref: 'bgTheme', def: 'night', dir: 'background/', items: [
       { id: 'night', name: 'Night sky', tone: 'dark', c: '#14162E' },
@@ -44,7 +44,7 @@
       { id: 'paper', name: 'Paper', tone: 'light', c: '#FBF8F1' },
       { id: 'blossom', name: 'Blossom', tone: 'light', c: '#FEFAFB' },
       { id: 'mist', name: 'Mist', tone: 'light', c: '#F8FAFD' },
-      { id: 'latte', name: 'Latte', tone: 'light', c: '#FBFAF5' }
+      { id: 'latte', name: 'Latte', tone: 'light', c: '#FAFBF9' }
     ] },
     // pv: [chữ, từ khóa, chuỗi, số, chú thích]
     code: { pref: 'codeTheme', def: 'lavender', dir: 'code/', items: [
@@ -57,12 +57,12 @@
       { id: 'amber', name: 'Amber', tone: 'dark', pv: ['#F2EAE2', '#EAB780', '#C3D496', '#BFB6F3', '#877B6D'] },
       { id: 'dusk', name: 'Dusk', tone: 'dark', pv: ['#EFEBF7', '#CCB2F3', '#F1B9A7', '#9BD7C4', '#827F99'] },
       { id: 'frost', name: 'Frost', tone: 'dark', pv: ['#E3E7EC', '#9DB8D6', '#D8C08E', '#B7A6D9', '#6F7B87'] },
-      { id: 'ash', name: 'Ash', tone: 'dark', pv: ['#E8E6E1', '#E3C27A', '#A9C99A', '#C9A9D9', '#7A7872'] },
+      { id: 'ash', name: 'Ash', tone: 'dark', pv: ['#E2E2E2', '#AEB9C8', '#B4C4AA', '#C2B6CC', '#76777B'] },
       { id: 'violet', name: 'Violet ink', tone: 'light', pv: ['#24224F', '#6A3FD8', '#B4651B', '#1E8A5A', '#6F8F76'] },
       { id: 'ink', name: 'Ink', tone: 'light', pv: ['#2B2A33', '#7A3FD8', '#A35A12', '#1F7A4D', '#8C8F7A'] },
       { id: 'plum', name: 'Plum', tone: 'light', pv: ['#362333', '#A04578', '#8D582D', '#2C6D62', '#89818C'] },
       { id: 'moonlight', name: 'Moonlight', tone: 'light', pv: ['#1E2A44', '#3E58C0', '#A0561A', '#1F7A4D', '#7A8A82'] },
-      { id: 'matcha', name: 'Matcha', tone: 'light', pv: ['#2E3A2C', '#4C6E41', '#A0561A', '#2C6D8A', '#8E9483'] }
+      { id: 'matcha', name: 'Matcha', tone: 'light', pv: ['#2E3A2C', '#4C6E41', '#9A6440', '#2C6D8A', '#8E9483'] }
     ] }
   };
   var COMBOS = [
