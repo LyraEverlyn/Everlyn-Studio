@@ -45,7 +45,7 @@
 .apr-trig{background:var(--rose)}
 .apr-lua{background:var(--ed-keyword)}
 .apr-color{background:var(--gold)}
-.apr-block,.apr-badge.apr-item,.apr-creature{background:var(--meadow)}
+.apr-block,.apr-badge.apr-item,.apr-creature,.apr-enchant,.apr-skin{background:var(--meadow)}
 /* #endregion */
 
 /* #region [Detail] Đầu cố định (.apr-dh) → thân cuộn (.apr-db: chữ ký, Tham số, Trả về, ghi chú) → đáy ghim (.apr-df: Sẽ chèn) */

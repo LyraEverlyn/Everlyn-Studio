@@ -1,21 +1,37 @@
 /**
  * <summary>
- * [ID picker] Hộp "Insert ID" (_mw-ids.js): loại ID ở thanh dọc bên trái (khối, vật phẩm, sinh vật),
- * ô tìm + danh sách ID bên phải. Dùng lại kiểu danh sách của hộp Register event (.evf-list, .evf-item).
+ * [ID picker] Hộp "Insert ID" (_mw-ids.js): đầu hộp giống hộp cài đặt (.sd-head: tiêu đề trái, ô tìm viên thuốc ở giữa, X phải),
+ * loại ID ở thanh dọc bên trái (khối, vật phẩm, sinh vật, phù phép, skin), danh sách trong một khung cùng mép trên/dưới với thanh loại.
+ * Dùng lại kiểu danh sách của hộp Register event (.evf-list, .evf-item). Hộp API reference cũng dùng .idp-item, .idp-pager, .idp-opt.
  * </summary>
  */
 
-/* #region [Layout] */
+/* #region [Layout] Thanh loại | khung danh sách, cùng chiều cao */
+.idp-root{display:contents}
+.dlg.wide.idp-dlg{width:min(980px,100%)}
+.side-dlg.idp:not(.apr){align-items:stretch;height:min(64vh,580px)}
+.idp:not(.apr)>.side-tabs{height:100%;overflow:auto;align-content:flex-start}
+.idp .side-tabs button>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .idp .side-tabs button small{margin-left:auto;padding-left:8px;color:inherit;font:500 11px 'Cascadia Code',Consolas,monospace;opacity:.7}
-.idp-pane{display:flex;flex:1;flex-direction:column;gap:8px;min-width:0;height:min(64vh,560px)}
-.idp-list{flex:1;min-height:0}
-.idp-ctx{margin:0;color:var(--sky);font-size:12.5px}
+.idp-card{display:flex;flex:1;flex-direction:column;min-width:0;min-height:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden}
+.idp-top{display:flex;flex:none;align-items:center;gap:10px;min-height:42px;padding:8px 14px;border-bottom:1px solid var(--line-soft)}
+.idp-kind{display:flex;align-items:center;gap:8px;min-width:0;color:var(--text);font:600 13.5px 'Lora',Georgia,serif}
+.idp-kind i{color:var(--muted);font-size:12px}
+.idp-ctx{min-width:0;margin:0;overflow:hidden;color:var(--sky);font-size:12.5px;text-overflow:ellipsis;white-space:nowrap}
 .idp-ctx i{margin-right:4px}
+.idp-count{flex:none;margin-left:auto;color:var(--muted);font:12px 'Cascadia Code',Consolas,monospace;white-space:nowrap}
+.idp-card .idp-list{flex:1;min-height:0;padding:6px;border:0;border-radius:0;background:none}
+.idp-card .idp-pager{flex:none;padding:8px 0;border-top:1px solid var(--line-soft)}
 .idp-pager{display:flex;align-items:center;justify-content:center;gap:12px}
 .idp-pager[hidden]{display:none}
 .idp-pager span{min-width:150px;color:var(--muted);font:12.5px 'Cascadia Code',Consolas,monospace;text-align:center}
 .idp-pg{width:34px;height:30px;padding:0;justify-content:center}
 .idp-pg:disabled{opacity:.35;cursor:default}
+/* #endregion */
+
+/* #region [Foot] Tùy chọn chú thích tên bên trái, Cancel / Insert bên phải */
+.idp-acts{align-items:center;margin-top:16px}
+.idp-acts .idp-opt{margin-right:auto}
 .idp-opt{display:flex;align-items:center;gap:8px;line-height:16px;color:var(--muted);font-size:13px;cursor:pointer}
 .idp-opt code{font:12px 'Cascadia Code',Consolas,monospace;color:var(--text)}
 /* #endregion */
@@ -30,7 +46,10 @@
 
 /* #region [Narrow] */
 @media (max-width:640px){
-  .idp-pane{height:auto}
-  .idp-list{max-height:300px}
+  .side-dlg.idp:not(.apr){height:auto}
+  .idp:not(.apr)>.side-tabs{height:auto}
+  .idp-card .idp-list{max-height:300px}
+  .idp-acts{flex-wrap:wrap}
+  .idp-acts .idp-opt{flex-basis:100%}
 }
 /* #endregion */

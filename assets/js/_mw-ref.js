@@ -2,7 +2,7 @@
  * <summary>
  * [MW reference] Hộp "API reference" (menu API trên thanh menu, phím tắt mặc định Ctrl+Alt+R, đổi trong Editor settings):
  * tra cứu mọi thứ của Mini World rồi chèn vào editor.
- * - Thanh dọc bên trái: All API, Modules, Events, Enums, Globals, Trigger (nội bộ), Lua library, rồi Blocks / Items / Creatures và Color codes.
+ * - Thanh dọc bên trái: All API, Modules, Events, Enums, Globals, Trigger (nội bộ), Lua library, rồi Blocks / Items / Creatures / Enchantments / Skins và Color codes.
  * - Tìm không cần dấu theo tên hoặc mô tả, lọc theo nhóm (module, nhóm sự kiện, nhóm hằng...), chia trang, cột thẳng hàng.
  * - Bên phải: tài liệu, tham số, giá trị trả về, xem trước code; hàm của module ghi rõ nhận gì (Player: chỉ người chơi, Actor: người chơi và sinh vật).
  * - Ngôn ngữ tài liệu là MỘT cài đặt chung cho cả app (Editor settings › Code suggestions); chân hộp có lối tắt tới đó. ID chưa có bản dịch riêng nên hai ngôn ngữ dùng chung.
@@ -32,6 +32,8 @@
     { id: 'block', name: 'Blocks', icon: 'fa-solid fa-cube', ids: true, one: 'Block' },
     { id: 'item', name: 'Items', icon: 'fa-solid fa-gem', ids: true, one: 'Item' },
     { id: 'creature', name: 'Creatures', icon: 'fa-solid fa-paw', ids: true, one: 'Creature' },
+    { id: 'enchant', name: 'Enchantments', icon: 'fa-solid fa-wand-magic-sparkles', ids: true, one: 'Enchantment' },
+    { id: 'skin', name: 'Skins', icon: 'fa-solid fa-shirt', ids: true, one: 'Skin' },
     { id: 'color', name: 'Color codes', icon: 'fa-solid fa-palette', one: 'Color code' }
   ];
   /** <summary>Số dòng mỗi trang.</summary> */
