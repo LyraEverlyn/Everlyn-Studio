@@ -66,6 +66,10 @@
         'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
         'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d'),
         'minimap.background': cssVar('--ed-bg'),
+        // Cặp ngoặc tô màu: lấy từ bộ Code colors (--ed-br1..3 nếu theme có, không thì từ khóa / hàm / biến toàn cục) thay cho vàng-tím-xanh mặc định của Monaco
+        'editorBracketHighlight.foreground1': hexColor(cssVar('--ed-br1') || cssVar('--ed-keyword')),
+        'editorBracketHighlight.foreground2': hexColor(cssVar('--ed-br2') || cssVar('--ed-func')),
+        'editorBracketHighlight.foreground3': hexColor(cssVar('--ed-br3') || cssVar('--ed-global')),
         // Lỗi / cảnh báo / thông tin (_diagnostics.js) và CodeLens "N references" (_symbols.js)
         'editorError.foreground': hexColor(cssVar('--rose')), 'editorWarning.foreground': hexColor(cssVar('--gold')),
         'editorInfo.foreground': hexColor(cssVar('--sky')), 'editorCodeLens.foreground': hexColor(cssVar('--ed-comment')),

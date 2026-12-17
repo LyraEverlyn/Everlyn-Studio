@@ -7,6 +7,7 @@
 
 /* #region [Abyss] */
 :root{
-  --ed-base:dark; --ed-bg:#0F1722; --ed-line:#162333; --ed-sel:#2E4761; --ed-gutter:#566A81; --ed-gutter-on:#BFE6F5; --ed-cursor:#ECA78D;
+  --ed-base:dark; --ed-bg:#111720; --ed-line:#192330; --ed-sel:#33475C; --ed-gutter:#5A6A7D; --ed-gutter-on:#C4E4F0; --ed-cursor:#9DCCE0;
+  --ed-guide:rgba(157,204,224,.16); --ed-guide-on:rgba(157,204,224,.55);
 }
 /* #endregion */

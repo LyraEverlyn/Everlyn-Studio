@@ -11,7 +11,7 @@ Dự án và script được lưu trên máy người dùng: tạo dự án = t�
 ```
 index.html                          Màn hình Get started + khung editor (Monaco 0.52 từ cdnjs)
 assets/css/themes/studio-night.css  Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
-assets/css/themes/<ten>.css         Interface khác (lyra-dawn, aurora, rose-nebula, deep-ocean, ember-hearth, twilight, sakura-morning, moon-mist): chỉ ghi đè biến giao diện
+assets/css/themes/<ten>.css         Interface khác (lyra-dawn, aurora, deep-ocean, twilight, moon-mist, …): chỉ ghi đè biến giao diện
 assets/css/themes/background/<ten>.css  Nền vùng code (void, aurora, meadow, nebula, abyss, hearth, dusk, dawn, paper, blossom, mist)
 assets/css/themes/code/<ten>.css    Màu chữ code (jade, neon, garden, rose, coral, amber, dusk, violet, ink, plum, moonlight)
 assets/css/components/_theme-picker.css  Hộp Themes: tab Combos / Interface / Background / Code colors

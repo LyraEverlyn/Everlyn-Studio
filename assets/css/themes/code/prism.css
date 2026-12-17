@@ -1,0 +1,14 @@
+/**
+ * <summary>
+ * [Code colors] Prism – màu chữ code của combo Onyx (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Prism] */
+:root{
+  --ed-fg:#ABB2BF; --ed-comment:#7F848E; --ed-keyword:#C678DD; --ed-string:#98C379; --ed-number:#D19A66; --ed-func:#61AFEF; --ed-global:#E06C75; --ed-op:#56B6C2;
+  --ed-mw-module:#56B6C2; --ed-mw-method:#61AFEF; --ed-mw-const:#D19A66; --ed-mw-event:#98C379; --ed-mw-param:#E06C75;
+  --ed-br1:#C678DD; --ed-br2:#61AFEF; --ed-br3:#56B6C2;
+}
+/* #endregion */

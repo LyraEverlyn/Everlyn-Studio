@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Onyx – classic grey, rainbow code.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Onyx] */
+:root{
+  --page:#21252B; --panel:#21252B; --surface:#282C34; --row:#2C313A; --row-on:#353B45; --input:#1B1D23;
+  --text:#D7DAE0; --muted:#9DA5B4; --faint:#6E7279; --line:#181A1F; --line-soft:#23272E;
+  --lav:#61AFEF; --lav-d:#4D8FCC; --lav-s:rgba(97,175,239,.14); --lav-t:#A9D3F7;
+  --sky:#56B6C2; --sky-s:rgba(86,182,194,.14); --meadow:#98C379; --rose:#E06C75;
+  --on-accent:#21252B; --btn-lav-d:#2F5F8C; --grp:#C678DD; --gold-ic:#C678DD;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(97,175,239,.12),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(86,182,194,.08),transparent 70%),#21252B;
+  --ic-project:#61AFEF; --ic-folder:#9DA5B4; --ic-lua:#56B6C2; --ic-json:#9DA5B4; --ic-file:#9DA5B4;
+  --card:#282C34; --card-h:#2C313A; --card-shadow:0 3px 0 #121418; --rose-s:rgba(224,108,117,.14);
+  --overlay:rgba(6,8,12,.66); --star:rgba(235,240,250,.6); --scroll:rgba(157,165,180,.2); --scroll-h:rgba(157,165,180,.34);
+  --status:#21252B; --on-status:#9DA5B4;
+}
+/* #endregion */

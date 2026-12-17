@@ -6,8 +6,14 @@
 
 /* #region [Activity] */
 .activity{display:flex;flex-direction:column;width:48px;flex:none;border-right:1px solid var(--line-soft);background:var(--panel)}
-.ac-item{position:relative;width:48px;height:46px;border:none;background:none;color:var(--faint);font-size:21px;cursor:pointer}
-.ac-item:hover,.ac-item.on{color:var(--text)}
-.ac-item.on::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:2px;border-radius:2px;background:var(--lav)}
+.ac-item{position:relative;width:48px;height:46px;border:none;background:none;color:var(--faint);font-size:19px;cursor:pointer;transition:color .15s}
+/* Ô nền bo tròn phía sau icon: hiện khi hover, đậm hơn khi đang chọn */
+.ac-item::after{content:"";position:absolute;inset:5px 6px;z-index:-1;border-radius:11px;background:transparent;transition:background .15s}
+.ac-item{isolation:isolate}
+.ac-item:hover{color:var(--text)}
+.ac-item:hover::after{background:var(--row)}
+.ac-item.on{color:var(--lav-t)}
+.ac-item.on::after{background:var(--lav-s)}
+.ac-item.on::before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:0 3px 3px 0;background:var(--lav)}
 .ac-bottom{margin-top:auto}
 /* #endregion */

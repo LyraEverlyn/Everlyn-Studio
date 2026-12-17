@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Graphite – giao diện tối xám than trung tính, không ám màu, nhấn bạc.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Graphite] */
+:root{
+  --page:#1A1A1C; --panel:#1E1E21; --surface:#252528; --row:#2D2D31; --row-on:#37373C; --input:#151517;
+  --text:#E6E6E6; --muted:#A2A3A6; --faint:#707175; --line:#313135; --line-soft:#28282B;
+  --lav:#C3C8CF; --lav-d:#979DA6; --lav-s:rgba(195,200,207,.12); --lav-t:#E2E4E8;
+  --sky:#9FB9D4; --sky-s:rgba(159,185,212,.14); --meadow:#A7C99A; --rose:#E39A93;
+  --on-accent:#1A1A1C; --btn-lav-d:#55595F; --grp:#CBBF9F; --gold-ic:#A8986F;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(195,200,207,.07),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(159,185,212,.07),transparent 70%),#161618;
+  --ic-project:#C3C8CF; --ic-folder:#C9B98F; --ic-json:#C9B98F; --ic-lua:#9FB9D4; --ic-file:#A3A09A;
+  --card:#252528; --card-h:#2D2D31; --card-shadow:0 3px 0 #0B0B0C; --rose-s:rgba(227,154,147,.14);
+  --overlay:rgba(8,8,9,.66); --star:rgba(230,232,236,.55); --scroll:rgba(232,230,225,.14); --scroll-h:rgba(232,230,225,.26);
+  --status:#2E2F33; --on-status:#E8E6E1;
+}
+/* #endregion */
