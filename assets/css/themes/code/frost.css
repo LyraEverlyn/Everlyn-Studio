@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Code colors] Frost – chữ trắng xám, từ khóa xanh sương giá, màu dịu (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Frost] */
+:root{
+  --ed-fg:#E3E7EC; --ed-comment:#6F7B87; --ed-keyword:#9DB8D6; --ed-string:#D8C08E; --ed-number:#B7A6D9; --ed-func:#8FC7C1; --ed-global:#E3A3B5; --ed-op:#B3BCC7;
+  --ed-mw-module:#7FCBC0; --ed-mw-method:#E3A3B5; --ed-mw-const:#E0B48A; --ed-mw-event:#A8C7E0; --ed-mw-param:#C3B4D8;
+}
+/* #endregion */

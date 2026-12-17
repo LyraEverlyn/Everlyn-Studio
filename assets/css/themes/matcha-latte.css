@@ -1,0 +1,23 @@
+/**
+ * <summary>
+ * [Theme] Matcha Latte – giao diện sáng trắng ngả xanh trà, nhấn xanh trà matcha dịu, chữ xanh rêu đậm.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Matcha Latte] */
+:root{
+  color-scheme:light;
+  --page:#F2F4F0; --panel:#EAEEE7; --surface:#FBFCFA; --row:#E1E6DD; --row-on:#D5DDCF; --input:#FFFFFF;
+  --text:#2F3A2E; --muted:#5E6A5B; --faint:#8E978A; --line:#D7DDD2; --line-soft:#E3E8DF;
+  --lav:#6A8A5F; --lav-d:#587750; --lav-s:#E1E9DC; --lav-t:#3E5737;
+  --sky:#3F7A92; --sky-s:#DDEBEF; --gold:#FFC94D; --gold-s:#FFF3D1; --meadow:#4E9259; --rose:#C0564F;
+  --on-accent:#FFFFFF; --gold-d:#D9981C; --on-gold:#4A3200; --gold-ic:#A89463; --grp:#7A6A3E; --btn-lav-d:#C3D2B6;
+  --start-bg:linear-gradient(160deg,#EBF0E7 0%,#F2F5F0 55%,#F5F6F2 100%);
+  --star:rgba(94,131,80,.28);
+  --ic-project:#6A8A5F; --ic-folder:#B39A5E; --ic-lua:#4A7C90; --ic-json:#A89463; --ic-file:#5F6B58;
+  --card:#FBFCFA; --card-h:#F4F7F2; --card-shadow:0 4px 0 #D7DDD2; --rose-s:#F8E2DF;
+  --overlay:rgba(40,48,36,.35); --drop:0 12px 32px rgba(60,70,40,.16); --scroll:rgba(94,131,80,.25); --scroll-h:rgba(94,131,80,.45);
+  --status:#DDE5D7; --on-status:#2F3A2E;
+}
+/* #endregion */

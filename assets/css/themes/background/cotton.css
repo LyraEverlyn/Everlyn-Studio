@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Cotton – nền vùng code của combo Cotton Candy.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Cotton] */
+:root{
+  --ed-base:dark; --ed-bg:#27273A; --ed-line:#2E2E45; --ed-sel:#45405E; --ed-gutter:#5A5F71; --ed-gutter-on:#FCF6FF; --ed-cursor:#F699D9;
+  --ed-guide:rgba(145,156,185,.16); --ed-guide-on:rgba(145,156,185,.55);
+}
+/* #endregion */

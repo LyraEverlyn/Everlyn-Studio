@@ -1,0 +1,14 @@
+/**
+ * <summary>
+ * [Code colors] Velvet pop – màu chữ code của combo Velvet (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Velvet pop] */
+:root{
+  --ed-fg:#F1EFF7; --ed-comment:#6A6B7A; --ed-keyword:#FF6F9F; --ed-string:#6DFEDF; --ed-number:#AE81FF; --ed-func:#8FB8FF; --ed-global:#FF9DC0; --ed-op:#9DA5B4;
+  --ed-mw-module:#2DE0A7; --ed-mw-method:#8FB8FF; --ed-mw-const:#FFB38A; --ed-mw-event:#6DFEDF; --ed-mw-param:#C9A8FF;
+  --ed-br1:#FF6F9F; --ed-br2:#8FB8FF; --ed-br3:#6DFEDF;
+}
+/* #endregion */

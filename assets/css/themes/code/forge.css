@@ -1,0 +1,14 @@
+/**
+ * <summary>
+ * [Code colors] Forge – màu chữ code của combo Carbon (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Forge] */
+:root{
+  --ed-fg:#BCBEC3; --ed-comment:#7A7E85; --ed-keyword:#CF8E6D; --ed-string:#6AAB73; --ed-number:#2AACB8; --ed-func:#56A8F5; --ed-global:#C77DBB; --ed-op:#BCBEC3;
+  --ed-mw-module:#16BAAC; --ed-mw-method:#56A8F5; --ed-mw-const:#C77DBB; --ed-mw-event:#2AACB8; --ed-mw-param:#B189F5;
+  --ed-br1:#CF8E6D; --ed-br2:#56A8F5; --ed-br3:#C77DBB;
+}
+/* #endregion */

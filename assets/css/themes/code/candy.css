@@ -1,0 +1,14 @@
+/**
+ * <summary>
+ * [Code colors] Candy – màu chữ code của combo Cotton Candy (cho nền tối).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Candy] */
+:root{
+  --ed-fg:#ECF6FF; --ed-comment:#676E95; --ed-keyword:#F699D9; --ed-string:#AEE9F5; --ed-number:#E7ADFB; --ed-func:#50DFFE; --ed-global:#F36F98; --ed-op:#C5B9DF;
+  --ed-mw-module:#80CBC4; --ed-mw-method:#50DFFE; --ed-mw-const:#F8C275; --ed-mw-event:#AEE9F5; --ed-mw-param:#E7ADFB;
+  --ed-br1:#F699D9; --ed-br2:#50DFFE; --ed-br3:#E7ADFB;
+}
+/* #endregion */

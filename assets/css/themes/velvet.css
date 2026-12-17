@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Velvet – deep indigo, pink and aqua.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Velvet] */
+:root{
+  --page:#212136; --panel:#212136; --surface:#292A44; --row:#313250; --row-on:#3A3B5E; --input:#1B1B2D;
+  --text:#F1EFF7; --muted:#9DA5B4; --faint:#6A6B7A; --line:#1B1B2D; --line-soft:#26273F;
+  --lav:#FF6F9F; --lav-d:#ED4781; --lav-s:rgba(255,111,159,.14); --lav-t:#FFB3CB;
+  --sky:#6DFEDF; --sky-s:rgba(109,254,223,.14); --meadow:#2DE0A7; --rose:#FF6F9F;
+  --on-accent:#212136; --btn-lav-d:#8E2A4E; --grp:#C9A8FF; --gold-ic:#C9A8FF;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(255,111,159,.12),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(109,254,223,.08),transparent 70%),#212136;
+  --ic-project:#FF6F9F; --ic-folder:#9DA5B4; --ic-lua:#6DFEDF; --ic-json:#9DA5B4; --ic-file:#9DA5B4;
+  --card:#292A44; --card-h:#313250; --card-shadow:0 3px 0 #121220; --rose-s:rgba(255,111,159,.14);
+  --overlay:rgba(6,8,12,.66); --star:rgba(235,240,250,.6); --scroll:rgba(157,165,180,.2); --scroll-h:rgba(157,165,180,.34);
+  --status:#1B1B2D; --on-status:#9DA5B4;
+}
+/* #endregion */
