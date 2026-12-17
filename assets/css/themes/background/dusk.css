@@ -7,6 +7,7 @@
 
 /* #region [Dusk] */
 :root{
-  --ed-base:dark; --ed-bg:#1B1726; --ed-line:#231F32; --ed-sel:#4A426A; --ed-gutter:#726A8C; --ed-gutter-on:#F6D3C8; --ed-cursor:#F1B9A7;
+  --ed-base:dark; --ed-bg:#1C1824; --ed-line:#242130; --ed-sel:#4C4666; --ed-gutter:#746D89; --ed-gutter-on:#F1D5CD; --ed-cursor:#E3BCAF;
+  --ed-guide:rgba(227,188,175,.16); --ed-guide-on:rgba(227,188,175,.55);
 }
 /* #endregion */

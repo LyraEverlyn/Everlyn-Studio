@@ -7,7 +7,7 @@
 
 /* #region [Blossom] */
 :root{
-  --ed-base:light; --ed-bg:#FEFAFB; --ed-line:#F9F0F3; --ed-sel:#F0D8E3; --ed-gutter:#BDA5B2; --ed-gutter-on:#8B3E68; --ed-cursor:#C06698;
-  --ed-guide:rgba(185,126,12,.22); --ed-guide-on:rgba(185,126,12,.85);
+  --ed-base:light; --ed-bg:#FEFAFB; --ed-line:#F8F1F3; --ed-sel:#EEDAE3; --ed-gutter:#BBA7B2; --ed-gutter-on:#854467; --ed-cursor:#B96D97;
+  --ed-guide:rgba(160,90,130,.18); --ed-guide-on:rgba(160,90,130,.6);
 }
 /* #endregion */
