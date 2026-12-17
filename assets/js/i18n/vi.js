@@ -797,7 +797,7 @@
     "Dark teal with northern lights": "Xanh mòng két đậm với cực quang",
     "Deep plum with pink starlight": "Mận đậm với ánh sao hồng",
     "Night sea, sea glass and coral": "Biển đêm, thủy tinh biển và san hô",
-    "Warm charcoal, amber glow": "Than ấm, ánh hổ phách",
+    "Warm charcoal, clay glow": "Than ấm, ánh đất nung",
     "Violet dusk with peach light": "Hoàng hôn tím với ánh đào",
     "Light cherry blossom, plum text": "Hoa anh đào nhạt, chữ màu mận",
     "Light silver blue, night ink": "Xanh bạc nhạt, mực đêm",
