@@ -37,7 +37,6 @@
 /* Nhóm đang dùng: gạch dưới thanh tab màu nhấn (chỉ khi có nhiều nhóm) */
 .eg:not(.solo) .eg-bar{box-shadow:inset 0 -1px 0 var(--line-soft)}
 .eg.cur:not(.solo) .eg-bar{box-shadow:inset 0 -2px 0 var(--lav-d)}
-.eg:not(.cur):not(.solo) .tab.on::before{background:var(--faint)}
 /* #endregion */
 
 /* #region [Foot] Thanh dưới của nhóm (_editorbar.js): zoom, lỗi, dọn code, Ln/Ch, thụt lề, xuống dòng, mã hóa */

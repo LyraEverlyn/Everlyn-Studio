@@ -1,0 +1,24 @@
+/**
+ * <summary>
+ * [Gutter marks] Biểu tượng lỗi / cảnh báo trước số dòng (_gutter-marks.js), đặt trong ô số dòng của Monaco.
+ * Màu: lỗi --rose, cảnh báo --gold (cùng màu gạch chân lỗi / cảnh báo trong code).
+ * Kèm số dòng rõ (cài đặt clearNumbers → body.ed-clear-nums): số của dòng đang đứng in đậm,
+ * và vạch ngăn số dòng với code (cài đặt gutterLine → body.ed-gutter-line), màu theo --ed-gutter của nền đang dùng.
+ * </summary>
+ */
+
+/* #region [Marks] Icon đứng ngay trước chữ số (ô số dòng canh phải nên ::before luôn sát con số) */
+.monaco-editor .line-numbers.gm-mark{cursor:pointer}
+.monaco-editor .line-numbers.gm-mark::before{display:inline-block;margin-right:5px;font:900 .8em 'Font Awesome 6 Free';vertical-align:.05em}
+.monaco-editor .line-numbers.gm-err::before{content:"\f057";color:var(--rose)}
+.monaco-editor .line-numbers.gm-warn::before{content:"\f071";color:var(--gold)}
+.monaco-editor .line-numbers.gm-mark:hover::before{filter:brightness(1.25)}
+/* #endregion */
+
+/* #region [Line numbers] */
+body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:700}
+/* Vạch cách mép phải lề 8px (lề rộng thêm 8px: lineDecorationsWidth 18 trong _settings.js) để code không dính vạch; dày 1px, đậm vừa đủ thấy trên mọi nền */
+body.ed-gutter-line .monaco-editor .margin{background-image:linear-gradient(color-mix(in srgb,var(--ed-gutter) 70%,transparent),color-mix(in srgb,var(--ed-gutter) 70%,transparent));background-size:1px 100%;background-position:right 8px top;background-repeat:no-repeat}
+/* Mũi tên thu gọn dồn sang trái ô của nó để nằm trước vạch, không đè lên vạch */
+body.ed-gutter-line .monaco-editor .margin-view-overlays .cldr{justify-content:flex-start;text-align:left;padding-left:2px}
+/* #endregion */

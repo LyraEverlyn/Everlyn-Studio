@@ -29,7 +29,9 @@
 .tr-row .nm{overflow:hidden;text-overflow:ellipsis}
 .tr-row.dirty .nm::after{content:" ●";color:var(--gold)}
 .tr-row.drop{background:var(--lav-s);outline:1px dashed var(--lav)}
-.ic.lua{color:var(--ic-lua)} .ic.json{color:var(--ic-json)} .ic.dir{color:var(--ic-folder)} .ic.txt{color:var(--ic-file)}
+.ic.lua{color:var(--ic-lua)}
+/* Biểu tượng Lua (hình tròn lớn có lỗ + vệ tinh nhỏ), tô bằng màu chữ qua mask */
+.lua-logo{display:inline-block;width:1em;height:1em;vertical-align:-.125em;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M44 18a38 38 0 1 0 0 76a38 38 0 1 0 0-76zM60 26a11 11 0 1 0 0 22a11 11 0 1 0 0-22z'/%3E%3Ccircle cx='87' cy='13' r='11'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath fill-rule='evenodd' d='M44 18a38 38 0 1 0 0 76a38 38 0 1 0 0-76zM60 26a11 11 0 1 0 0 22a11 11 0 1 0 0-22z'/%3E%3Ccircle cx='87' cy='13' r='11'/%3E%3C/svg%3E") center/contain no-repeat} .ic.json{color:var(--ic-json)} .ic.dir{color:var(--ic-folder)} .ic.txt{color:var(--ic-file)}
 .tr-empty{padding:12px 18px;color:var(--muted)}
 .tr-empty .btn{margin-top:10px}
 /* #endregion */
@@ -60,4 +62,15 @@
 .fr-hit{display:block;width:100%;padding:2px 8px 2px 14px;border:none;border-radius:4px;background:none;color:var(--muted);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;font:12px 'Cascadia Code',Consolas,monospace}
 .fr-hit:hover{background:var(--row);color:var(--text)}
 .fr-hit b{color:var(--faint);font-weight:400;margin-right:6px}
+/* #endregion */
+
+/* #region [Panels] Explorer và vùng code tách thành hai khung bo tròn, có khe tối ở giữa (cài đặt panelGap → body.sh-panels).
+   Mép trên không chừa khe: khung nối liền thanh menu (người dùng muốn bỏ khe này) */
+body.sh-panels .sh-body{background:color-mix(in srgb,var(--panel) 72%,#000)}
+body.sh-panels .activity{border-right:none}
+body.sh-panels .sidebar,body.sh-panels .workspace{margin:0 0 6px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+body.sh-panels .workspace{margin-right:6px}
+body.sh-panels .sidebar.closed+.resizer+.workspace{margin-left:0}
+/* Khe giữa hai khung cũng là chỗ kéo đổi bề rộng Explorer */
+body.sh-panels .resizer{width:6px;margin:0;border-radius:3px}
 /* #endregion */

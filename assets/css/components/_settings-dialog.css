@@ -7,7 +7,7 @@
 
 /* #region [Head] Tiêu đề trái, ô tìm giữa, X phải */
 .sd-root{display:contents}
-.dlg.bare{position:relative;overflow:hidden;padding:16px 20px 18px}
+.dlg.bare{position:relative;overflow:hidden;overflow:clip;padding:16px 20px 18px}
 .sd-head{display:grid;grid-template-columns:1fr minmax(0,400px) 1fr;align-items:center;gap:14px;margin-bottom:12px}
 .sd-head h3{margin:0;font:600 17px 'Lora',Georgia,serif;white-space:nowrap}
 .sd-find i{position:absolute;left:14px;color:var(--muted);font-size:12px;pointer-events:none}
