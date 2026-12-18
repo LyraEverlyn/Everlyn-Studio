@@ -80,8 +80,6 @@
     S.toolHub.installed().then(function(inst){
       if (!box()) return;
       var have = {}; inst.forEach(function(x){ have[x.id] = x; });
-      var head = '<div class="tlo-me">' + avatar(u, 'tlo-avt') + '<div><b>' + esc(u.name) + '</b><small>' + esc(u.email) + '</small></div><span class="tlo-role r-' + esc(u.role) + '">' + esc(roleName(u.role)) + '</span>' +
-        '<button class="btn btn-sm" data-tlo="signout"><i class="fa-solid fa-arrow-right-from-bracket"></i>' + esc(t('Sign out')) + '</button></div>';
       // MỘT danh sách: công cụ đã tải (luôn hiện) + công cụ trên máy chủ (sau khi bấm Load tool list), không lặp
       var avail = state.list || [], byId = {}, rows = [];
       inst.forEach(function(x){ byId[x.id] = { info: x.info || x, have: x }; rows.push(x.id); });
@@ -102,7 +100,7 @@
       var note = state.loading ? '<p class="tlo-none"><i class="fa-solid fa-circle-notch fa-spin"></i> ' + esc(t('Loading…')) + '</p>'
         : !state.list ? '<p class="tlo-none">' + esc(t(rows.length ? 'Click “Load tool list” to see new tools and updates.' : 'Click “Load tool list” to see the tools your account can download.')) + '</p>'
         : !rows.length ? '<p class="tlo-none">' + esc(t('There are no tools for your account yet.')) + '</p>' : '';
-      el.innerHTML = head +
+      el.innerHTML =
         '<div class="tlo-sec"><span>' + esc(t('Tools')) + '</span>' +
           (state.admin || u.role === 'admin' ? '<button class="btn btn-sm" data-tlo="publish"><i class="fa-solid fa-upload"></i>' + esc(t('Publish a tool…')) + '</button>' : '') +
           '<button class="btn btn-sm" data-tlo="load"' + (state.loading ? ' disabled' : '') + '><i class="fa-solid fa-rotate"></i>' + esc(t('Load tool list')) + '</button></div>' + list + note;

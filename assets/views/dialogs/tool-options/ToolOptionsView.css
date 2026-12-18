@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Tool options] Nút tài khoản trên thanh activity (ảnh Google tròn) + hộp "Tool options" (ToolOptionsView.js):
- * thẻ tài khoản, mục Installed / Available for you, thẻ công cụ kiểu thẻ dự án (bo tròn, bóng đáy), form Publish của admin.
+ * một danh sách Tools, thẻ công cụ cùng kiểu khung Themes (viền mảnh, bo 16px, không bóng đáy), form Publish của admin.
  * </summary>
  */
 
@@ -16,18 +16,10 @@
 
 /* #region [Dialog] */
 .tlo{display:flex;flex-direction:column;gap:8px;min-height:240px}
-.tlo-me{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--card-shadow)}
-.tlo-me>div{flex:1;min-width:0}
-.tlo-me b{display:block;font:600 15px 'Lora',Georgia,serif}
-.tlo-me small{color:var(--muted)}
-.tlo-avt{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
-.tlo-role{padding:2px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11.5px}
-.tlo-role.r-admin{border-color:var(--gold);color:var(--gold)}
-.tlo-role.r-tester{border-color:var(--sky);color:var(--sky)}
-.tlo-sec{display:flex;align-items:center;gap:8px;margin:12px 0 2px}
+.tlo-sec{display:flex;align-items:center;gap:8px;margin:0 0 2px}
 .tlo-sec span{flex:1;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.tlo-card{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:var(--card-shadow)}
-.tlo-card:hover{background:var(--card-h)}
+.tlo-card{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tlo-card:hover{border-color:var(--lav-d)}
 .tlo-ic{display:grid;flex:none;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--lav-s);color:var(--lav);font-size:16px}
 .tlo-txt{flex:1;min-width:0}
 .tlo-txt b{display:block;margin-bottom:2px}
@@ -44,7 +36,7 @@
 /* #endregion */
 
 /* #region [Publish form] chọn cả thư mục công cụ, lưới 2 cột, icon xem trước, ô tick theo kiểu Studio */
-.tlo-folder{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:12px;background:var(--surface)}
+.tlo-folder{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1.5px dashed var(--line);border-radius:16px;background:var(--surface)}
 .tlo-folder.on{border-style:solid;border-color:var(--lav-d);background:var(--lav-s)}
 .tlo-folder .tlo-ic{color:var(--gold);background:var(--gold-s)}
 .tlo-flist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
