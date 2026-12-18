@@ -544,24 +544,78 @@
   //#endregion
 
   //#region [News]
-  /** <summary>Hộp thoại "December 2026 Feature Update".</summary> */
+  // Hộp "What's new": mục mới của bản này ở đầu, rồi mọi thứ Studio đang có theo nhóm. Mỗi bản phát hành: sửa NEW_ITEMS
+  // (và APP_VERSION trong AppLoader.js). Chuỗi có <b> là HTML tin cậy của chính Studio, bản dịch ở data/i18n/ViData.js.
+  // Mẫu B (người dùng chọn 18/12): mục mới = [icon, tên, tóm tắt]; nhóm = [icon, tên, tóm tắt một dòng, [chi tiết mở bằng Xem thêm]]
+  var NEW_ITEMS = [
+    ['fa-solid fa-i-cursor', 'Cursor skins', '7 looks, blink styles, gliding cursor'],
+    ['fa-solid fa-moon', 'Version number', 'in the corner of Get started']
+  ];
+  var ALL_ITEMS = [
+    ['fa-solid fa-wand-magic-sparkles', 'Code smarts', 'API suggestions, go to definition, rename', [
+      '<b>Mini World API suggestions</b> with docs in English or Vietnamese, hovers and function signatures.',
+      '<b>Go to definition, find references, rename</b> (F2) and reference counts above functions.'
+    ]],
+    ['fa-solid fa-triangle-exclamation', 'Problems', 'warnings, problem icons, quick fixes', [
+      '<b>Warnings</b> for unused variables and functions, wrong types, unknown fields and unknown events.',
+      '<b>Problem icons</b> beside line numbers, the Problems panel (Ctrl+Shift+M), quick fixes and the .everlynignore file.'
+    ]],
+    ['fa-solid fa-cube', 'Mini World tools', 'events, IDs, API reference, color codes', [
+      '<b>Register event</b> (Ctrl+Alt+E), <b>Insert ID</b> for blocks, items, creatures, enchants and skins (Ctrl+Alt+I) and the <b>API reference</b> (Ctrl+Alt+R).',
+      '<b>Color codes</b> with a color picker, <b>Image to pixel art</b> (Ctrl+Alt+P) and <b>Code tools</b> to beautify, minify and reformat.'
+    ]],
+    ['fa-solid fa-code', 'Editor', 'split editors, smart Enter', [
+      '<b>Split editors</b> (Ctrl+\\), smart Enter that adds end and commas, indent guides and operator symbols.',
+      '<b>Your session comes back</b>: tabs, cursor, scroll and folded code. Auto save is optional.'
+    ]],
+    ['fa-solid fa-palette', 'Look and language', 'themes, syntax colors, English/Vietnamese', [
+      '<b>Themes</b>: pick a combo or mix the interface, code background and code colors, then fine-tune syntax colors.',
+      '<b>English and Vietnamese</b> interface, and a <b>Windows app</b> that updates itself.'
+    ]],
+    ['fa-regular fa-folder-open', 'Projects', 'real folders on your computer, .mwproj', [
+      '<b>Real folders</b> and .lua files on your computer (code is never kept inside the browser), import and export .mwproj.'
+    ]]
+  ];
+  /** <summary>Hộp thoại "What's new" của phiên bản hiện tại (S.version, đặt trong AppLoader.js): mỗi nhóm một dòng, "Xem thêm" mở chi tiết nhóm đó.</summary> */
   function news(){
+    var more = '<span>' + esc(t('Show more')) + '</span> <i class="fa-solid fa-chevron-down"></i>';
     S.ui.dialog({
-      title: 'December 2026 Feature Update',
-      html: '<p>' + esc(t('The first build of Everlyn Studio, a Lua IDE made only for Mini World.')) + '</p><ul>' +
-        '<li>' + t('<b>Get started</b>: recent projects grouped by date, search (Alt+S), pin and remove.') + '</li>' +
-        '<li>' + t('<b>Projects</b>: real folders and .lua files on this computer (code is never kept inside the browser), import and export .mwproj.') + '</li>' +
-        '<li>' + t('<b>Editor</b>: Monaco with Lua highlighting, tabs, explorer, search in project, Ctrl+S to save.') + '</li>' +
-        '<li>' + t('<b>Split editors</b>: split right or down (Ctrl+\\), drag tabs between groups or to an edge, pin and preview tabs. Your layout comes back next time.') + '</li>' +
-        '<li>' + t('<b>Editor settings</b> (Ctrl+,): 10 bundled code fonts or your own, font size steps, Ctrl + mouse wheel zoom, minimap on or off.') + '</li>' +
-        '</ul><p>' + esc(t('Coming next: Mini World API completion, go to definition, find references, unused variable warnings and type tracking.')) + '</p>'
+      title: t('What\'s new in Everlyn Studio {0}', S.version || ''), wide: true,
+      html: '<div class="nw">' +
+        '<section class="nw-new"><h4><i class="fa-solid fa-star"></i> ' + esc(t('New in {0}', S.version || '')) + '</h4>' +
+          NEW_ITEMS.map(function(x){ return '<div class="nw-row"><i class="nw-ic ' + x[0] + '"></i><span><b>' + esc(t(x[1])) + '</b> <small>· ' + esc(t(x[2])) + '</small></span></div>'; }).join('') + '</section>' +
+        '<h4 class="nw-all">' + esc(t('Studio has')) + '</h4>' +
+        ALL_ITEMS.map(function(g, i){
+          return '<div class="nw-grp"><div class="nw-row"><span class="nw-name"><i class="' + g[0] + '"></i><span><b>' + esc(t(g[1])) + '</b> <small>· ' + esc(t(g[2])) + '</small></span></span>' +
+            '<button class="nw-more" data-nw="' + i + '" aria-expanded="false">' + more + '</button></div>' +
+            '<ul class="nw-det" hidden>' + g[3].map(function(x){ return '<li>' + t(x) + '</li>'; }).join('') + '</ul></div>';
+        }).join('') + '</div>',
+      onOpen: function(d){
+        d.querySelector('.nw').addEventListener('click', function(e){
+          var b = e.target.closest('[data-nw]');
+          if (!b) return;
+          var det = b.closest('.nw-grp').querySelector('.nw-det'), open = det.hidden;
+          det.hidden = !open;
+          b.setAttribute('aria-expanded', open);
+          b.classList.toggle('on', open);
+          b.querySelector('span').textContent = t(open ? 'Show less' : 'Show more');
+        });
+      }
     });
+  }
+  /** <summary>Số phiên bản ở góc Get started; trong app Windows thì ghi thêm bản của app nếu khác.</summary> */
+  function showVersion(){
+    var el = document.getElementById('stVer');
+    if (!el || !S.version) return;
+    var d = window.everlynDesktop, app = d && d.version && d.version !== S.version ? d.version : '';
+    el.innerHTML = '<i class="fa-solid fa-moon"></i> v' + esc(S.version) + (app ? ' <small>· ' + esc(t('app {0}', app)) + '</small>' : '');
+    el.hidden = false;
   }
   //#endregion
 
   S.actions = {
     hasFS: hasFS, openRecent: openRecent, migrate: migrate, migrateAll: migrateAll, browserStored: browserStored, luaCount: luaCount, newProject: newProject, newScript: newScript,
-    importProject: importProject, openFolder: openFolder, openFile: openFile, exportProject: exportProject, news: news, appearance: appearance,
+    importProject: importProject, openFolder: openFolder, openFile: openFile, exportProject: exportProject, news: news, showVersion: showVersion, appearance: appearance,
     /** <summary>Chạy hành động theo tên (data-act trong HTML).</summary> */
     run: function(name){
       var map = { 'new-project': newProject, 'new-script': newScript, 'import-project': importProject, 'open-folder': openFolder, 'open-file': openFile, appearance: function(){ appearance('combo'); } };
