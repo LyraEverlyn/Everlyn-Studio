@@ -50,6 +50,14 @@
     return '#' + [v[0], v[1], v[2], Math.round(a * 255)].map(function(n){ return ('0' + Math.max(0, Math.min(255, Math.round(n))).toString(16)).slice(-2); }).join('');
   }
 
+  /** <summary>Trộn hai màu #rgb/#rrggbb: t = 0 → a, t = 1 → b. Màu dạng khác: trả a.</summary> */
+  function mixHex(a, b, t){
+    function rgb(c){ c = String(c || '').replace('#', ''); if (c.length === 3) c = c.replace(/./g, '$&$&'); return /^[0-9a-f]{6}$/i.test(c) ? [0, 2, 4].map(function(i){ return parseInt(c.substr(i, 2), 16); }) : null; }
+    var x = rgb(a), y = rgb(b);
+    if (!x || !y) return a;
+    return '#' + x.map(function(v, i){ return ('0' + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join('');
+  }
+
   /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
   function defineTheme(){
     var h = function(n){ return cssVar(n).replace('#', ''); };
@@ -62,7 +70,8 @@
       colors: {
         'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
         'editor.lineHighlightBackground': cssVar('--ed-line'), 'editor.selectionBackground': cssVar('--ed-sel'),
-        'editorLineNumber.foreground': cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
+        // Số dòng rõ (mặc định): màu số dòng kéo về phía màu chữ code 35% cho dễ đọc trên mọi nền
+        'editorLineNumber.foreground': S.settings.get('clearNumbers') !== false ? mixHex(cssVar('--ed-gutter'), cssVar('--ed-fg'), 0.35) : cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
         'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
         'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d'),
         'minimap.background': cssVar('--ed-bg'),
@@ -120,6 +129,7 @@
     if (S.colorCodes) S.colorCodes.attach(ed); // ô màu + bảng chọn màu cho mã màu Mini World trong chuỗi
     if (S.smartEnter) S.smartEnter.attach(ed); // Enter: tự thêm end / dấu phẩy trong bảng
     if (S.indentGuides) S.indentGuides.attach(ed); // vạch thụt dòng theo mức thụt thật (mọi số dấu cách)
+    if (S.gutterMarks) S.gutterMarks.attach(ed); // biểu tượng lỗi / cảnh báo trước số dòng
     closeStaleProblem(ed);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
@@ -184,9 +194,18 @@
     if (window.monaco && (k === 'font' || k === 'customFont')) setTimeout(function(){ monaco.editor.remeasureFonts(); }, 60);
     hooks.zoom && hooks.zoom();
     if (k === 'bracketPairs' && window.monaco) monaco.editor.getModels().forEach(brackets);
+    if (k === 'clearNumbers' && window.monaco) defineTheme();
+    gutterClasses();
     if ((k === 'nameColors' || k === 'mwColors' || k === 'mwEventColor') && S.mwColors) S.mwColors.refresh();
     if (hooks.foot) groups.forEach(function(g){ hooks.foot(g); }); // nút Event / dọn code trên thanh dưới
   });
+
+  /** <summary>Lớp trên body cho lề trái (CSS trong shell/_gutter-marks.css): số dòng đang đứng in đậm, vạch ngăn số dòng với code.</summary> */
+  function gutterClasses(){
+    document.body.classList.toggle('ed-clear-nums', S.settings.get('clearNumbers') !== false);
+    document.body.classList.toggle('ed-gutter-line', S.settings.get('gutterLine') !== false);
+  }
+  gutterClasses();
 
   /** <summary>Tô màu ngoặc theo cặp: Monaco giữ cờ này ở từng model, đổi tùy chọn editor thôi chưa đủ.</summary> */
   function brackets(m){ m.updateOptions({ bracketColorizationOptions: { enabled: S.settings.get('bracketPairs') !== false, independentColorPoolPerBracketType: false } }); }
