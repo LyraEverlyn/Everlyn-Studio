@@ -12,6 +12,8 @@
   'use strict';
 
   var eds = [];
+  // Bề rộng (em = cỡ chữ code), khớp với _gutter-marks.css: ô biểu tượng = khe .4 + icon .85 + khe .15 (mũi tên đã có lề trong ô của nó); ô mũi tên = khe .3 + mũi tên 1.15 + khe .45
+  var W_ICON = 1.4, W_FOLD = 1.9, W_NOFOLD = .6;
 
   function on(){ return S.settings.get('gutterIcons') !== false; }
 
@@ -62,25 +64,41 @@
   /** <summary>Gắn biểu tượng lề cho một editor (gọi một lần khi tạo editor).</summary> */
   function attach(ed){
     var col = ed.createDecorationsCollection(), raf = 0, pending = 0;
-    var me = { ed: ed, update: schedule, wide: null };
+    var me = { ed: ed, update: schedule, size: size, wide: null, key: '' };
     eds.push(me);
     function schedule(){ if (!raf) raf = requestAnimationFrame(update); }
     function update(){
       raf = 0;
       var m = ed.getModel(), list = m && on() ? decorationsOf(m) : [], wide = list.length > 0;
       col.set(list);
-      // Có lỗi / cảnh báo: lề rộng thêm chỗ cho biểu tượng (theo cỡ chữ, zoom to không đè mũi tên thu gọn); hết thì thu về như cũ
-      if (wide !== me.wide) {
-        me.wide = wide;
-        ed.updateOptions({ lineDecorationsWidth: wide ? '4.4ch' : 10 });
-        var dom = ed.getDomNode(); if (dom) dom.classList.toggle('gm-wide', wide);
-      }
+      me.wide = wide;
+      size();
+    }
+    // Bề rộng lề sau con số, tính theo cỡ chữ (em) để mọi mức zoom giữ cùng tỉ lệ (cùng số đo với _gutter-marks.css):
+    // không lỗi: khe + mũi tên + khe; có lỗi / cảnh báo: thêm ô biểu tượng. Monaco tự cộng 16px khi bật thu gọn nên trừ ra.
+    function size(){
+      var O = monaco.editor.EditorOption, fs = ed.getOption(O.fontInfo).fontSize;
+      var fold = ed.getOption(O.folding) && ed.getOption(O.showFoldingControls) !== 'never';
+      var em = (me.wide ? W_ICON : 0) + (fold ? W_FOLD : W_NOFOLD);
+      var px = Math.max(0, Math.round(fs * em) - (fold ? 16 : 0));
+      // Cỡ chữ + chiều cao dòng cho CSS (bóng đèn sửa nhanh to theo chữ, căn giữa dòng)
+      var dom0 = ed.getDomNode();
+      if (dom0) { dom0.style.setProperty('--gm-fs', fs + 'px'); dom0.style.setProperty('--gm-lh', ed.getOption(O.lineHeight) + 'px'); }
+      var key = px + '|' + me.wide;
+      if (key === me.key && ed.getOption(O.lineDecorationsWidth) === px) return;
+      me.key = key;
+      ed.updateOptions({ lineDecorationsWidth: px });
+      var dom = ed.getDomNode(); if (dom) dom.classList.toggle('gm-wide', !!me.wide);
     }
     var sub = monaco.editor.onDidChangeMarkers(function(uris){
       var m = ed.getModel();
       if (m && uris.some(function(u){ return String(u) === String(m.uri); })) schedule();
     });
     ed.onDidChangeModel(schedule);
+    ed.onDidChangeConfiguration(function(e){
+      var O = monaco.editor.EditorOption;
+      if (e.hasChanged(O.fontInfo) || e.hasChanged(O.lineHeight) || e.hasChanged(O.folding) || e.hasChanged(O.showFoldingControls) || e.hasChanged(O.lineDecorationsWidth)) size();
+    });
     // Bấm biểu tượng: mở khung xem vấn đề (như Alt+F8) ở đúng dòng đó
     ed.onMouseDown(function(e){
       var tg = e.target;
@@ -100,7 +118,7 @@
   }
 
   // Cài đặt đổi: editors đặt lại mọi tùy chọn Monaco (không có lineDecorationsWidth), vẽ lại để giữ đúng bề rộng lề
-  S.settings.on(function(){ eds.forEach(function(x){ x.wide = null; x.update(); }); });
+  S.settings.on(function(){ eds.forEach(function(x){ x.key = ''; x.update(); }); });
 
   S.gutterMarks = { attach: attach };
 })(window.Studio = window.Studio || {});
