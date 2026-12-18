@@ -1,0 +1,42 @@
+/**
+ * <summary>
+ * [Theme] Studio Night – theme gốc của Everlyn Studio, lấy màu từ chế độ tối của Lyra Night (nền xanh đêm, nhấn tím oải hương và vàng).
+ * Định nghĩa MỌI biến màu của IDE, kể cả màu cho Monaco (ShellView.js đọc các biến --ed-*).
+ * Giao diện gồm 3 lớp, chọn độc lập hoặc theo Combo (khai báo trong assets/services/core/ThemeService.js):
+ * - Interface: themes/<ten>.css, chỉ ghi đè biến giao diện.
+ * - Background: themes/background/<ten>.css, nền vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
+ * - Code colors: themes/code/<ten>.css, màu chữ của code (--ed-fg, --ed-comment, --ed-keyword...).
+ * Mặc định (Night sky + Lavender) là các --ed-* trong file này. Mọi lớp nạp SAU file này, qua ThemeService.js.
+ * </summary>
+ */
+
+/* #region [Night] */
+:root{
+  color-scheme:dark;
+  /* nền và chữ */
+  --page:#14162E; --panel:#181A38; --surface:#1D2044; --row:#23275A; --row-on:#2C3170; --input:#101228;
+  --text:#E6E8FA; --muted:#9A9DC8; --faint:#6E719C; --line:#2A2E5C; --line-soft:#21244A;
+  /* màu nhấn */
+  --lav:#B6AAFF; --lav-d:#8E80F0; --lav-s:rgba(182,170,255,.14); --lav-t:#CFC7FF;
+  --sky:#8FB2FF; --sky-s:rgba(143,178,255,.14); --gold:#FFC94D; --gold-s:rgba(255,201,77,.14); --meadow:#7BD99A; --rose:#FF8A9A;
+  --on-accent:#14162E; --gold-d:#B97E0C; --on-gold:#4A3200; --gold-ic:#C98A12; --btn-lav-d:#5A4BC4;
+  /* nền màn hình Get started: trời đêm như hero của trang chính */
+  --start-bg:radial-gradient(800px 420px at 85% 0%,rgba(190,140,255,.16),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(80,120,255,.12),transparent 70%),#111330;
+  --star:rgba(255,255,255,.7);
+  /* biểu tượng theo loại */
+  --ic-project:#B6AAFF; --ic-folder:#FFC94D; --ic-lua:#8FB2FF; --ic-json:#FFC94D; --ic-file:#9A9DC8;
+  /* thẻ dự án gần đây: bóng đáy giống thẻ của trang chính */
+  --card:#1D2044; --card-h:#23275A; --card-shadow:0 3px 0 #0B0C22; --rose-s:rgba(255,138,154,.14);
+  /* lớp phủ */
+  --overlay:rgba(8,9,26,.66); --drop:0 12px 32px rgba(0,0,0,.45); --scroll:rgba(182,170,255,.18); --scroll-h:rgba(182,170,255,.32);
+  /* thanh trạng thái */
+  --status:#2B2F7A; --on-status:#EEF0FF;
+  /* Background mặc định "Night sky": nền vùng code (Monaco đọc qua getComputedStyle). --ed-base: dark | light */
+  --ed-base:dark; --ed-bg:#14162E; --ed-line:#1B1E40; --ed-sel:#3A3F8A; --ed-gutter:#5C5F8C; --ed-gutter-on:#CFC7FF; --ed-cursor:#FFC94D;
+  /* Vạch thụt dòng (IndentGuidesView.js): vàng nhạt, khối chứa con trỏ vàng đậm. Nền sáng ghi đè bằng vàng sẫm */
+  --ed-guide:rgba(255,201,77,.26); --ed-guide-on:rgba(255,201,77,.8);
+  /* Code colors mặc định "Lavender": màu chữ của code */
+  --ed-fg:#E6E8FA; --ed-comment:#6E8A74; --ed-keyword:#B6AAFF; --ed-string:#F2C287; --ed-number:#9BE3B5; --ed-func:#8FB2FF; --ed-global:#FF9FC8; --ed-op:#C9CBEA;
+  --ed-mw-module:#4FD6C8; --ed-mw-method:#FF9FC8; --ed-mw-const:#FFB27A; --ed-mw-event:#8FB2FF; --ed-mw-param:#C7A8E4;
+}
+/* #endregion */
