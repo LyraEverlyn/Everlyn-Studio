@@ -97,7 +97,7 @@
   //#endregion
 
   //#region [Apply]
-  var base = (document.currentScript && document.currentScript.src || '').replace(/js\/core\/_theme\.js.*$/, 'css/themes/');
+  var base = (document.currentScript && document.currentScript.src || '').replace(/services\/core\/_theme\.js.*$/, 'themes/');
   // Đi qua S.prefs khi đã có (_store.js nạp sau): hộp Themes giữ lựa chọn trong bản nháp tới khi bấm Save
   function read(k){ if (S.prefs) return S.prefs.get(k, null); try { var v = localStorage.getItem('studio.' + k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
   function write(k, v){ if (S.prefs) return S.prefs.set(k, v); try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch(e){} }

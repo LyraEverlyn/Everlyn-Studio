@@ -2,7 +2,7 @@
  * <summary>
  * [Theme] Studio Night – theme gốc của Everlyn Studio, lấy màu từ chế độ tối của Lyra Night (nền xanh đêm, nhấn tím oải hương và vàng).
  * Định nghĩa MỌI biến màu của IDE, kể cả màu cho Monaco (_shell.js đọc các biến --ed-*).
- * Giao diện gồm 3 lớp, chọn độc lập hoặc theo Combo (khai báo trong assets/js/core/_theme.js):
+ * Giao diện gồm 3 lớp, chọn độc lập hoặc theo Combo (khai báo trong assets/services/core/_theme.js):
  * - Interface: themes/<ten>.css, chỉ ghi đè biến giao diện.
  * - Background: themes/background/<ten>.css, nền vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
  * - Code colors: themes/code/<ten>.css, màu chữ của code (--ed-fg, --ed-comment, --ed-keyword...).

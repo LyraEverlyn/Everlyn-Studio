@@ -542,7 +542,7 @@
 
   /**
    * <summary>Cỡ chữ của khung nổi (hover, gợi ý tham số, tài liệu gợi ý): cố định, không theo zoom vùng code.
-   * Ghi vào biến CSS --pop-fs + lớp body.pop-fixed; CSS ở module-components/shell/_groups.css.</summary>
+   * Ghi vào biến CSS --pop-fs + lớp body.pop-fixed; CSS ở views/editor/_groups.css.</summary>
    */
   function applyPopup(){
     var px = +get('popupSize') || 0, root = document.documentElement;

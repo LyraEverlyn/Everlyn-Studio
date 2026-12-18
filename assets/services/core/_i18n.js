@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [I18n] Ngôn ngữ giao diện của Everlyn Studio: English (gốc) hoặc Tiếng Việt.
- * - Chuỗi gốc viết bằng tiếng Anh ngay trong code; mỗi ngôn ngữ khác có một tệp chuỗi riêng trong assets/js/i18n/
+ * - Chuỗi gốc viết bằng tiếng Anh ngay trong code; mỗi ngôn ngữ khác có một tệp chuỗi riêng trong assets/data/i18n/
  *   (vd. i18n/vi.js gọi S.i18n.add('vi', { 'English text': 'Bản dịch' })). Thiếu bản dịch thì giữ tiếng Anh.
  * - S.i18n.t('Saved {0} files', n): dịch rồi thay {0}, {1}... bằng tham số. Gọi lại với chuỗi đã dịch thì giữ nguyên.
  * - HTML tĩnh trong index.html: chữ và các thuộc tính title / placeholder / aria-label được ghi nhớ bản gốc lúc nạp trang,

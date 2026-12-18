@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Index] Bố cục trang studio/index.html: chuyển giữa màn hình Start và Shell, lưới của từng màn hình và responsive.
- * Màu nằm ở themes/, thành phần chung ở components/, thành phần riêng ở module-components/start, shell/.
+ * Màu nằm ở assets/themes/, thành phần chung ở views/shared/, thành phần riêng ở views/<màn hình>/.
  * </summary>
  */
 
