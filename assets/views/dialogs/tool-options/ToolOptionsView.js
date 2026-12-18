@@ -31,14 +31,13 @@
   }
   function accountMenu(btn){
     var r = btn.getBoundingClientRect(), u = S.auth.user();
+    // menu tài khoản chỉ lo tài khoản; Tool options nằm ở menu Tools
     var items = u ? [
-      { label: u.name + ' · ' + roleName(u.role), icon: 'fa-regular fa-user', run: openOptions },
+      { label: u.name + ' · ' + roleName(u.role), icon: 'fa-regular fa-user' },
       '-',
-      { label: 'Tool options…', icon: 'fa-solid fa-toolbox', run: openOptions },
       { label: 'Sign out', icon: 'fa-solid fa-arrow-right-from-bracket', danger: true, run: function(){ S.auth.signOut(); } }
     ] : [
-      { label: 'Sign in with Google', icon: 'fa-brands fa-google', run: S.auth.signIn },
-      { label: 'Tool options…', icon: 'fa-solid fa-toolbox', run: openOptions }
+      { label: 'Sign in with Google', icon: 'fa-brands fa-google', run: S.auth.signIn }
     ];
     S.ui.menu(r.right + 6, r.top, items);
     // menu mở cạnh nút, đáy menu ngang đáy nút
