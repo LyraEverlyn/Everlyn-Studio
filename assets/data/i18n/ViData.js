@@ -1244,7 +1244,8 @@
     "no tool.json": "không có tool.json",
     "tool.json is not valid JSON.": "tool.json không phải JSON hợp lệ.",
     "Choose the tool folder.": "Hãy chọn thư mục công cụ.",
-    "The folder has no .js file.": "Thư mục không có tệp .js nào."
+    "The folder has no .js file.": "Thư mục không có tệp .js nào.",
+    "This tool’s package has no {0}. Ask an admin to publish the tool folder again (with a higher version), then click Update in Tool options.": "Gói của công cụ này thiếu {0}. Nhờ admin đăng lại thư mục công cụ (tăng số phiên bản), rồi bấm Cập nhật trong Tùy chọn công cụ."
   });
   //#endregion
 })(window.Studio = window.Studio || {});

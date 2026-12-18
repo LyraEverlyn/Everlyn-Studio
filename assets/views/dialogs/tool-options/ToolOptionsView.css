@@ -59,3 +59,9 @@
 .tlo-form textarea{width:100%;padding:6px 10px;border:1px solid var(--line);border-bottom:2px solid var(--line);border-radius:5px;background:var(--input);color:var(--text);font:inherit;outline:none;resize:vertical}
 .tlo-form textarea:focus{border-bottom-color:var(--lav)}
 /* #endregion */
+
+/* #region [Missing html] gói công cụ thiếu tệp .html (Studio.tools.template) */
+.tool-missing{display:flex;flex-direction:column;align-items:center;gap:10px;max-width:460px;margin:15vh auto 0;padding:24px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:center}
+.tool-missing i{font-size:24px;color:var(--gold)}
+.tool-missing p{margin:0;color:var(--muted);line-height:1.55}
+/* #endregion */

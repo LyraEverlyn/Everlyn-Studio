@@ -31,6 +31,11 @@
      */
     template: function(id, name, vars){
       vars = vars || {};
+      // Gói thiếu tệp .html (thường do đăng khi Worker chưa cập nhật): hiện lời nhắc thay vì trang trống
+      if (!S.tools.html(id, name)) {
+        console.warn('[tools] ' + id + ': missing ' + name + ' in the tool package');
+        return '<div class="tool-missing"><i class="fa-solid fa-triangle-exclamation"></i><p>' + S.ui.esc(t('This tool’s package has no {0}. Ask an admin to publish the tool folder again (with a higher version), then click Update in Tool options.', name)) + '</p></div>';
+      }
       return S.tools.html(id, name)
         .replace(/<!--[\s\S]*?-->/g, '')
         .replace(/\[\[([\s\S]+?)\]\]/g, function(m, k){ return S.ui.esc(t(k.trim())); })
