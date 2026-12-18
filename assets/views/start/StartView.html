@@ -1,0 +1,65 @@
+<!--
+  <summary>
+  [Start] Màn hình Get started: dự án gần đây + hành động mở/tạo (StartActionsView.js, RecentView.js). Nạp vào index.html qua &lt;partial name="start/StartView"&gt;.
+  </summary>
+-->
+<main class="start" id="start" aria-label="Get started">
+  <div class="st-stars" id="stars" aria-hidden="true"></div>
+  <header class="st-head">
+    <div class="st-brand">
+      <span class="st-logo"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="96" height="96" role="img" aria-label="Everlyn Studio logo"></canvas></span>
+      <div>
+        <h1 class="st-title">Everlyn Studio</h1>
+        <span class="st-tag">Mini World Lua IDE</span>
+      </div>
+    </div>
+    <button class="st-theme" data-act="appearance" title="Themes: interface and code"><i class="fa-solid fa-palette"></i> Themes</button>
+    <h2 class="st-sub">Get started</h2>
+  </header>
+
+  <div class="st-notices" id="stNotices" hidden></div>
+
+  <div class="st-body">
+    <section class="st-recent" aria-label="Open recent">
+      <div class="st-resume" id="stResume" role="region" aria-label="Resume last project" hidden></div>
+      <div class="rc-bar">
+        <label class="field search">
+          <input id="recentSearch" type="search" placeholder="Search recent (Alt+S)" autocomplete="off" spellcheck="false" aria-label="Search recent">
+          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+        </label>
+        <div class="rc-filters" id="recentFilters" role="radiogroup" aria-label="Filter by kind"></div>
+        <span class="rc-count" id="recentCount"></span>
+      </div>
+      <div class="rc-box" id="recentList" role="tree" aria-label="Recent projects"></div>
+    </section>
+
+    <aside class="st-actions" aria-label="Get started actions">
+      <h3 class="st-col-title">Start something</h3>
+      <button class="act" data-act="new-project">
+        <span class="act-ic"><i class="fa-solid fa-cube"></i></span>
+        <span class="act-txt"><b>Create a new project</b><small>A folder of Mini World scripts on this computer</small></span>
+      </button>
+      <button class="act" data-act="new-script">
+        <span class="act-ic"><i class="fa-regular fa-file-code"></i></span>
+        <span class="act-txt"><b>New Lua script</b><small>Save one blank .lua file on this computer</small></span>
+      </button>
+      <button class="act" data-act="open-folder">
+        <span class="act-ic"><i class="fa-regular fa-folder-open"></i></span>
+        <span class="act-txt"><b>Open a project or folder</b><small>Edit the .lua files of a folder on this computer</small></span>
+      </button>
+      <button class="act" data-act="open-file">
+        <span class="act-ic"><i class="fa-solid fa-moon"></i></span>
+        <span class="act-txt"><b>Open a Lua file</b><small>A single .lua or .txt script</small></span>
+      </button>
+      <button class="act" data-act="import-project">
+        <span class="act-ic"><i class="fa-solid fa-file-import"></i></span>
+        <span class="act-txt"><b>Import a .mwproj file</b><small>Unpack an exported project into a folder</small></span>
+      </button>
+      <div class="st-more">
+        <button class="btn-pill btn-gold" id="continueBtn"><span class="ic"><i class="fa-solid fa-arrow-right"></i></span>Continue without code</button>
+        <button class="st-news" id="newsBtn"><i class="fa-solid fa-star"></i> What's new in December 2026</button>
+      </div>
+    </aside>
+  </div>
+
+</main>

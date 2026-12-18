@@ -1,0 +1,26 @@
+/**
+ * <summary>
+ * [API gate] Màn hình load lúc vào Studio: chờ Turnstile + mở phiên dữ liệu (ApiSessionService.js). Turnstile cần bấm thì ô hiện ngay
+ * dưới dòng chữ (#agTs). Lỗi thì hiện lý do, nút Thử lại và Vào không có tài liệu Mini World.
+ * </summary>
+ */
+
+/* #region [Gate] */
+.api-gate{position:fixed;inset:0;z-index:900;display:grid;place-items:center;padding:24px;background:var(--start-bg);color:var(--text);transition:opacity .25s}
+.api-gate[hidden]{display:none}
+.api-gate.out{opacity:0;pointer-events:none}
+.ag-card{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(420px,100%);text-align:center}
+.ag-logo{position:relative;display:grid;place-items:center;width:84px;height:84px;font-size:40px;color:var(--lav)}
+.ag-logo .logo-cv{position:absolute;inset:0;width:100%;height:100%}
+.ag-title{margin:0;font:600 26px 'Lora',Georgia,serif}
+.ag-msg{margin:0;min-height:1.5em;color:var(--muted);line-height:1.5}
+.api-gate.fail .ag-msg{color:var(--text)}
+.ag-spin{color:var(--lav);font-size:20px}
+.ag-spin[hidden],.ag-btns[hidden]{display:none}
+.ag-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.ag-ts{display:flex;justify-content:center;min-height:0}
+.ag-ts:empty{display:none}
+/* Ô kiểm tra khi xin lại phiên lúc đang dùng app (Turnstile chỉ hiện khi cần bấm) */
+.api-ts{position:fixed;right:16px;bottom:40px;z-index:950}
+.api-ts.ask{padding:10px;border:1px solid var(--lav-d);border-radius:14px;background:var(--card);box-shadow:var(--drop)}
+/* #endregion */

@@ -1,0 +1,27 @@
+<!--
+  <summary>
+  [Problems] Panel lỗi và cảnh báo của cả dự án (ProblemsView.js).
+  </summary>
+-->
+<section class="problems" id="problems" aria-label="Problems" hidden>
+  <div class="pb-resizer" id="pbResizer" role="separator" aria-orientation="horizontal"></div>
+  <header class="pb-head">
+    <span class="pb-title"><i class="fa-solid fa-triangle-exclamation"></i> Problems <span class="pb-count" id="pbCount"></span></span>
+    <label class="field search pb-filter">
+      <input id="pbFilter" type="search" placeholder="Filter: text, file or rule" spellcheck="false" aria-label="Filter problems">
+      <i class="fa-solid fa-filter" aria-hidden="true"></i>
+    </label>
+    <span class="pb-sevs">
+      <button class="pb-sev pb-error" data-sev="error" title="Show errors"><i class="fa-solid fa-circle-xmark"></i></button>
+      <button class="pb-sev pb-warning" data-sev="warning" title="Show warnings"><i class="fa-solid fa-triangle-exclamation"></i></button>
+      <button class="pb-sev pb-info" data-sev="info" title="Show info"><i class="fa-solid fa-circle-info"></i></button>
+      <button class="pb-sev pb-hint" data-sev="hint" title="Show hints (unused parameters...)"><i class="fa-regular fa-lightbulb"></i></button>
+    </span>
+    <span class="pb-gap"></span>
+    <button class="icon-btn pb-tgl" data-pb="active" title="Only the file in the active editor"><i class="fa-regular fa-file-lines"></i></button>
+    <button class="icon-btn" data-pb="collapse" title="Collapse or expand all"><i class="fa-regular fa-square-minus"></i></button>
+    <button class="icon-btn" data-pb="settings" title="Problem settings: rules, ignored globals"><i class="fa-solid fa-gear"></i></button>
+    <button class="icon-btn" data-pb="close" title="Close (Ctrl+Shift+M)"><i class="fa-solid fa-xmark"></i></button>
+  </header>
+  <div class="pb-list" id="pbList" role="tree" tabindex="-1"></div>
+</section>
