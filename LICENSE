@@ -10,7 +10,9 @@ favicon are NOT licensed for reuse without written permission from Lyra Everlyn.
 2. SOURCE CODE – MIT License
 
 The following files are released under the MIT License:
-assets/css/*, assets/js/*, and the HTML markup structure of index.html.
+assets/index.css, assets/index.js, assets/services/*, assets/views/*,
+assets/tools/*, assets/themes/*, assets/data/**/*.js, and the HTML markup
+structure of index.html.
 
 MIT License
 

@@ -1,0 +1,12 @@
+/**
+ * <summary>
+ * [Indent guides] Vạch thụt dòng tự vẽ (IndentGuidesView.js): một lớp nằm dưới chữ, cuộn cùng code.
+ * Màu lấy từ --ed-guide / --ed-guide-on (themes/studio-night.css, nền sáng ghi đè trong themes/background/).
+ * </summary>
+ */
+
+/* #region [Guides] */
+.monaco-editor .ig-layer{position:absolute;top:0;left:0;width:0;height:0;pointer-events:none}
+.monaco-editor .ig-layer .ig{position:absolute;width:1px;background:var(--ed-guide)}
+.monaco-editor .ig-layer .ig-on{background:var(--ed-guide-on)} /* cùng 1px như vạch thường, chỉ đổi màu: mảnh, không chói */
+/* #endregion */

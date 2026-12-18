@@ -1,0 +1,22 @@
+<!--
+  <summary>
+  [Explorer] Thanh bên: cây dự án Mini World, tìm trong dự án, thanh kéo đổi độ rộng (ShellView.js).
+  </summary>
+-->
+<aside class="sidebar" id="sidebar">
+  <div class="sb-head">
+    <span id="sbTitle">Explorer</span>
+    <div class="sb-acts">
+      <button class="icon-btn" data-cmd="new-file" title="New script"><i class="fa-regular fa-file"></i></button>
+      <button class="icon-btn" data-cmd="new-folder" title="New group (or new UI when UI Editor is selected)"><i class="fa-regular fa-folder"></i></button>
+      <button class="icon-btn" data-cmd="collapse-all" title="Collapse folders"><i class="fa-regular fa-square-minus"></i></button>
+    </div>
+  </div>
+  <div class="sb-project" id="sbProject"></div>
+  <div class="tree" id="tree" role="tree"></div>
+  <div class="sb-search" id="sbSearch" hidden>
+    <label class="field"><input id="findInput" type="search" placeholder="Search in project" spellcheck="false"></label>
+    <div class="find-results" id="findResults"></div>
+  </div>
+</aside>
+<div class="resizer" id="sbResizer" role="separator" aria-orientation="vertical"></div>

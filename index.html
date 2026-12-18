@@ -5,11 +5,12 @@
   <summary>
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
-  CSS: assets/css/ (themes → components → module-components/start, shell → index.css).
-  JS: assets/js/_theme.js (đồng bộ trong head), rồi assets/js/ (_logo, _store, _i18n, i18n/vi, _ui, _workspace, _scopes, _lua-lib, _lua-parse, _lua-types, _intellisense, _mw-api, _mw-events, _mw-ids, _mw-ref, _mw-colors, _recent, _actions, _settings, _api-session, _symbols, _diagnostics, _folding, _op-symbols, _color-codes, _smart-enter, _indent-guides, _gutter-marks, _code-tools, _editors, _editorbar, _shell, _problems, index.js nạp cuối).
-  Hai ngôn ngữ giao diện: English (chữ gốc trong HTML/JS) và Tiếng Việt (assets/js/i18n/vi.js), chọn trong Editor settings › Language (_i18n.js).
-  Chữ tĩnh trong trang này được _i18n.js dịch tại chỗ; phần tử nào không được dịch thì gắn data-no-i18n.
-  Mọi CSS/JS trong assets/ kèm "?v=..." (cùng một giá trị): đổi giá trị này mỗi lần cập nhật để trình duyệt không trộn tệp cũ với HTML mới.
+  Cấu trúc (kiểu Models / Services / Views): assets/data (dữ liệu), assets/services (logic không giao diện), assets/views/<màn hình> (JS + CSS của từng màn hình, shared = dùng chung), assets/tools/<công cụ> (mỗi công cụ tự chứa), assets/themes (chỗ duy nhất có màu).
+  Trang này chỉ là khung: màn hình load + các thẻ <partial name="..."> (kiểu Razor), AppLoader.js thay chúng bằng assets/views/<tên>.html rồi mới nạp JS.
+  Thứ tự nạp: mọi CSS/JS của Studio được liệt kê trong assets/AppLoader.js (CSS → ThemeService.js đồng bộ → partial → JS theo thứ tự, index.js cuối). Danh sách tệp: README.md.
+  Hai ngôn ngữ giao diện: English (chữ gốc trong HTML/JS) và Tiếng Việt (assets/data/i18n/ViData.js), chọn trong Editor settings › Language (I18nService.js).
+  Chữ tĩnh trong trang này được I18nService.js dịch tại chỗ; phần tử nào không được dịch thì gắn data-no-i18n.
+  Chống cache: chỉ đổi "?v=..." của thẻ AppLoader.js bên dưới mỗi lần cập nhật; AppLoader gắn cùng giá trị vào mọi tệp.
   </summary>
 -->
 <!-- #region [SEO] -->
@@ -32,52 +33,19 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <!-- #endregion -->
 
-<!-- #region [Styles] theme → components → module-components → bố cục trang -->
+<!-- #region [Styles] Font và icon từ CDN; mọi CSS/JS của Studio do assets/AppLoader.js nạp -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="assets/css/themes/studio-night.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_base.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_button.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_field.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_dialog.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_menu.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_toast.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_logo.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/start/_header.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/start/_recent.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/start/_actions.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/start/_resume.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_menubar.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_activity.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_explorer.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_tabs.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_groups.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_op-symbols.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_color-codes.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_indent-guides.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_gutter-marks.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_statusbar.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/shell/_problems.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/module-components/tools/_pixel-art.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_theme-picker.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_settings.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_settings-dialog.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_syntax.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_event-form.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_id-picker.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_code-tools.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_api-ref.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_api-gate.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/components/_disk.css?v=20261218-13">
-<link rel="stylesheet" href="assets/css/index.css?v=20261218-13">
-<script src="assets/js/_theme.js?v=20261218-13"></script>
+<!-- Monaco loader (defer) phải đứng trước AppLoader để chạy trước mọi JS của Studio -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
+<script src="assets/AppLoader.js?v=20261218-18"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
 
-<!-- #region [API gate] Màn hình load: kiểm tra bảo mật + mở phiên dữ liệu API (_api-session.js) -->
+<!-- #region [API gate] Màn hình load: kiểm tra bảo mật + mở phiên dữ liệu API (ApiSessionService.js) -->
 <div class="api-gate" id="apiGate" role="status" aria-live="polite">
   <div class="ag-card">
     <span class="ag-logo"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="96" height="96" role="img" aria-label="Everlyn Studio logo"></canvas></span>
@@ -93,213 +61,13 @@
 </div>
 <!-- #endregion -->
 
-<!-- #region [Start] Màn hình Get started -->
-<main class="start" id="start" aria-label="Get started">
-  <div class="st-stars" id="stars" aria-hidden="true"></div>
-  <header class="st-head">
-    <div class="st-brand">
-      <span class="st-logo"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="96" height="96" role="img" aria-label="Everlyn Studio logo"></canvas></span>
-      <div>
-        <h1 class="st-title">Everlyn Studio</h1>
-        <span class="st-tag">Mini World Lua IDE</span>
-      </div>
-    </div>
-    <button class="st-theme" data-act="appearance" title="Themes: interface and code"><i class="fa-solid fa-palette"></i> Themes</button>
-    <h2 class="st-sub">Get started</h2>
-  </header>
+<!-- #region [Views] Partial kiểu Razor: assets/views/<tên>.html -->
+<partial name="start/StartView"></partial>
 
-  <div class="st-notices" id="stNotices" hidden></div>
+<partial name="shell/ShellView"></partial>
 
-  <div class="st-body">
-    <section class="st-recent" aria-label="Open recent">
-      <div class="st-resume" id="stResume" role="region" aria-label="Resume last project" hidden></div>
-      <div class="rc-bar">
-        <label class="field search">
-          <input id="recentSearch" type="search" placeholder="Search recent (Alt+S)" autocomplete="off" spellcheck="false" aria-label="Search recent">
-          <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
-        </label>
-        <div class="rc-filters" id="recentFilters" role="radiogroup" aria-label="Filter by kind"></div>
-        <span class="rc-count" id="recentCount"></span>
-      </div>
-      <div class="rc-box" id="recentList" role="tree" aria-label="Recent projects"></div>
-    </section>
-
-    <aside class="st-actions" aria-label="Get started actions">
-      <h3 class="st-col-title">Start something</h3>
-      <button class="act" data-act="new-project">
-        <span class="act-ic"><i class="fa-solid fa-cube"></i></span>
-        <span class="act-txt"><b>Create a new project</b><small>A folder of Mini World scripts on this computer</small></span>
-      </button>
-      <button class="act" data-act="new-script">
-        <span class="act-ic"><i class="fa-regular fa-file-code"></i></span>
-        <span class="act-txt"><b>New Lua script</b><small>Save one blank .lua file on this computer</small></span>
-      </button>
-      <button class="act" data-act="open-folder">
-        <span class="act-ic"><i class="fa-regular fa-folder-open"></i></span>
-        <span class="act-txt"><b>Open a project or folder</b><small>Edit the .lua files of a folder on this computer</small></span>
-      </button>
-      <button class="act" data-act="open-file">
-        <span class="act-ic"><i class="fa-solid fa-moon"></i></span>
-        <span class="act-txt"><b>Open a Lua file</b><small>A single .lua or .txt script</small></span>
-      </button>
-      <button class="act" data-act="import-project">
-        <span class="act-ic"><i class="fa-solid fa-file-import"></i></span>
-        <span class="act-txt"><b>Import a .mwproj file</b><small>Unpack an exported project into a folder</small></span>
-      </button>
-      <div class="st-more">
-        <button class="btn-pill btn-gold" id="continueBtn"><span class="ic"><i class="fa-solid fa-arrow-right"></i></span>Continue without code</button>
-        <button class="st-news" id="newsBtn"><i class="fa-solid fa-star"></i> What's new in December 2026</button>
-      </div>
-    </aside>
-  </div>
-
-</main>
+<partial name="shared/OverlayView"></partial>
 <!-- #endregion -->
 
-<!-- #region [Shell] Khung editor -->
-<div class="shell" id="shell">
-  <nav class="menubar" id="menubar" aria-label="Main menu">
-    <button class="mb-logo" data-cmd="home" title="Back to Get started"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="44" height="44" role="img" aria-label="Everlyn Studio logo"></canvas></button>
-    <div class="mb-items">
-      <button class="mb-item" data-menu="file">File</button>
-      <button class="mb-item" data-menu="edit">Edit</button>
-      <button class="mb-item" data-menu="view">View</button>
-      <button class="mb-item" data-menu="api">API</button>
-      <button class="mb-item" data-menu="tools">Tools</button>
-      <button class="mb-item" data-menu="help">Help</button>
-    </div>
-    <div class="mb-title" id="shellTitle"></div>
-  </nav>
-
-  <div class="sh-body">
-    <div class="activity" role="toolbar" aria-label="Views">
-      <button class="ac-item on" data-view="explorer" title="Explorer (Ctrl+Shift+E)"><i class="fa-regular fa-copy"></i></button>
-      <button class="ac-item" data-view="search" title="Search (Ctrl+Shift+F)"><i class="fa-solid fa-magnifying-glass"></i></button>
-      <div class="ac-bottom">
-        <button class="ac-item" data-cmd="appearance" title="Themes"><i class="fa-solid fa-palette"></i></button>
-        <button class="ac-item" data-cmd="settings" title="Editor settings: font, size, minimap (Ctrl+,)"><i class="fa-solid fa-gear"></i></button>
-        <button class="ac-item" data-cmd="home" title="Get started"><i class="fa-solid fa-house"></i></button>
-      </div>
-    </div>
-
-    <aside class="sidebar" id="sidebar">
-      <div class="sb-head">
-        <span id="sbTitle">Explorer</span>
-        <div class="sb-acts">
-          <button class="icon-btn" data-cmd="new-file" title="New script"><i class="fa-regular fa-file"></i></button>
-          <button class="icon-btn" data-cmd="new-folder" title="New group (or new UI when UI Editor is selected)"><i class="fa-regular fa-folder"></i></button>
-          <button class="icon-btn" data-cmd="collapse-all" title="Collapse folders"><i class="fa-regular fa-square-minus"></i></button>
-        </div>
-      </div>
-      <div class="sb-project" id="sbProject"></div>
-      <div class="tree" id="tree" role="tree"></div>
-      <div class="sb-search" id="sbSearch" hidden>
-        <label class="field"><input id="findInput" type="search" placeholder="Search in project" spellcheck="false"></label>
-        <div class="find-results" id="findResults"></div>
-      </div>
-    </aside>
-    <div class="resizer" id="sbResizer" role="separator" aria-orientation="vertical"></div>
-
-    <section class="workspace">
-      <div class="ws-main">
-      <div class="editor-area" id="editorArea"></div>
-      <div class="ws-empty" id="wsEmpty">
-        <i class="fa-solid fa-moon"></i>
-        <p>No file is open</p>
-        <ul>
-          <li><span>New script</span><kbd>Alt+N</kbd></li>
-          <li><span>Save</span><kbd>Ctrl+S</kbd></li>
-          <li><span>Split editor</span><kbd>Ctrl+\</kbd></li>
-          <li><span>Editor settings</span><kbd>Ctrl+,</kbd></li>
-          <li><span>Get started</span><kbd>Ctrl+Shift+H</kbd></li>
-        </ul>
-      </div>
-      </div>
-
-      <!-- #region [Problems] Lỗi và cảnh báo của cả dự án (_problems.js) -->
-      <section class="problems" id="problems" aria-label="Problems" hidden>
-        <div class="pb-resizer" id="pbResizer" role="separator" aria-orientation="horizontal"></div>
-        <header class="pb-head">
-          <span class="pb-title"><i class="fa-solid fa-triangle-exclamation"></i> Problems <span class="pb-count" id="pbCount"></span></span>
-          <label class="field search pb-filter">
-            <input id="pbFilter" type="search" placeholder="Filter: text, file or rule" spellcheck="false" aria-label="Filter problems">
-            <i class="fa-solid fa-filter" aria-hidden="true"></i>
-          </label>
-          <span class="pb-sevs">
-            <button class="pb-sev pb-error" data-sev="error" title="Show errors"><i class="fa-solid fa-circle-xmark"></i></button>
-            <button class="pb-sev pb-warning" data-sev="warning" title="Show warnings"><i class="fa-solid fa-triangle-exclamation"></i></button>
-            <button class="pb-sev pb-info" data-sev="info" title="Show info"><i class="fa-solid fa-circle-info"></i></button>
-            <button class="pb-sev pb-hint" data-sev="hint" title="Show hints (unused parameters...)"><i class="fa-regular fa-lightbulb"></i></button>
-          </span>
-          <span class="pb-gap"></span>
-          <button class="icon-btn pb-tgl" data-pb="active" title="Only the file in the active editor"><i class="fa-regular fa-file-lines"></i></button>
-          <button class="icon-btn" data-pb="collapse" title="Collapse or expand all"><i class="fa-regular fa-square-minus"></i></button>
-          <button class="icon-btn" data-pb="settings" title="Problem settings: rules, ignored globals"><i class="fa-solid fa-gear"></i></button>
-          <button class="icon-btn" data-pb="close" title="Close (Ctrl+Shift+M)"><i class="fa-solid fa-xmark"></i></button>
-        </header>
-        <div class="pb-list" id="pbList" role="tree" tabindex="-1"></div>
-      </section>
-      <!-- #endregion -->
-    </section>
-  </div>
-
-  <footer class="statusbar" id="statusbar">
-    <span class="sb-left"><span id="stProject"><i class="fa-solid fa-cube"></i> <span></span></span><button class="st-btn st-save" id="stSave" hidden></button><button class="st-btn st-problems" id="stProblems" hidden></button><span class="st-scope" id="stScope" hidden></span></span>
-    <span class="sb-right">
-      <button class="st-btn" id="stFont" title="Editor settings: font, size, minimap"><i class="fa-solid fa-font"></i></button>
-      <span>Lua 5.1</span>
-      <span>Mini World</span>
-      <button class="st-btn st-log" id="stLog" title="Notifications" aria-label="Notifications"><i class="fa-regular fa-bell"></i><span class="st-dot" hidden></span></button>
-    </span>
-  </footer>
-</div>
-<!-- #endregion -->
-
-<!-- #region [Overlay] Dialog, menu chuột phải, thông báo -->
-<div class="dlg-wrap" id="dlgWrap" hidden><div class="dlg" id="dlg" role="dialog" aria-modal="true"></div></div>
-<div class="menu" id="menu" role="menu" hidden></div>
-<div class="toasts" id="toasts" aria-live="polite"></div>
-<input type="file" id="filePicker" hidden>
-<!-- #endregion -->
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
-<script src="assets/js/_logo.js?v=20261218-13" defer></script>
-<script src="assets/js/_store.js?v=20261218-13" defer></script>
-<script src="assets/js/_i18n.js?v=20261218-13" defer></script>
-<script src="assets/js/i18n/vi.js?v=20261218-13" defer></script>
-<script src="assets/js/_ui.js?v=20261218-13" defer></script>
-<script src="assets/js/_settings-dialog.js?v=20261218-13" defer></script>
-<script src="assets/js/_disk.js?v=20261218-13" defer></script>
-<script src="assets/js/_workspace.js?v=20261218-13" defer></script>
-<script src="assets/js/_scopes.js?v=20261218-13" defer></script>
-<script src="assets/js/_lua-lib.js?v=20261218-13" defer></script>
-<script src="assets/js/_lua-parse.js?v=20261218-13" defer></script>
-<script src="assets/js/_lua-types.js?v=20261218-13" defer></script>
-<script src="assets/js/_intellisense.js?v=20261218-13" defer></script>
-<script src="assets/js/_mw-api.js?v=20261218-13" defer></script>
-<script src="assets/js/_mw-events.js?v=20261218-13" defer></script>
-<script src="assets/js/_mw-ids.js?v=20261218-13" defer></script>
-<script src="assets/js/_mw-ref.js?v=20261218-13" defer></script>
-<script src="assets/js/_mw-colors.js?v=20261218-13" defer></script>
-<script src="assets/js/_syntax.js?v=20261218-13" defer></script>
-<script src="assets/js/_recent.js?v=20261218-13" defer></script>
-<script src="assets/js/_actions.js?v=20261218-13" defer></script>
-<script src="assets/js/_settings.js?v=20261218-13" defer></script>
-<script src="assets/js/_api-session.js?v=20261218-13" defer></script>
-<script src="assets/js/_symbols.js?v=20261218-13" defer></script>
-<script src="assets/js/_diagnostics.js?v=20261218-13" defer></script>
-<script src="assets/js/_folding.js?v=20261218-13" defer></script>
-<script src="assets/js/_op-symbols.js?v=20261218-13" defer></script>
-<script src="assets/js/_color-codes.js?v=20261218-13" defer></script>
-<script src="assets/js/_smart-enter.js?v=20261218-13" defer></script>
-<script src="assets/js/_indent-guides.js?v=20261218-13" defer></script>
-<script src="assets/js/_gutter-marks.js?v=20261218-13" defer></script>
-<script src="assets/js/_code-tools.js?v=20261218-13" defer></script>
-<script src="assets/js/_editors.js?v=20261218-13" defer></script>
-<script src="assets/js/_editorbar.js?v=20261218-13" defer></script>
-<script src="assets/js/_pixel-art.js?v=20261218-13" defer></script>
-<script src="assets/js/_shell.js?v=20261218-13" defer></script>
-<script src="assets/js/_problems.js?v=20261218-13" defer></script>
-<script src="assets/js/index.js?v=20261218-13" defer></script>
 </body>
 </html>
