@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Theme] Giao diện gồm 3 lớp chọn độc lập, hoặc chọn cả bộ theo Combo:
- * - Interface: themes/&lt;id&gt;.css – nền app, khung, thẻ, nút ('studio-night' là theme gốc, không nạp thêm).
+ * - Interface: themes/interface/&lt;id&gt;.css – nền app, khung, thẻ, nút ('studio-night' là theme gốc, không nạp thêm).
  * - Background: themes/background/&lt;id&gt;.css – nền vùng code ('night' là mặc định).
  * - Code colors: themes/code/&lt;id&gt;.css – màu chữ của code ('lavender' là mặc định).
  * Combo = { ui, bg, code }. Chọn Combo đặt cả 3 lớp; đổi lẻ một lớp thì thành "Custom".
@@ -15,7 +15,7 @@
 
   //#region [List] Danh sách (màu mẫu chỉ để vẽ thẻ trong hộp Themes)
   var LAYERS = {
-    ui: { pref: 'uiTheme', def: 'studio-night', dir: '', items: [
+    ui: { pref: 'uiTheme', def: 'studio-night', dir: 'interface/', items: [
       { id: 'studio-night', name: 'Studio Night', note: 'Night sky, lavender and gold', sw: ['#14162E', '#1D2044', '#B6AAFF', '#FFC94D'] },
       { id: 'lyra-dawn', name: 'Lyra Dawn', note: 'Light lavender, for daytime', sw: ['#F4F2FD', '#FFFFFF', '#7C6CE0', '#FFC94D'] },
       { id: 'aurora', name: 'Aurora', note: 'Dark teal with northern lights', sw: ['#0F1C22', '#182D35', '#6EE7C8', '#FFC94D'] },
@@ -97,7 +97,7 @@
   //#endregion
 
   //#region [Apply]
-  var base = (document.currentScript && document.currentScript.src || '').replace(/js\/_theme\.js.*$/, 'css/themes/');
+  var base = (document.currentScript && document.currentScript.src || '').replace(/js\/core\/_theme\.js.*$/, 'css/themes/');
   // Đi qua S.prefs khi đã có (_store.js nạp sau): hộp Themes giữ lựa chọn trong bản nháp tới khi bấm Save
   function read(k){ if (S.prefs) return S.prefs.get(k, null); try { var v = localStorage.getItem('studio.' + k); return v ? JSON.parse(v) : null; } catch(e){ return null; } }
   function write(k, v){ if (S.prefs) return S.prefs.set(k, v); try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch(e){} }
