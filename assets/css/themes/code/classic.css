@@ -1,0 +1,14 @@
+/**
+ * <summary>
+ * [Code colors] Classic – màu chữ cổ điển đậm rõ (cho nền sáng).
+ * Chỉ ghi đè màu chữ của code (--ed-fg, --ed-comment, --ed-keyword, --ed-string, --ed-number, --ed-func, --ed-global, --ed-op, --ed-mw-*: màu API Mini World).
+ * </summary>
+ */
+
+/* #region [Classic] */
+:root{
+  --ed-fg:#333333; --ed-comment:#006400; --ed-keyword:#00008B; --ed-string:#8B0000; --ed-number:#800080; --ed-func:#0000FF; --ed-global:#FF4500; --ed-op:#7A7A7A;
+  --ed-mw-module:#008080; --ed-mw-method:#0000FF; --ed-mw-const:#800080; --ed-mw-event:#A0522D; --ed-mw-param:#8A2BE2;
+  --ed-br1:#00008B; --ed-br2:#800080; --ed-br3:#008080;
+}
+/* #endregion */

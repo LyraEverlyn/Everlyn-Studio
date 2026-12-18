@@ -16,12 +16,11 @@
 .toast-act{height:24px;padding:0 10px;border:1px solid var(--line);border-bottom-width:2px;border-radius:999px;background:var(--surface);color:var(--text);font:inherit;font-size:12px;cursor:pointer}
 .toast-act:hover{border-color:var(--lav)}
 /* Thanh thời gian: co từ đầy về 0 trong đúng thời gian toast còn hiện; rê chuột vào thì dừng */
-.toast-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--lav);opacity:.75;transform-origin:left;animation:toast-bar linear forwards}
+.toast-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:var(--lav);opacity:.75;transform-origin:left;animation:toast-bar linear forwards;will-change:transform;backface-visibility:hidden}
 .toast.ok .toast-bar{background:var(--meadow)}
 .toast.err .toast-bar{background:var(--rose)}
 .toast.hold .toast-bar{animation-play-state:paused}
 @keyframes toast-bar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
-@media (prefers-reduced-motion:reduce){.toast-bar{animation-timing-function:steps(10)}}
 .toast.ok{border-left-color:var(--meadow)}
 .toast.err{border-left-color:var(--rose)}
 .toast.out{opacity:0;transform:translateY(6px)}

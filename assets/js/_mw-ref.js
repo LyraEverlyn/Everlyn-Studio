@@ -2,7 +2,7 @@
  * <summary>
  * [MW reference] Hộp "API reference" (menu API trên thanh menu, phím tắt mặc định Ctrl+Alt+R, đổi trong Editor settings):
  * tra cứu mọi thứ của Mini World rồi chèn vào editor.
- * - Thanh dọc bên trái: All API, Modules, Events, Enums, Globals, Trigger (nội bộ), Lua library, rồi Blocks / Items / Creatures và Color codes.
+ * - Thanh dọc bên trái: All API, Modules, Events, Enums, Globals, Trigger (nội bộ), Lua library, rồi Blocks / Items / Creatures / Enchantments / Skins và Color codes.
  * - Tìm không cần dấu theo tên hoặc mô tả, lọc theo nhóm (module, nhóm sự kiện, nhóm hằng...), chia trang, cột thẳng hàng.
  * - Bên phải: tài liệu, tham số, giá trị trả về, xem trước code; hàm của module ghi rõ nhận gì (Player: chỉ người chơi, Actor: người chơi và sinh vật).
  * - Ngôn ngữ tài liệu là MỘT cài đặt chung cho cả app (Editor settings › Code suggestions); chân hộp có lối tắt tới đó. ID chưa có bản dịch riêng nên hai ngôn ngữ dùng chung.
@@ -32,6 +32,8 @@
     { id: 'block', name: 'Blocks', icon: 'fa-solid fa-cube', ids: true, one: 'Block' },
     { id: 'item', name: 'Items', icon: 'fa-solid fa-gem', ids: true, one: 'Item' },
     { id: 'creature', name: 'Creatures', icon: 'fa-solid fa-paw', ids: true, one: 'Creature' },
+    { id: 'enchant', name: 'Enchantments', icon: 'fa-solid fa-wand-magic-sparkles', ids: true, one: 'Enchantment' },
+    { id: 'skin', name: 'Skins', icon: 'fa-solid fa-shirt', ids: true, one: 'Skin' },
     { id: 'color', name: 'Color codes', icon: 'fa-solid fa-palette', one: 'Color code' }
   ];
   /** <summary>Số dòng mỗi trang.</summary> */
@@ -82,8 +84,7 @@
     var i = s.indexOf(' | '), sig = (i < 0 ? s : s.slice(0, i)).trim(), doc = i < 0 ? '' : s.slice(i + 3).trim();
     var m = /^[^(]*\((.*?)\)\s*(?:->\s*(.+))?$/.exec(sig), out = { params: [], rets: [], doc: doc };
     if (!m) return out;
-    m[1].split(',').forEach(function(a){
-      a = a.trim();
+    splitTop(m[1]).forEach(function(a){
       if (!a) return;
       var p = /^(\.\.\.|[A-Za-z_]\w*)(\?)?\s*(?::\s*([^=]+?))?\s*(?:=\s*(.*))?$/.exec(a);
       if (!p) return;
@@ -209,9 +210,21 @@
     // Lớp nội bộ: Trigger, Trigger.<Mod>, threadpool
     var inn = raw.internal || {}, tr = inn.trigger, note = L('Internal class of the visual trigger blocks. It works in scripts, but it is not part of the documented API.', 'Lớp nội bộ của khối lệnh trực quan. Dùng được trong script nhưng không thuộc API có tài liệu.');
     if (tr && tr.modules) Object.keys(tr.modules).forEach(function(m){
+      var mod = tr.modules[m];
+      if (mod && typeof mod.functions === 'object') {
+        // Dạng đầy đủ như module gốc: { desc, extends?, functions }
+        var ext = mod['extends'], extNote = ext ? L('Also has every function of ' + ext + '.', 'Dùng được cả mọi hàm của ' + ext + '.') : '';
+        groups.trig.push({ v: m, label: m, desc: firstLine(mod.desc) });
+        Object.keys(mod.functions).forEach(function(fn){
+          var r = fnRow('trig', m, ':', fn, mod.functions[fn], m);
+          r.note = note + (extNote ? ' ' + extNote : '');
+          rows.push(r);
+        });
+        return;
+      }
       groups.trig.push({ v: m, label: m });
-      Object.keys(tr.modules[m]).forEach(function(fn){
-        var r = parseLoose(tr.modules[m][fn]), full = m + ':' + fn;
+      Object.keys(mod || {}).forEach(function(fn){
+        var r = parseLoose(mod[fn]), full = m + ':' + fn;
         rows.push({ k: 'trig', name: full, right: sigShort(r.params), desc: firstLine(r.doc), doc: r.doc, grp: m, gl: m, params: r.params, rets: [], note: note, snip: function(){ return callSnip(full, r.params); } });
       });
     });
@@ -325,37 +338,105 @@
     return esc(s).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\n/g, '<br>');
   }
 
+  /** <summary>Tách theo dấu phẩy ở cấp ngoài cùng (bỏ qua phẩy trong (), {}, <>, []; "->" không tính là ngoặc).</summary> */
+  function splitTop(s){
+    var out = [], dep = 0, st = 0;
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if ('({<['.indexOf(c) >= 0) dep++;
+      else if (')}]'.indexOf(c) >= 0 || (c === '>' && s[i - 1] !== '-')) dep--;
+      else if (c === ',' && !dep) { out.push(s.slice(st, i)); st = i + 1; }
+    }
+    out.push(s.slice(st));
+    return out.map(function(x){ return x.trim(); }).filter(Boolean);
+  }
+  /** <summary>Kiểu hàm "function(a:boolean,b:T) -> x" → { args: [{ n, t }], ret } ; không phải kiểu hàm có tham số → null.</summary> */
+  function fnType(t){
+    var m = /^fun(?:ction)?\s*\(/.exec(String(t || '').trim());
+    if (!m) return null;
+    var s = String(t).trim(), dep = 0, i = m[0].length - 1, end = -1;
+    for (; i < s.length; i++) { if (s[i] === '(') dep++; else if (s[i] === ')' && !--dep) { end = i; break; } }
+    if (end < 0) return null;
+    var args = splitTop(s.slice(m[0].length, end)).map(function(a){ var k = /^([\w.]+\??)\s*:\s*(.+)$/.exec(a); return k ? { n: k[1], t: k[2] } : { n: a, t: '' }; });
+    if (!args.length) return null;
+    return { args: args, ret: s.slice(end + 1).replace(/^\s*(->|:)\s*/, '').trim() };
+  }
+  /** <summary>Tên kiểu gọn cho dòng tham số: kiểu hàm có tham số chỉ ghi "function" (đã viết đầy đủ trong khối chữ ký).</summary> */
+  function typeShort(t){ return fnType(t) ? 'function' : (t || 'any'); }
+  /** <summary>Kiểu viết đầy đủ, cho phép xuống dòng sau dấu phẩy (khi không có khối chữ ký, vd tham số sự kiện).</summary> */
+  function typeHtml(t){ return esc(t || 'any').replace(/,/g, ',<wbr>'); }
+
+  /** <summary>Khối chữ ký mở rộng: mỗi tham số một dòng, kiểu hàm tách tiếp từng tham số, dòng cuối là giá trị trả về.</summary> */
+  function sigHtml(r){
+    var h = ['<div class="apr-sig"><div>' + nameOf(r) + '<span class="p">(</span>' + (r.params.length ? '' : '<span class="p">)</span>') + '</div>'];
+    var ps = r.params.filter(function(p){ return !p.ig; });
+    ps.forEach(function(p, i){
+      var f = fnType(p.t), comma = i < ps.length - 1 ? '<span class="p">,</span>' : '';
+      var name = '<b>' + esc(p.n) + '</b>' + (p.opt ? '<i>?</i>' : '');
+      if (!f) { h.push('<div class="i1">' + name + (p.t ? '<span class="p">: </span><em>' + typeHtml(p.t) + '</em>' : '') + comma + '</div>'); return; }
+      h.push('<div class="i1">' + name + '<span class="p">: </span><em>function</em><span class="p">(</span></div>');
+      f.args.forEach(function(a, j){ h.push('<div class="i2">' + esc(a.n) + (a.t ? '<span class="p">: </span><em>' + typeHtml(a.t) + '</em>' : '') + (j < f.args.length - 1 ? '<span class="p">,</span>' : '') + '</div>'); });
+      h.push('<div class="i1"><span class="p">)</span>' + (f.ret ? '<span class="p"> → </span><em>' + typeHtml(f.ret) + '</em>' : '') + comma + '</div>');
+    });
+    if (r.params.length) h.push('<div><span class="p">)</span></div>');
+    if (r.rets && r.rets.length) h.push('<div class="ret"><span class="p">→ </span>' + r.rets.map(function(x){ return x.n ? '<b>' + esc(x.n) + '</b>' + (x.t ? '<span class="p">: </span><em>' + typeHtml(x.t) + '</em>' : '') : '<em>' + typeHtml(x.t) + '</em>'; }).join('<span class="p">, </span>') + (r.retsMore ? '<span class="p">, …</span>' : '') + '</div>');
+    h.push('</div>');
+    return h.join('');
+  }
+
+  /** <summary>Một dòng của bảng tham số / giá trị trả về: cột trái tên + kiểu, cột phải mô tả.</summary> */
+  function itemHtml(p, full){
+    var who = p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '';
+    var d = who + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '');
+    return '<div class="apr-k"><b>' + esc(p.n || '—') + (p.opt ? '<i>?</i>' : '') + '</b><em>' + (full ? typeHtml(p.t) : esc(typeShort(p.t))) + '</em></div><div class="apr-v">' + (d.trim() || '<span class="apr-nod">—</span>') + '</div>';
+  }
+
+  /**
+   * <summary>Khung tài liệu, ba phần: đầu (loại, tên, mô tả) | thân cuộn (chữ ký mở rộng, Tham số, Trả về, ghi chú) | đáy (Sẽ chèn).</summary>
+   * <param name="o">Tùy chọn của hộp: locals (lưu kết quả vào biến local).</param>
+   */
   function detailHtml(r, o){
     if (!r) return '<p class="evf-empty">' + esc(tr('Nothing selected.')) + '</p>';
     var t = tabOf(r.k), h = [];
-    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(tr(t.one || t.name)) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">' + esc(tr('internal')) + '</span>' : '') + '</div>');
+    h.push('<div class="apr-dh">');
+    h.push('<div class="apr-kind"><span class="apr-badge apr-' + r.k + '">' + esc(tr(t.one || t.name)) + '</span>' + (r.gl ? '<span>' + esc(r.gl) + '</span>' : '') + (r.internal ? '<span class="apr-warn">' + esc(tr('internal')) + '</span>' : '') + (r.scope ? '<span class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</span>' : '') + '</div>');
     h.push('<h4>' + (r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '') + esc(r.label ? r.label : r.name) + (r.params ? '<small>' + esc(sigShort(r.params)) + '</small>' : '') + '</h4>');
-    if (r.scope) h.push('<p class="apr-scope"><i class="fa-solid fa-user-check"></i> ' + esc(r.scope) + '</p>');
     if (r.label) h.push('<p class="apr-id">ID <b>' + esc(r.name) + '</b></p>');
     if (r.doc) h.push('<p class="evf-desc">' + mdLite(r.doc) + '</p>');
     if (r.value != null) h.push('<p class="apr-val">' + esc(tr('Value')) + ' <code>' + esc(r.value) + '</code></p>');
+    h.push('</div><div class="apr-db">');
+
+    var ev = r.k === 'ev', sig = r.params && !ev && (r.params.length || (r.rets && r.rets.length));
+    if (sig) h.push(sigHtml(r));
     if (r.unknown) h.push('<p class="field-hint">' + esc(tr('Parameters for this event are not known yet.')) + '</p>');
-    if (r.params && r.params.length) {
-      h.push('<div class="field-lab">' + esc(r.k === 'ev' ? tr('Handler parameters (e.name)') : tr('Parameters')) + '</div><div class="apr-params">');
-      r.params.forEach(function(p){
-        h.push('<div class="apr-p"><code>' + esc(p.n) + (p.opt ? '<i>?</i>' : '') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + (p.e ? ' <code class="apr-enum">' + esc(p.e) + '</code>' : '') + '</span></div>');
-      });
-      h.push('</div>');
-    } else if (r.params && r.k !== 'ev') h.push('<p class="field-hint">' + esc(tr('No parameters.')) + '</p>');
-    if (r.rets && r.rets.length) {
-      h.push('<div class="field-lab">' + esc(tr('Returns')) + '</div><div class="apr-params">');
-      r.rets.forEach(function(p){ h.push('<div class="apr-p"><code>' + esc(p.n || '—') + '</code><em>' + esc(p.t || 'any') + '</em><span>' + (p.w ? '<b class="apr-who apr-who-' + p.w + '"><i class="fa-solid ' + (p.w === 'player' ? 'fa-user' : p.w === 'creature' ? 'fa-paw' : p.w === 'drop' ? 'fa-gem' : 'fa-users') + '"></i> ' + esc(S.mwApi.whoText(p.w, S.settings.get('docsLang'))) + '</b> ' : '') + mdLite(p.d || '') + '</span></div>'); });
-      if (r.retsMore) h.push('<div class="apr-p"><code>…</code><em></em><span></span></div>');
-      h.push('</div>');
+    function sec(name, items, more, empty){
+      h.push('<div class="apr-sec"><div class="apr-lab">' + esc(name) + '</div>');
+      if (!items.length) { h.push('<p class="apr-none">' + esc(empty) + '</p></div>'); return; }
+      h.push('<div class="apr-tbl">');
+      items.forEach(function(p){ if (!p.ig) h.push(itemHtml(p, !sig)); });
+      if (more) h.push('<div class="apr-k"><b>…</b></div><div class="apr-v"></div>');
+      h.push('</div></div>');
     }
-    if (r.note) h.push('<p class="field-hint">' + esc(r.note) + '</p>');
-    if (r.rets && r.rets.length && r.k !== 'ev') h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
-    h.push('<div class="apr-prev-h"><span class="field-lab">' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
-    h.push('<pre class="evf-preview apr-prev">' + esc(plainOf(r, o)) + '</pre>');
+    if (r.params && (r.params.length || !ev)) sec(ev ? tr('Handler parameters (e.name)') : tr('Parameters'), r.params, false, tr('No parameters.'));
+    if (r.rets && r.rets.length) sec(tr('Returns'), r.rets, r.retsMore);
+    if (r.note) h.push('<div class="apr-note' + (r.k === 'trig' || r.internal ? ' warn' : '') + '"><i class="fa-solid ' + (r.k === 'trig' || r.internal ? 'fa-triangle-exclamation' : 'fa-circle-info') + '"></i><div>' + esc(r.note) + '</div></div>');
+    h.push('</div><div class="apr-df">');
+    h.push('<div class="apr-prev-h"><span><i class="fa-solid fa-code"></i>' + esc(tr('Inserts')) + '</span><button class="btn apr-copy" data-copy title="' + esc(tr('Copy to the clipboard')) + '"><i class="fa-regular fa-copy"></i> ' + esc(tr('Copy')) + '</button></div>');
+    h.push('<pre class="evf-preview apr-prev">' + codeOf(plainOf(r, o)) + '</pre>');
+    if (r.rets && r.rets.length && !ev) h.push('<label class="idp-opt apr-opt"><input type="checkbox" data-o="locals"' + (o.locals ? ' checked' : '') + '> ' + esc(tr('Store the results in local variables')) + '</label>');
+    h.push('</div>');
     return h.join('');
   }
 
   /** <summary>Đoạn chèn ở dạng chữ thường (bỏ cú pháp ô điền của snippet).</summary> */
+  /** <summary>Tên trong danh sách, tô màu như trong code (module, hàm API, sự kiện, hằng).</summary> */
+  function nameOf(r){
+    var kind = r.k === 'ev' ? 'event' : r.k === 'enum' || r.k === 'mod' ? 'const' : r.k === 'trig' || r.k === 'glob' || r.k === 'lua' ? 'fn' : null;
+    return kind && S.syntax ? S.syntax.nameHtml(r.name, kind) : S.ui.esc(r.name);
+  }
+  /** <summary>Khung "Sẽ chèn": code tô màu theo bộ màu code đang dùng.</summary> */
+  function codeOf(text){ return S.syntax ? S.syntax.html(text) : S.ui.esc(text); }
+
   function plainOf(r, o){
     return r.snip(o).replace(/\$\{\d+:((?:\\.|[^}])*)\}/g, '$1').replace(/\$\d+/g, '').replace(/\\([\\$}])/g, '$1').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
   }
@@ -446,23 +527,21 @@
           if (t === '-') return '<hr class="apr-sep">';
           return '<button role="tab" data-apt="' + t.id + '"><i class="' + t.icon + '"></i> ' + esc(tr(t.name)) + '<small data-cnt="' + t.id + '"></small></button>';
         }).join('') + '</div>' +
-        '<div class="apr-pane">' +
+        // Khung danh sách: lọc + số kết quả ở đầu, danh sách cuộn ở giữa, chia trang ở đáy
+        '<div class="apr-card apr-lcard">' +
           '<div class="apr-top">' +
             '<div class="field apr-grp"><select id="aprG" aria-label="' + esc(tr('Filter by group')) + '"></select></div>' +
             '<span class="apr-count" id="aprCount"></span>' +
           '</div>' +
-          '<div class="apr-main">' +
-            '<div class="apr-col">' +
-              '<div class="evf-list apr-list" id="aprList" role="listbox" tabindex="-1"></div>' +
-              '<div class="idp-pager" id="aprPager">' +
-                '<button class="btn idp-pg" data-pg="-1" title="' + esc(tr('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
-                '<span id="aprMore"></span>' +
-                '<button class="btn idp-pg" data-pg="1" title="' + esc(tr('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="evf-detail apr-detail" id="aprDetail"></div>' +
+          '<div class="evf-list apr-list" id="aprList" role="listbox" tabindex="-1"></div>' +
+          '<div class="idp-pager apr-pager" id="aprPager">' +
+            '<button class="btn idp-pg" data-pg="-1" title="' + esc(tr('Previous page (Alt+←)')) + '"><i class="fa-solid fa-chevron-left"></i></button>' +
+            '<span id="aprMore"></span>' +
+            '<button class="btn idp-pg" data-pg="1" title="' + esc(tr('Next page (Alt+→)')) + '"><i class="fa-solid fa-chevron-right"></i></button>' +
           '</div>' +
         '</div>' +
+        // Khung tài liệu: đầu cố định, thân cuộn, "Sẽ chèn" ghim ở đáy (detailHtml dựng ba phần)
+        '<div class="apr-card evf-detail apr-detail" id="aprDetail"></div>' +
       '</div>' +
       // Chân hộp: ngôn ngữ tài liệu (một cài đặt chung cho cả app) bên trái, nút bên phải
       '<div class="dlg-acts apr-acts"><button class="apr-langlink" data-apr-lang title="' + esc(tr('Docs language for the whole app: suggestions, hovers, events and this box')) + '">' +
@@ -544,7 +623,7 @@
             if (t.ids) return '<div class="evf-item idp-item' + on + '" role="option" data-n="' + esc(r.name) + '"><em>' + esc(r.name) + '</em><div><b>' + esc(r.label) + '</b>' + (r.sub ? '<span>' + esc(r.sub) + '</span>' : '') + '</div></div>';
             return '<div class="evf-item apr-row' + on + (r.unknown || r.internal ? ' unknown' : '') + '" role="option" data-n="' + esc(r.name) + '">' +
               (k === 'all' ? '<i class="apr-dot apr-' + r.k + '" title="' + esc(tr(tabOf(r.k).name)) + '"></i>' : r.swatch ? '<i class="apr-sw" style="background:#' + r.swatch + '"></i>' : '<i></i>') +
-              '<b>' + esc(r.name) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
+              '<b>' + nameOf(r) + '</b><em>' + esc(r.right) + '</em>' + (r.desc ? '<span>' + esc(r.desc) + '</span>' : '') + '</div>';
           }).join('') : '<p class="evf-empty">' + esc(tr('Nothing matches.')) + '</p>';
           d.querySelector('#aprCount').textContent = S.i18n.tn(res.length, '{0} result', '{0} results').replace(String(res.length), res.length.toLocaleString(nf()));
           pager.hidden = res.length <= PAGE;
@@ -568,7 +647,7 @@
             });
             return;
           }
-          det.innerHTML = detailHtml(r, opts); det.scrollTop = 0;
+          det.innerHTML = detailHtml(r, opts);
           // Chỉ "Replace" khi mục đang chọn cùng loại với tên dưới con trỏ (vd hàm thay hàm); loại khác thì chèn mới
           var okb = d.querySelector('[data-x=ok]');
           if (okb && editor) okb.textContent = tr(sameKind(r) ? 'Replace' : 'Insert');
@@ -597,7 +676,7 @@
         list.addEventListener('click', function(e){ var it = e.target.closest('.evf-item'); if (it) choose(it.dataset.n); });
         list.addEventListener('dblclick', function(e){ if (e.target.closest('.evf-item')) d.querySelector('[data-x=ok]').click(); });
         det.addEventListener('change', function(e){
-          if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.textContent = plainOf(r, opts); }
+          if (e.target.dataset.o === 'locals') { opts.locals = e.target.checked; S.prefs.set('apiLocals', opts.locals); var pv = det.querySelector('.apr-prev'), r = rowByName(cur); if (pv && r) pv.innerHTML = codeOf(plainOf(r, opts)); }
         });
         det.addEventListener('click', function(e){
           if (!e.target.closest('[data-copy]')) return;

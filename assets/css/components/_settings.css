@@ -36,8 +36,10 @@
 
 /* #region [Toggles] */
 .fs-toggles{display:grid;grid-template-columns:repeat(auto-fill,minmax(186px,1fr));gap:10px}
-.fs-toggle{display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--card-shadow);cursor:pointer}
+.fs-toggle{position:relative;display:flex;align-items:flex-start;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);box-shadow:var(--card-shadow);cursor:pointer}
 .fs-toggle input{position:absolute;opacity:0;pointer-events:none}
+/* Ô ẩn nằm gọn trong thẻ: bấm công tắc (focus input) không kéo cuộn cả hộp cài đặt */
+.fs-toggle>input[type=checkbox]{top:10px;left:10px;width:1px;height:1px;margin:0}
 .fs-toggle b{display:block;font:600 14px 'Lora',Georgia,serif}
 .fs-toggle small{display:block;color:var(--muted);font-size:12px;line-height:1.35}
 .fs-sw{position:relative;flex:none;width:34px;height:20px;margin-top:1px;border-radius:999px;background:var(--row);transition:background .15s}

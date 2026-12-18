@@ -107,7 +107,7 @@
     // Windows "Controlled folder access" (chống ransomware) chặn app lạ ghi vào Documents, Desktop, Pictures...: trình duyệt chỉ thấy NotFoundError
     var winStep = IS_WIN ? [t('On Windows: if a <b>Unauthorized changes blocked</b> notice appeared, Controlled folder access is blocking Everlyn Studio. Allow it in Windows Security › Virus &amp; threat protection › Ransomware protection › <b>Allow an app through Controlled folder access</b>, or keep projects in a folder outside Documents / Desktop.')] : [];
     if (err && err.osBlocked) return { title: title, cause: t('Windows blocked Everlyn Studio from creating files here. “Controlled folder access” (ransomware protection in Windows Security) protects folders like Documents, Desktop and Pictures from apps it doesn’t know yet.'),
-      steps: [t('Easiest: click <b>Choose another folder…</b> and pick a folder outside Documents / Desktop, for example a new folder on drive D: or C:\\Users\\<i>you</i>\\Everlyn Projects.'),
+      steps: [t('Easiest: click <b>Choose another folder…</b> and pick a folder outside Documents / Desktop, for example C:\\Users\\<i>you</i>\\Everlyn Studio or a folder on drive D:.'),
         t('Or allow the app: click <b>Open Windows Security</b> › <b>Allow an app through Controlled folder access</b> › <b>Add an allowed app</b> › <b>Recently blocked apps</b> › add <b>Everlyn Studio.exe</b>. Then click <b>Create</b> again.')],
       actions: ['pickOther', 'winsec'] };
     switch (err && err.name) {

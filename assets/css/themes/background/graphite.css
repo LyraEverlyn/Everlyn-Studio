@@ -1,0 +1,13 @@
+/**
+ * <summary>
+ * [Background] Graphite – nền xám than trung tính cho vùng code.
+ * Chỉ ghi đè biến nền của vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor, --ed-guide*).
+ * </summary>
+ */
+
+/* #region [Graphite] */
+:root{
+  --ed-base:dark; --ed-bg:#19191B; --ed-line:#212124; --ed-sel:#38393D; --ed-gutter:#636468; --ed-gutter-on:#E2E4E8; --ed-cursor:#C3C8CF;
+  --ed-guide:rgba(200,204,210,.16); --ed-guide-on:rgba(200,204,210,.55);
+}
+/* #endregion */

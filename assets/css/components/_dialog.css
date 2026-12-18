@@ -15,6 +15,14 @@
 .dlg li b{color:var(--text);font-weight:600}
 .dlg-acts{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 @keyframes fade{from{opacity:0}to{opacity:1}}
+/* Hộp có khung: tiêu đề + X cố định ở trên, nút cố định ở dưới, chỉ thân giữa cuộn */
+.dlg.framed{display:flex;flex-direction:column;overflow:hidden;padding:0}
+.dlg-head{flex:none;display:flex;align-items:flex-start;gap:10px;padding:18px 16px 6px 22px}
+.dlg-head h3{flex:1;margin:0}
+.dlg-x{flex:none;width:28px;height:28px;margin:-4px 0 0;border:none;border-radius:6px;background:none;color:var(--muted);cursor:pointer}
+.dlg-x:hover{background:var(--lav-s);color:var(--text)}
+.dlg-body{flex:1 1 auto;min-height:0;overflow:auto;padding:0 22px}
+.dlg.framed .dlg-acts{flex:none;margin:0;padding:14px 22px 18px}
 /* #endregion */
 
 /* #region [Extra] Nút phụ (vd "Don't save") nằm bên trái */

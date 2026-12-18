@@ -70,7 +70,7 @@
     evb.title = t('Register a Mini World event ({0})', S.settings.get('eventKey'));
     var idb = q('.ef-id');
     idb.hidden = !/\.lua$/i.test(path || '') || !S.mwIds || S.settings.get('idButton') === false;
-    idb.title = t('Insert a block, item or creature ID. On a number: pick another ID ({0})', S.settings.get('idKey'));
+    idb.title = t('Insert a Mini World ID (block, item, creature, enchantment, skin). On a number: pick another ID ({0})', S.settings.get('idKey'));
 
     var pos = ed.getPosition() || { lineNumber: 1, column: 1 };
     q('.ef-pos').textContent = t('Ln: {0}, Ch: {1}', pos.lineNumber, pos.column);

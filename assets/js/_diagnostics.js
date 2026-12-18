@@ -29,11 +29,12 @@
     { id: 'undefined-global', group: 'names', def: 'warning', name: 'Undefined globals', note: 'Names not declared anywhere in this scope (Mini World API names are always known)' },
     { id: 'unused-local', group: 'unused', def: 'hint', name: 'Unused local variables', note: 'Locals that are never read' },
     { id: 'unused-function', group: 'unused', def: 'hint', name: 'Unused local functions', note: 'Local functions that are never called' },
-    { id: 'unused-param', group: 'unused', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place)' },
-    { id: 'shadowing', group: 'names', def: 'warning', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
+    { id: 'unused-param', group: 'unused', def: 'hint', name: 'Unused parameters and loop variables', note: 'Only the last ones in the list (earlier ones keep their place); self is never reported' },
+    { id: 'shadowing', group: 'names', def: 'hint', name: 'Shadowed locals', note: 'A local with the same name as another local that it hides' },
     { id: 'unreachable', group: 'flow', def: 'warning', name: 'Unreachable code', note: 'Code after return, break, error() or an endless loop' },
     { id: 'arg-count', group: 'calls', def: 'warning', name: 'Wrong number of arguments', note: 'Calls to known functions with too many or too few arguments' },
     { id: 'undefined-field', group: 'names', def: 'warning', name: 'Unknown fields', note: 'Like math.flor, s:lenght(), Store.nam on a table whose fields are all known, or e.notAField in an event handler' },
+    { id: 'arg-type', group: 'calls', def: 'warning', name: 'Wrong argument type', note: 'A value of the wrong type passed to a Mini World API or a function with ---@param, like Player:getPosition("abc")' },
     { id: 'type-mismatch', group: 'calls', def: 'warning', name: 'Wrong value types', note: 'Operations that always fail at runtime, like "abc" + 1, true .. "x" or 1 < "2"' },
     { id: 'extra-return-vars', group: 'calls', def: 'warning', name: 'More variables than return values', note: 'Like local code, name, x = Player:getNickname(id) when the function returns only 2 values' },
     { id: 'not-callable', group: 'calls', def: 'warning', name: 'Calling a non-function', note: 'Calling a number, string or boolean' },
@@ -96,7 +97,7 @@
    'CREATUREATTR_ENABLE ErrorCode PLAYERATTR_ITEM JSON LoadLuaScript printtag warn CurEventParam Trigger threadpool').split(' ').forEach(function(n){ MW[n] = 1; });
 
   // Hàm Lua bị chặn trong sandbox của Mini World
-  var BLOCKED = { require: 1, dofile: 1, loadfile: 1, loadstring: 2, load: 2, module: 1, io: 1, package: 1, setfenv: 1, getfenv: 1, collectgarbage: 1, newproxy: 1 };
+  var BLOCKED = Object.assign(Object.create(null), { require: 1, dofile: 1, loadfile: 1, loadstring: 2, load: 2, module: 1, io: 1, package: 1, setfenv: 1, getfenv: 1, collectgarbage: 1, newproxy: 1 });
   //#endregion
 
   //#region [Messages] Thông điệp [en, vi] theo ngôn ngữ giao diện; {0}, {1}... được thay bằng tham số
@@ -135,6 +136,7 @@
     noTableField: ["'{1}' has no field '{0}', so this is always nil{2}", "'{1}' không có trường '{0}', nên giá trị này luôn là nil{2}"],
     noEventField: ["The event '{1}' has no parameter '{0}', so this is always nil{2}", "Sự kiện '{1}' không có tham số '{0}', nên giá trị này luôn là nil{2}"],
     badArith: ["Cannot do math with {0}: this fails at runtime", "Không thể tính toán với {0}: sẽ lỗi khi chạy"],
+    argType: ["'{1}' expects {2} for '{0}', got {3}", "'{1}' cần {2} cho tham số '{0}', đang truyền {3}"],
     badConcat: ["Cannot join {0} with '..': this fails at runtime (use tostring)", "Không thể nối {0} bằng '..': sẽ lỗi khi chạy (dùng tostring)"],
     badCompare: ["Cannot compare {0} with {1} using '{2}': this fails at runtime", "Không thể so sánh {0} với {1} bằng '{2}': sẽ lỗi khi chạy"],
     badLen: ["Cannot take the length (#) of {0}: this fails at runtime", "Không thể lấy độ dài (#) của {0}: sẽ lỗi khi chạy"],
@@ -274,11 +276,14 @@
       if (prev && s.name.charAt(0) !== '_') add('shadowing', s.at, s.name.length, msg(same ? 'redefined' : 'shadowOuter', s.name, lineOf(an, prev.at)));
 
       if (s.name.charAt(0) === '_' || reads(s).length) return;
+      if (s.kind === 'param' && s.name === 'self') return; // function(self) của phương thức: tên quy ước, không bỏ được
       if (s.kind === 'param' || s.kind === 'for') {
         // Chỉ báo các tham số / biến vòng lặp ở cuối danh sách: biến đứng trước vẫn cần để giữ vị trí
         var group = s.scope.syms.filter(function(x){ return x.kind === s.kind && (s.kind === 'param' || x.loopAt === s.loopAt); });
         if (group.slice(group.indexOf(s) + 1).some(function(x){ return reads(x).length; })) return;
         add('unused-param', s.at, s.name.length, msg(s.kind === 'param' ? 'unusedParam' : 'unusedLoop', s.name), true);
+      } else if (s.multiAt != null && s.scope.syms.some(function(x){ return x.multiAt === s.multiAt && x.at > s.at && reads(x).length; })) {
+        return; // local ok, value = f(): ok giữ chỗ để lấy value, không bỏ được
       } else if (s.kind === 'localfn' || (s.init && s.init.op === 'func')) add('unused-function', s.at, s.name.length, msg('unusedFunction', s.name), true);
       else add('unused-local', s.at, s.name.length, msg(s.refs.length ? 'assignedNotRead' : 'unusedLocal', s.name), true);
     });
@@ -325,16 +330,47 @@
       if (!colon && fnT.method) params.unshift({ name: 'self', opt: true });
       var user = !!fnT.node, min = 0, missing = [];
       // Hàm của người dùng: chỉ tham số có ---@param (không có ? / nil) mới bắt buộc; thư viện: tham số không có dấu ?
-      params.forEach(function(p){
-        var req = user ? !!(p.label && !p.opt && !/(^|\|)nil(\||$)|\?$/.test(p.label)) : !p.opt;
-        if (req) { min++; missing.push(p.name); }
-      });
+      function isReq(p){ return user ? !!(p.label && !p.opt && !/(^|\|)nil(\||$)|\?$/.test(p.label)) : !p.opt; }
+      params.forEach(function(p){ if (isReq(p)) { min++; missing.push(p.name); } });
+      /** <summary>Tham số tùy chọn mà sau nó còn tham số bắt buộc.</summary> */
+      function skippable(p, i){ return !isReq(p) && params.slice(i + 1).some(isReq); }
       var max = fnT.vararg ? Infinity : params.length, n = c.args.length, last = c.args[n - 1];
       var multi = !!last && (last.op === 'call' || last.op === 'vararg'), fixed = multi ? n - 1 : n;
       var label = colon ? c.method : (fnT.name && !/[.:]/.test(fnT.name) ? fnT.name : (c.fn.op === 'name' ? c.fn.name : c.fn.key || fnT.name || 'function'));
       if (fixed > max) add('arg-count', s, len, max === 0 ? msg('noArgs', label, n) : msg('tooMany', label, max, n));
       else if (!multi && n < min) add('arg-count', s, len, msg('tooFew', label, min, n, missing[n] || missing[missing.length - 1]));
+      // Sai kiểu tham số: chỉ khi biết chắc giá trị (hằng, hoặc biến local gán một lần bằng hằng) và kiểu tham số rõ ràng
+      // Tham số tùy chọn đứng trước tham số bắt buộc (table.insert(list, [pos,] value)): khi gọi thiếu, Lua bỏ qua nó
+      // nên đối số thứ 2 là value chứ không phải pos. Ghép đối số theo đúng thứ tự đó trước khi kiểm tra kiểu.
+      var slots = params, spare = n - min;
+      if (!multi && spare >= 0) slots = params.filter(function(p, i){ return !skippable(p, i) || spare-- > 0; });
+      else if (multi && params.some(skippable)) slots = []; // đối số cuối là f() / ...: không biết bao nhiêu giá trị
+      slots.forEach(function(p, i){
+        var a = c.args[i];
+        if (!a || (multi && i === n - 1) || (user && !p.label)) return;
+        var want = kindsOf(p.type), got = want && known(a);
+        if (!got) return;
+        if (got.k === 'nil' ? (p.opt || want.indexOf('nil') >= 0 || /(^|\|)nil(\||$)|\?$/.test(p.label || '')) : fits(got, want)) return;
+        add('arg-type', opStart(a), opEnd(a) - opStart(a), msg('argType', p.name, label, want.map(function(k){ return what({ k: k }); }).join(vi() ? ' hoặc ' : ' or '), what(got)));
+      });
     });
+    /** <summary>Các kiểu cơ bản mà tham số nhận (null = không rõ / nhận mọi thứ).</summary> */
+    function kindsOf(t){
+      if (!t) return null;
+      var list = t.k === 'union' ? t.of : [t], out = [];
+      for (var i = 0; i < list.length; i++) {
+        var k = list[i].k;
+        if (!/^(number|string|boolean|table|function|nil)$/.test(k)) return null;
+        if (out.indexOf(k) < 0) out.push(k);
+      }
+      return out.length ? out : null;
+    }
+    /** <summary>Giá trị hợp với kiểu tham số (Lua tự đổi chuỗi số ↔ số khi gọi API).</summary> */
+    function fits(got, want){
+      if (want.indexOf(got.k) >= 0) return true;
+      if (got.k === 'string' && want.indexOf('number') >= 0 && numberLike(got)) return true;
+      return got.k === 'number' && want.indexOf('string') >= 0;
+    }
     //#endregion
 
     //#region Tên sự kiện không có thật: registerEvent("Player.Dye", ...) (chỉ khi đã nạp danh sách sự kiện)
@@ -384,7 +420,8 @@
         add('undefined-field', r.at, r.key.length, msg('noField', r.key, 'string'));
       } else if (t.k === 'table' && (t.lib || t.sealed) && t.name) { // sealed: bảng dữ liệu biết hết trường (EventTargetPos {x, y, z})
         if (!env.member(t, r.key, !!r.method).field) add('undefined-field', r.at, r.key.length, msg('noField', r.key, t.name));
-      } else if (t.k === 'table' && curOf(t)) {
+      } else if (t.k === 'table' && curOf(t) && !(r.obj.op === 'name' && r.obj.sym && (r.obj.sym.kind === 'param' || r.obj.sym.assigns.length))) {
+        // (bỏ qua tham số / biến bị gán lại: x = x and x.param or CurEventParam → x lúc đọc chưa chắc là CurEventParam)
         // CurEventParam (cả param.CurEventParam, data.curparams): engine chép trước khóa của param.def, nên chỉ báo tên không phải tham số của sự kiện nào
         var ct = curOf(t), cm = env.member(t, r.key, !!r.method);
         // Trường có thật nhưng sự kiện của hàm xử lý này không điền (vd TriggerByCreature trong UI.Button.Click)

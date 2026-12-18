@@ -1,7 +1,7 @@
 {
   "name": "everlyn-studio",
   "productName": "Everlyn Studio",
-  "version": "1.0.2",
+  "version": "1.0.7",
   "description": "Everlyn Studio: IDE dành riêng cho Lua của Mini World (bản cài trên máy).",
   "author": "Lyra Everlyn",
   "license": "MIT",
@@ -25,7 +25,7 @@
     "productName": "Everlyn Studio",
     "copyright": "© Lyra Everlyn",
     "directories": { "output": "dist", "buildResources": "build" },
-    "files": ["main.js", "offline.html", "build/icon.png", "package.json"],
+    "files": ["main.js", "preload.js", "offline.html", "build/icon.png", "package.json"],
     "win": {
       "target": [{ "target": "nsis", "arch": ["x64"] }],
       "icon": "build/icon.png",

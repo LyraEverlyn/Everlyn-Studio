@@ -50,6 +50,14 @@
     return '#' + [v[0], v[1], v[2], Math.round(a * 255)].map(function(n){ return ('0' + Math.max(0, Math.min(255, Math.round(n))).toString(16)).slice(-2); }).join('');
   }
 
+  /** <summary>Trộn hai màu #rgb/#rrggbb: t = 0 → a, t = 1 → b. Màu dạng khác: trả a.</summary> */
+  function mixHex(a, b, t){
+    function rgb(c){ c = String(c || '').replace('#', ''); if (c.length === 3) c = c.replace(/./g, '$&$&'); return /^[0-9a-f]{6}$/i.test(c) ? [0, 2, 4].map(function(i){ return parseInt(c.substr(i, 2), 16); }) : null; }
+    var x = rgb(a), y = rgb(b);
+    if (!x || !y) return a;
+    return '#' + x.map(function(v, i){ return ('0' + Math.round(v + (y[i] - v) * t).toString(16)).slice(-2); }).join('');
+  }
+
   /** <summary>Dựng (lại) theme Monaco 'studio' từ các biến --ed-* của theme đang dùng.</summary> */
   function defineTheme(){
     var h = function(n){ return cssVar(n).replace('#', ''); };
@@ -62,10 +70,15 @@
       colors: {
         'editor.background': cssVar('--ed-bg'), 'editor.foreground': cssVar('--ed-fg'),
         'editor.lineHighlightBackground': cssVar('--ed-line'), 'editor.selectionBackground': cssVar('--ed-sel'),
-        'editorLineNumber.foreground': cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
+        // Số dòng rõ (mặc định): màu số dòng kéo về phía màu chữ code 35% cho dễ đọc trên mọi nền
+        'editorLineNumber.foreground': S.settings.get('clearNumbers') !== false ? mixHex(cssVar('--ed-gutter'), cssVar('--ed-fg'), 0.35) : cssVar('--ed-gutter'), 'editorLineNumber.activeForeground': cssVar('--ed-gutter-on'),
         'editorCursor.foreground': cssVar('--ed-cursor'), 'editorWidget.background': cssVar('--panel'),
         'editorWidget.border': cssVar('--line'), 'input.background': cssVar('--input'), 'focusBorder': cssVar('--lav-d'),
         'minimap.background': cssVar('--ed-bg'),
+        // Cặp ngoặc tô màu: lấy từ bộ Code colors (--ed-br1..3 nếu theme có, không thì từ khóa / hàm / biến toàn cục) thay cho vàng-tím-xanh mặc định của Monaco
+        'editorBracketHighlight.foreground1': hexColor(cssVar('--ed-br1') || cssVar('--ed-keyword')),
+        'editorBracketHighlight.foreground2': hexColor(cssVar('--ed-br2') || cssVar('--ed-func')),
+        'editorBracketHighlight.foreground3': hexColor(cssVar('--ed-br3') || cssVar('--ed-global')),
         // Lỗi / cảnh báo / thông tin (_diagnostics.js) và CodeLens "N references" (_symbols.js)
         'editorError.foreground': hexColor(cssVar('--rose')), 'editorWarning.foreground': hexColor(cssVar('--gold')),
         'editorInfo.foreground': hexColor(cssVar('--sky')), 'editorCodeLens.foreground': hexColor(cssVar('--ed-comment')),
@@ -116,6 +129,8 @@
     if (S.colorCodes) S.colorCodes.attach(ed); // ô màu + bảng chọn màu cho mã màu Mini World trong chuỗi
     if (S.smartEnter) S.smartEnter.attach(ed); // Enter: tự thêm end / dấu phẩy trong bảng
     if (S.indentGuides) S.indentGuides.attach(ed); // vạch thụt dòng theo mức thụt thật (mọi số dấu cách)
+    if (S.gutterMarks) S.gutterMarks.attach(ed); // biểu tượng lỗi / cảnh báo trước số dòng
+    if (S.codeTools) S.codeTools.attach(ed); // menu chuột phải: Beautify / Minify / Reformat cho đoạn chọn
     closeStaleProblem(ed);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
@@ -180,9 +195,18 @@
     if (window.monaco && (k === 'font' || k === 'customFont')) setTimeout(function(){ monaco.editor.remeasureFonts(); }, 60);
     hooks.zoom && hooks.zoom();
     if (k === 'bracketPairs' && window.monaco) monaco.editor.getModels().forEach(brackets);
+    if (k === 'clearNumbers' && window.monaco) defineTheme();
+    gutterClasses();
     if ((k === 'nameColors' || k === 'mwColors' || k === 'mwEventColor') && S.mwColors) S.mwColors.refresh();
     if (hooks.foot) groups.forEach(function(g){ hooks.foot(g); }); // nút Event / dọn code trên thanh dưới
   });
+
+  /** <summary>Lớp trên body cho lề trái (CSS trong shell/_gutter-marks.css): số dòng đang đứng in đậm.</summary> */
+  function gutterClasses(){
+    document.body.classList.toggle('ed-clear-nums', S.settings.get('clearNumbers') !== false);
+    document.body.classList.toggle('sh-panels', S.settings.get('panelGap') !== false); // vạch mảnh ngăn Explorer với code (shell/_explorer.css)
+  }
+  gutterClasses();
 
   /** <summary>Tô màu ngoặc theo cặp: Monaco giữ cờ này ở từng model, đổi tùy chọn editor thôi chưa đủ.</summary> */
   function brackets(m){ m.updateOptions({ bracketColorizationOptions: { enabled: S.settings.get('bracketPairs') !== false, independentColorPoolPerBracketType: false } }); }
@@ -454,11 +478,16 @@
         '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + stTip + (g.preview === p ? ' ' + tr('(preview: double-click to keep open)') : '') + '">' +
         '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span>' +
         (dup && W.parentOf(p) ? '<span class="dir">' + esc(W.parentOf(p)) + '</span>' : '') +
-        (t.pin ? '<button class="icon-btn x" data-unpin title="' + esc(tr('Unpin')) + '"><i class="fa-solid fa-thumbtack"></i></button>'
-               : '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
+        tabBtns(t) + '</div>';
     }).join('');
     var on = g.tabsEl.querySelector('.tab.on');
     if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** <summary>Nút cuối tab: ghim / bỏ ghim (kiểu Visual Studio) rồi nút đóng.</summary> */
+  function tabBtns(t){
+    return '<button class="icon-btn pn" data-' + (t.pin ? 'unpin' : 'pin') + ' title="' + esc(tr(t.pin ? 'Unpin' : 'Pin')) + '"><i class="fa-solid fa-thumbtack"></i></button>' +
+      '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>';
   }
 
   /** <summary>HTML tab của một công cụ: icon + tên theo ngôn ngữ giao diện.</summary> */
@@ -466,8 +495,7 @@
     var v = VIEWS[t.p], nm = v.title();
     return '<div class="tab view' + (t.p === g.active ? ' on' : '') + (t.pin ? ' pin' : '') + '" role="tab" draggable="true" data-p="' + esc(t.p) + '" title="' + esc(nm) + '">' +
       '<i class="ic view ' + v.icon + '"></i><span class="nm">' + esc(nm) + '</span>' +
-      (t.pin ? '<button class="icon-btn x" data-unpin title="' + esc(tr('Unpin')) + '"><i class="fa-solid fa-thumbtack"></i></button>'
-             : '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
+      tabBtns(t) + '</div>';
   }
 
   /** <summary>Gắn phần tử của công cụ vào thân nhóm g (lấy khỏi nhóm cũ nếu có), ẩn Monaco của nhóm.</summary> */
@@ -639,6 +667,7 @@
     if (!t) return;
     if (e.target.closest('[data-close]')) closeTab(g, t.dataset.p);
     else if (e.target.closest('[data-unpin]')) setPin(g, t.dataset.p, false);
+    else if (e.target.closest('[data-pin]')) setPin(g, t.dataset.p, true);
     else openFile(t.dataset.p, { group: g });
   });
   area.addEventListener('dblclick', function(e){

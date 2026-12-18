@@ -5,6 +5,7 @@
  * - enums: bảng hằng số NHÓM.TÊN (giá trị + mô tả); nhóm _scalar là các hằng toàn cục đơn lẻ.
  * - core: hàm toàn cục riêng của Mini World ngoài thư viện chuẩn Lua (JSON, LoadLuaScript, printtag, warn).
  * - internal: Trigger (lớp của khối lệnh trực quan: Trigger:wait, Trigger.Actor:getPosition...) và threadpool (wait, work).
+ *   Module Trigger.* có tài liệu đầy đủ như module gốc ({desc, extends, functions}); dạng gọn cũ "(chữ ký) | mô tả" vẫn đọc được.
  * Hàm đánh dấu internal (công dụng chưa rõ) VẪN được thêm (để không bị báo "không có trường này" khi dùng),
  * nhưng xếp cuối danh sách gợi ý và ghi rõ là nội bộ.
  * Không tự nạp gì: _mw-events.js nạp mảnh rồi gọi S.mwApi.build(mảnh) và trả kết quả qua provider "mw-events".
@@ -57,8 +58,11 @@
     return { type: fn, doc: doc };
   }
 
-  /** <summary>Kiểu hàm từ mô tả trong dữ liệu: { desc, params: [{name, type, desc, enum, default, optional}], returns }.</summary> */
-  function funcType(owner, name, f){
+  /**
+   * <summary>Kiểu hàm từ mô tả trong dữ liệu: { desc, params: [{name, type, desc, enum, default, optional}], returns }.
+   * named: hàm tra kiểu đặt tên trong chữ ký (data:TriggerData, func:function(..., data:TriggerData)), chỉ lớp Trigger dùng.</summary>
+   */
+  function funcType(owner, name, f, named){
     var fn = T.func({ name: owner + ':' + name, doc: funcDoc(f), method: true, params: [], rets: [] });
     (f.params || []).forEach(function(p){
       if (p.name === '...') { fn.vararg = true; fn.varType = p.type || 'any'; return; }
@@ -69,12 +73,12 @@
       // ignore: có trong mã nguồn engine, không có trong tài liệu chính thức → không bắt buộc, ẩn trong gợi ý chữ ký / snippet
       if (p.ignore) d = (d ? d + ' — ' : '') + IGNORE_NOTE[docLang() === 'vi' ? 1 : 0];
       fn.params.push({
-        name: p.name, type: T.parseType(p.type), label: label, opt: !!(p.optional || p.ignore || p['default'] != null), hidden: !!p.ignore,
+        name: p.name, type: T.parseType(p.type, named), label: label, opt: !!(p.optional || p.ignore || p['default'] != null), hidden: !!p.ignore,
         desc: d + (p['default'] != null ? ' (default: ' + p['default'] + ')' : '')
       });
     });
     if (Array.isArray(f.returns)) {
-      fn.rets = f.returns.map(function(r){ return T.parseType(r.type); });
+      fn.rets = f.returns.map(function(r){ return T.parseType(r.type, named); });
       fn.retLabel = f.returns.map(function(r){ return r.name + (r.type ? ': ' + r.type : ''); }).join(', ') + (f.returnsIncomplete ? ', ...' : '');
       fn.retCount = f.returnsIncomplete ? null : f.returns.length; // số giá trị trả về (null = chưa biết hết)
     } else fn.retCount = null;
@@ -215,17 +219,59 @@
     });
     if (tr && tr.modules) {
       var root = T.table('Trigger'); root.doc = tr.desc || ''; root.lib = true; root.mw = 'module';
+      var subs = {};
       Object.keys(tr.modules).forEach(function(m){
-        var tt = root;
+        var tt = root, mod = tr.modules[m], sub = null;
         if (m !== 'Trigger') {
-          var sub = m.slice(m.indexOf('.') + 1);
-          tt = T.table(m); tt.doc = m; tt.lib = true; tt.mw = 'module';
+          sub = m.slice(m.indexOf('.') + 1);
+          tt = subs[m] = T.table(m); tt.lib = true; tt.mw = 'module';
           root.fields[sub] = { name: sub, type: tt, doc: m, kind: 'value' };
         }
-        Object.keys(tr.modules[m]).forEach(function(fn){
-          var r = looseFunc(m, fn, String(tr.modules[m][fn]), resolve);
-          tt.fields[fn] = field(fn, r.type, r.doc);
+        if (mod && typeof mod.functions === 'object') {
+          // Dạng đầy đủ { desc, extends?, functions: { hàm: { desc, params, returns, internal } } } giống module API gốc
+          if (sub) { tt.doc = mod.desc || m; root.fields[sub].doc = tt.doc; }
+          Object.keys(mod.functions).forEach(function(fn){
+            var f = mod.functions[fn], fl = field(fn, funcType(m, fn, f, resolve), funcDoc(f));
+            if (f.internal) { fl.internal = true; fl.doc = [fl.doc ? fl.doc + '\n\n' + INTERNAL_NOTE[0] : INTERNAL_NOTE[0], fl.doc ? fl.doc + '\n\n' + INTERNAL_NOTE[1] : INTERNAL_NOTE[1]]; }
+            tt.fields[fn] = fl;
+          });
+        } else {
+          // Dạng gọn cũ: hàm → "(chữ ký) | mô tả"
+          if (sub) tt.doc = m;
+          Object.keys(mod || {}).forEach(function(fn){
+            var r = looseFunc(m, fn, String(mod[fn]), resolve);
+            tt.fields[fn] = field(fn, r.type, r.doc);
+          });
+        }
+      });
+      // Kế thừa: Trigger.Player / Trigger.Creature dùng được mọi hàm của Trigger.Actor (hàm riêng đứng trước)
+      Object.keys(tr.modules).forEach(function(m){
+        var ext = tr.modules[m] && tr.modules[m]['extends'];
+        if (ext && subs[m] && subs[ext]) subs[m].mixins.push(subs[ext]);
+      });
+      // Trigger.PlayerGroup / Trigger.CreatureGroup: bảng ủy quyền (makeObjGroupEx). Hàm của <X>GroupIns gọi thẳng;
+      // hàm của Trigger.<X> gọi dạng (groupid, ...) và chạy cho từng thành viên, không trả gì.
+      [['PlayerGroup', 'Player', 'pgroupid', ['Player group ID (every player in it)', 'ID nhóm người chơi (chạy cho từng người)']],
+       ['CreatureGroup', 'Creature', 'cgroupid', ['Creature group ID (every creature in it)', 'ID nhóm sinh vật (chạy cho từng con)']]].forEach(function(g){
+        var ins = subs['Trigger.' + g[0] + 'Ins'], one = subs['Trigger.' + g[1]];
+        if (!ins || !one || root.fields[g[0]]) return;
+        var px = T.table('Trigger.' + g[0]); px.lib = true; px.mw = 'module'; px.mixins.push(ins);
+        var note = ['Runs Trigger.' + g[1] + ':%s for every member of the group, returns nothing.', 'Chạy Trigger.' + g[1] + ':%s cho từng thành viên trong nhóm, không trả gì.'];
+        px.doc = ins.doc;
+        [one].concat(one.mixins).forEach(function(src){
+          Object.keys(src.fields).forEach(function(fn){
+            var f0 = src.fields[fn];
+            if (px.fields[fn] || ins.fields[fn] || !f0.type || f0.type.k !== 'function') return;
+            var t0 = f0.type, ps = (t0.params || []).slice(1);
+            var lang = docLang() === 'vi' ? 1 : 0, gp = { name: g[2], type: T.NUM, label: 'number', opt: false, desc: g[3][lang] };
+            var fnT = T.func({ name: 'Trigger.' + g[0] + ':' + fn, doc: '', method: true, params: [gp].concat(ps), rets: [] });
+            fnT.vararg = t0.vararg; fnT.varType = t0.varType; fnT.retLabel = ''; fnT.retCount = 0;
+            // bỏ phần "giá trị trả về" của hàm gốc: qua nhóm thì không trả gì
+            var d = note[lang].replace('%s', fn) + '\n\n' + T.text(f0.doc).split('\n\n').filter(function(x){ return x.indexOf('- `') !== 0; }).join('\n\n');
+            px.fields[fn] = field(fn, fnT, d);
+          });
         });
+        root.fields[g[0]] = { name: g[0], type: px, doc: px.doc, kind: 'value' };
       });
       add('Trigger', root, root.doc, 'lib');
     }

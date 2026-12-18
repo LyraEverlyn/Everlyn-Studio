@@ -245,7 +245,7 @@
     if (isOp(prev, 'for') || (prev && prev.t === 'name' && isOp(toks[k - 2], 'for')) || isOp(prev, 'goto')) return { suggestions: [] };
     if (paramListAt(an, off - typed.length)) return { suggestions: [] };
 
-    var list = extra.slice(), seen = {};
+    var list = extra.slice(), seen = Object.create(null);
     function add(item){ if (seen[item.label]) return; seen[item.label] = 1; list.push(item); }
 
     // Biến cục bộ (trong cùng phạm vi từ vựng)

@@ -492,24 +492,46 @@
     var groups = Object.keys(data.g).filter(function(g){ return g !== 'MiNiVip_3'; });
 
     var html =
-      '<div class="evf">' +
-        '<div class="evf-top">' +
-          '<div class="field search"><input id="evfQ" type="search" placeholder="' + esc(t('Search events (name or description)')) + '" spellcheck="false" autocomplete="off"><i class="fa-solid fa-magnifying-glass"></i></div>' +
-          '<div class="field evf-grp"><select id="evfG"><option value="">' + esc(t('All groups')) + '</option>' +
-            groups.map(function(g){ return '<option value="' + esc(g) + '">' + esc(g + ' · ' + txt(data.g[g])) + '</option>'; }).join('') + '</select></div>' +
+      '<div class="idp-root">' +
+      // Đầu hộp giống hộp cài đặt / Insert ID: tiêu đề trái, ô tìm viên thuốc ở giữa, X phải
+      '<div class="sd-head"><h3>' + esc(t('Register event')) + '</h3>' +
+        '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input id="evfQ" type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search events (name or description)')) + '" aria-label="' + esc(t('Search events (name or description)')) + '"></div>' +
+        '<button class="sd-x" data-x="cancel" title="' + esc(t('Close (Esc)')) + '" aria-label="' + esc(t('Close')) + '"><i class="fa-solid fa-xmark"></i></button></div>' +
+      '<div class="side-dlg idp idp3 evf3">' +
+        // Nhóm sự kiện ở thanh dọc bên trái (thay ô chọn nhóm), kèm số sự kiện
+        '<div class="th-tabs side-tabs" role="tablist" aria-orientation="vertical">' +
+          '<button role="tab" data-evg=""><i class="fa-solid fa-layer-group"></i> <span>' + esc(t('All groups')) + '</span><small>' + names.length + '</small></button>' +
+          groups.map(function(g){
+            var n = names.filter(function(x){ return data.e[x].g === g || (g === 'MiNiVip_1' && data.e[x].g === 'MiNiVip_3'); }).length;
+            return '<button role="tab" data-evg="' + esc(g) + '" title="' + esc(g) + '"><i class="fa-solid fa-bolt"></i> <span>' + esc(txt(data.g[g]) || g) + '</span><small>' + n + '</small></button>';
+          }).join('') + '</div>' +
+        '<div class="idp-card">' +
+          '<div class="idp-top"><b class="idp-kind" id="evfKind"></b><span class="idp-count" id="evfCount"></span></div>' +
+          '<div class="evf-list idp-list" id="evfList" role="listbox" tabindex="-1"></div>' +
         '</div>' +
-        '<div class="evf-main">' +
-          '<div class="evf-list" id="evfList" role="listbox" tabindex="-1"></div>' +
-          '<div class="evf-detail" id="evfDetail"></div>' +
-        '</div>' +
+        // Khung chi tiết: thân cuộn (mô tả, tham số, kiểu hàm), "Sẽ chèn" (xem trước code) ghim đáy
+        '<div class="idp-card idp-det evf-det"><div class="idp-det-body" id="evfDetail"></div><div class="idp-det-foot evf-foot"><small><i class="fa-solid fa-code"></i> ' + esc(t('Inserts')) + '</small><pre class="evf-preview" id="evfPrev"></pre></div></div>' +
+      '</div>' +
+      '<div class="dlg-acts idp-acts">' +
+        '<button class="btn" data-x="cancel">' + esc(t('Cancel')) + '</button><button class="btn btn-primary" data-x="ok">' + esc(t('Insert')) + '</button>' +
+      '</div>' +
       '</div>';
 
     S.ui.dialog({
-      title: 'Register event', html: html, ok: 'Insert', wide: true,
+      title: 'Register event', html: html, ok: 'Insert', wide: true, bare: true,
       onOpen: function(d){
-        d.classList.add('evf-dlg');
-        var q = d.querySelector('#evfQ'), g = d.querySelector('#evfG'), list = d.querySelector('#evfList'), det = d.querySelector('#evfDetail');
-        g.value = last.group;
+        d.classList.add('idp-dlg', 'evf-dlg');
+        var q = d.querySelector('#evfQ'), list = d.querySelector('#evfList'), det = d.querySelector('#evfDetail');
+        var g = { value: last.group }, kindEl = d.querySelector('#evfKind'), count = d.querySelector('#evfCount');
+        /** <summary>Chọn nhóm ở thanh bên trái.</summary> */
+        function group(v){
+          g.value = last.group = v;
+          d.querySelectorAll('[data-evg]').forEach(function(b){ var on = b.dataset.evg === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+          kindEl.innerHTML = '<i class="fa-solid ' + (v ? 'fa-bolt' : 'fa-layer-group') + '"></i> ' + esc(v ? txt(data.g[v]) || v : t('All groups'));
+        }
+        if (!data.g[last.group]) last.group = '';
+        group(last.group);
+        d.querySelectorAll('[data-evg]').forEach(function(b){ b.addEventListener('click', function(){ group(b.dataset.evg); renderList(); var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' }); }); });
         function shown(){
           var s = q.value.trim().toLowerCase(), gv = g.value;
           return names.filter(function(n){
@@ -525,18 +547,19 @@
           list.innerHTML = arr.length ? arr.map(function(n){
             var ev = data.e[n];
             return '<div class="evf-item' + (n === sel ? ' on' : '') + (ev.u ? ' unknown' : '') + '" role="option" data-ev="' + esc(n) + '">' +
-              '<b>' + esc(n) + '</b><span>' + esc(txt(ev.d)) + '</span></div>';
+              '<b>' + (S.syntax ? S.syntax.nameHtml(n, 'event') : esc(n)) + '</b><span>' + esc(txt(ev.d)) + '</span></div>';
           }).join('') : '<p class="evf-empty">' + esc(t('No event matches.')) + '</p>';
+          count.textContent = arr.length;
           renderDetail();
           var on = list.querySelector('.on');
           if (on) on.scrollIntoView({ block: 'nearest' });
         }
         function renderDetail(){
-          if (!sel) { det.innerHTML = ''; return; }
+          if (!sel) { det.innerHTML = ''; d.querySelector('#evfPrev').textContent = ''; return; }
           var ev = data.e[sel];
           if (!picks[sel]) picks[sel] = ev.p.slice();
           det.innerHTML =
-            '<h4>' + esc(sel) + '</h4><p class="evf-desc">' + esc(txt(ev.d)) + '</p>' +
+            '<h4>' + (S.syntax ? S.syntax.nameHtml(sel, 'event') : esc(sel)) + '</h4><p class="evf-desc">' + esc(txt(ev.d)) + '</p>' +
             (ev.u ? '<p class="field-hint">' + esc(t('Parameters for this event are not known yet.')) + '</p>' : '') +
             (ev.p.length ? '<div class="field-lab">' + esc(t('Parameters (checked = copy into a local variable)')) + '</div>' +
               '<div class="evf-params">' + ev.p.map(function(n){
@@ -552,8 +575,7 @@
             '<div class="evf-names">' +
               '<div class="field"><input id="evfFn" spellcheck="false" placeholder="' + esc(handlerName(sel)) + '"' + (last.named ? '' : ' disabled') + ' aria-label="' + esc(t('Function name')) + '"></div>' +
               '<div class="field evf-arg"><input id="evfArg" spellcheck="false" value="' + esc(last.arg) + '" aria-label="' + esc(t('Parameter name')) + '" title="' + esc(t('Name of the handler parameter')) + '"></div>' +
-            '</div>' +
-            '<pre class="evf-preview" id="evfPrev"></pre>';
+            '</div>';
           preview();
         }
         function opts(){
@@ -562,8 +584,10 @@
           return { named: named, fn: fn.trim(), arg: arg, locals: sel ? data.e[sel].p.filter(function(n){ return picks[sel].indexOf(n) >= 0; }) : [] };
         }
         function preview(){
-          var pv = det.querySelector('#evfPrev');
-          if (pv && sel) pv.textContent = build(sel, opts()).replace(/\$0/, '').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
+          var pv = d.querySelector('#evfPrev');
+          if (!pv || !sel) return;
+          var code = build(sel, opts()).replace(/\$0/, '').replace(/\t/g, '    ').replace(/\n\s*\n/g, '\n').trimEnd();
+          if (S.syntax) pv.innerHTML = S.syntax.html(code); else pv.textContent = code;
         }
         function pick(n){ sel = n; list.querySelectorAll('.evf-item').forEach(function(x){ x.classList.toggle('on', x.dataset.ev === n); }); renderDetail(); }
         function move(dlt){
@@ -573,7 +597,6 @@
           var on = list.querySelector('.on'); if (on) on.scrollIntoView({ block: 'nearest' });
         }
         q.addEventListener('input', renderList);
-        g.addEventListener('change', function(){ last.group = g.value; renderList(); });
         q.addEventListener('keydown', function(e){
           if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); move(e.key === 'ArrowDown' ? 1 : -1); }
           else if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); move(e.key === 'PageDown' ? 8 : -8); }

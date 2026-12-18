@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Midnight Mint – blue-grey night, mint and ice blue.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Midnight Mint] */
+:root{
+  --page:#1D212F; --panel:#1D212F; --surface:#242938; --row:#2B3142; --row-on:#343B50; --input:#191D28;
+  --text:#E4F0FB; --muted:#A6ACCD; --faint:#676E95; --line:#2B3142; --line-soft:#232838;
+  --lav:#5DE4C7; --lav-d:#32AE85; --lav-s:rgba(93,228,199,.14); --lav-t:#A6F2E1;
+  --sky:#ADD7FF; --sky-s:rgba(173,215,255,.14); --meadow:#5DE4C7; --rose:#F087BD;
+  --on-accent:#1D212F; --btn-lav-d:#1F6E56; --grp:#ADD7FF; --gold-ic:#ADD7FF;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(93,228,199,.12),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(173,215,255,.08),transparent 70%),#1D212F;
+  --ic-project:#5DE4C7; --ic-folder:#91B4D5; --ic-lua:#ADD7FF; --ic-json:#91B4D5; --ic-file:#A6ACCD;
+  --card:#242938; --card-h:#2B3142; --card-shadow:0 3px 0 #12151F; --rose-s:rgba(240,135,189,.14);
+  --overlay:rgba(6,8,12,.66); --star:rgba(235,240,250,.6); --scroll:rgba(166,172,205,.2); --scroll-h:rgba(166,172,205,.34);
+  --status:#191D28; --on-status:#A6ACCD;
+}
+/* #endregion */

@@ -1,0 +1,21 @@
+/**
+ * <summary>
+ * [Theme] Cotton Candy – soft night, pastel pink and sky.
+ * Nạp sau studio-night.css, chỉ ghi đè biến màu giao diện (nền vùng code ở themes/background/, màu chữ code ở themes/code/).
+ * </summary>
+ */
+
+/* #region [Cotton Candy] */
+:root{
+  --page:#1F2330; --panel:#1F2330; --surface:#27273A; --row:#30304A; --row-on:#3A3A58; --input:#1A1D28;
+  --text:#FCF6FF; --muted:#919CB9; --faint:#626A86; --line:#1A1D28; --line-soft:#252838;
+  --lav:#F699D9; --lav-d:#E752A1; --lav-s:rgba(246,153,217,.14); --lav-t:#FBD3E1;
+  --sky:#AEE9F5; --sky-s:rgba(174,233,245,.14); --meadow:#A8F79A; --rose:#F36F98;
+  --on-accent:#1F2330; --btn-lav-d:#8C2E63; --grp:#E7ADFB; --gold-ic:#E7ADFB;
+  --start-bg:radial-gradient(900px 440px at 80% 0%,rgba(246,153,217,.12),transparent 65%),radial-gradient(700px 420px at 0% 100%,rgba(174,233,245,.08),transparent 70%),#1F2330;
+  --ic-project:#F699D9; --ic-folder:#919CB9; --ic-lua:#AEE9F5; --ic-json:#919CB9; --ic-file:#919CB9;
+  --card:#27273A; --card-h:#30304A; --card-shadow:0 3px 0 #12141C; --rose-s:rgba(243,111,152,.14);
+  --overlay:rgba(6,8,12,.66); --star:rgba(235,240,250,.6); --scroll:rgba(145,156,185,.2); --scroll-h:rgba(145,156,185,.34);
+  --status:#1A1D28; --on-status:#919CB9;
+}
+/* #endregion */

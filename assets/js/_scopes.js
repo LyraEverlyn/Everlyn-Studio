@@ -91,7 +91,7 @@
   function scan(path){
     var text = textOf(path), c = cache[path];
     if (c && c.text === text) return c.data;
-    var cl = clean(text), lines = [0], locals = {}, globals = [], defs = [], m, seen = {};
+    var cl = clean(text), lines = [0], locals = Object.create(null), globals = [], defs = [], m, seen = Object.create(null);
     for (var i = 0; i < cl.length; i++) if (cl[i] === '\n') lines.push(i + 1);
 
     // Độ sâu ngoặc nhọn: tên đứng trước '=' bên trong { } là trường của bảng, không phải biến
