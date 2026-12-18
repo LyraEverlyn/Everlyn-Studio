@@ -60,6 +60,7 @@
     'views/dialogs/api-reference/ApiReferenceView.css',
     'views/dialogs/api-loading/ApiLoadingView.css',
     'views/dialogs/browser-blocked/BrowserBlockedView.css',
+    'views/dialogs/tool-options/ToolOptionsView.css',
     'index.css'
   ];
   //#endregion
@@ -93,6 +94,9 @@
     'views/start/StartActionsView.js',
     'views/dialogs/settings/SettingsView.js',
     'services/mw/ApiSessionService.js',
+    'services/account/AuthService.js',
+    'services/account/ToolHubService.js',
+    'views/dialogs/tool-options/ToolOptionsView.js',
     'services/analysis/SymbolService.js',
     'services/analysis/DiagnosticService.js',
     'services/analysis/FoldingService.js',
