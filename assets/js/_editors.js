@@ -200,10 +200,9 @@
     if (hooks.foot) groups.forEach(function(g){ hooks.foot(g); }); // nút Event / dọn code trên thanh dưới
   });
 
-  /** <summary>Lớp trên body cho lề trái (CSS trong shell/_gutter-marks.css): số dòng đang đứng in đậm, vạch ngăn số dòng với code.</summary> */
+  /** <summary>Lớp trên body cho lề trái (CSS trong shell/_gutter-marks.css): số dòng đang đứng in đậm.</summary> */
   function gutterClasses(){
     document.body.classList.toggle('ed-clear-nums', S.settings.get('clearNumbers') !== false);
-    document.body.classList.toggle('ed-gutter-line', S.settings.get('gutterLine') !== false);
     document.body.classList.toggle('sh-panels', S.settings.get('panelGap') !== false); // vạch mảnh ngăn Explorer với code (shell/_explorer.css)
   }
   gutterClasses();
