@@ -41,6 +41,7 @@ Chia theo kiểu Models / Services / Views (giống ASP.NET MVC), nhưng trong `
 index.html                  Trang duy nhất: màn hình Get started + khung editor
 desktop/                    Vỏ Electron cho bản Windows .exe
 assets/
+├─ AppLoader.js             Danh sách mọi CSS/JS theo thứ tự nạp + phiên bản chống cache (index.html chỉ có một thẻ trỏ tới đây)
 ├─ index.js · index.css     Khởi động (nạp cuối) · bố cục trang, chuyển màn hình, responsive
 ├─ data/                    ≈ Models: dữ liệu thuần, không logic (ID, thư viện Lua, bản dịch)
 ├─ services/                ≈ Services: logic không vẽ giao diện
@@ -61,7 +62,7 @@ assets/
 └─ img/protected/logo.bin   Logo mã hóa (giữ đúng đường dẫn này: Worker đọc theo nó)
 ```
 
-Thêm tệp mới: logic không có giao diện → `services/<nhóm>/`; dữ liệu → `data/`; màn hình hoặc hộp thoại → `views/<màn hình>/` (JS + CSS cùng tên); công cụ ở menu Tools hoặc chuột phải → `tools/<công cụ>/`. Nhớ thêm thẻ `<link>`/`<script>` vào `index.html` đúng thứ tự.
+Thêm tệp mới: logic không có giao diện → `services/<nhóm>/`; dữ liệu → `data/`; màn hình hoặc hộp thoại → `views/<màn hình>/` (JS + CSS cùng tên); công cụ ở menu Tools hoặc chuột phải → `tools/<công cụ>/`. Nhớ thêm đường dẫn vào danh sách `CSS` hoặc `JS` trong `assets/AppLoader.js` đúng thứ tự (không sửa `index.html`).
 
 Một vài tệp hiện vẫn làm cả logic lẫn giao diện và được xếp theo vai trò chính: `MwEventService.js` (kèm hộp Register event), `ApiSessionService.js` (kèm màn hình tải API), `DiskService.js` (kèm hộp chặn trình duyệt), `SettingsView.js` (kèm hộp Themes). CSS của các hộp đó nằm ở `views/dialogs/<hộp>/`.
 
@@ -151,9 +152,11 @@ assets/themes/code/<id>.css                              Màu chữ code
 
 ## Thứ tự nạp và chống cache
 
-- CSS: `themes/studio-night.css` → `views/shared` → các màn hình → `tools` → `index.css`; `ThemeService.js` thêm theme đang chọn vào cuối.
-- JS: `ThemeService.js` nạp đồng bộ trong `<head>` (để không nháy màu), còn lại `defer` theo đúng thứ tự thẻ `<script>` trong `index.html`, `assets/index.js` nạp cuối. Mỗi tệp gắn module vào đối tượng chung `Studio` (`S`), nên tệp dùng module khác phải nạp sau nó.
-- Mọi `<link>`/`<script>` trỏ tới `assets/` có đuôi `?v=<phiên bản>` giống nhau. Mỗi lần đẩy thay đổi CSS/JS, đổi giá trị này (vd `20261218-15` → `20261218-16`) để trình duyệt tải lại hết, tránh HTML mới chạy với JS cũ trong cache.
+`index.html` chỉ có một thẻ nạp code của Studio: `<script src="assets/AppLoader.js?v=<phiên bản>">`. `AppLoader.js` giữ danh sách mọi tệp CSS/JS theo đúng thứ tự và ghi chúng vào trang bằng `document.write` khi trang đang được đọc, nên mọi thứ chạy y như viết thẳng thẻ trong HTML:
+
+- CSS: `themes/studio-night.css` → `views/shared` → các màn hình → `tools` → `index.css`, vẫn chặn vẽ như `<link>` thường (không nháy giao diện). `ThemeService.js` chạy đồng bộ ngay sau đó và thêm theme đang chọn vào cuối.
+- JS: chạy kiểu `defer` theo đúng thứ tự trong danh sách, `index.js` cuối cùng. Mỗi tệp gắn module vào đối tượng chung `Studio` (`S`), nên tệp dùng module khác phải đứng sau nó. Monaco loader (CDN) đứng ngay trước `AppLoader.js` trong `index.html` để chạy trước mọi JS của Studio.
+- Chống cache: mỗi lần đẩy thay đổi CSS/JS, chỉ đổi giá trị `?v=` của thẻ `AppLoader.js` trong `index.html` (vd `20261218-17` → `20261218-18`). `AppLoader.js` tự đọc giá trị đó và gắn vào mọi tệp, nên trình duyệt tải lại hết và không bao giờ trộn HTML mới với JS cũ.
 
 ## Quy ước comment
 

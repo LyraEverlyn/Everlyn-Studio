@@ -6,10 +6,10 @@
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
   Cấu trúc (kiểu Models / Services / Views): assets/data (dữ liệu), assets/services (logic không giao diện), assets/views/<màn hình> (JS + CSS của từng màn hình, shared = dùng chung), assets/tools/<công cụ> (mỗi công cụ tự chứa), assets/themes (chỗ duy nhất có màu).
-  Thứ tự nạp: CSS themes → views/shared → các màn hình → tools → index.css; JS services/core/ThemeService.js đồng bộ trong head, còn lại theo đúng thứ tự thẻ <script> bên dưới, assets/index.js nạp cuối. Danh sách tệp: README.md.
+  Thứ tự nạp: mọi CSS/JS của Studio được liệt kê trong assets/AppLoader.js (CSS → ThemeService.js đồng bộ → JS defer, index.js cuối). Danh sách tệp: README.md.
   Hai ngôn ngữ giao diện: English (chữ gốc trong HTML/JS) và Tiếng Việt (assets/data/i18n/ViData.js), chọn trong Editor settings › Language (I18nService.js).
   Chữ tĩnh trong trang này được I18nService.js dịch tại chỗ; phần tử nào không được dịch thì gắn data-no-i18n.
-  Mọi CSS/JS trong assets/ kèm "?v=..." (cùng một giá trị): đổi giá trị này mỗi lần cập nhật để trình duyệt không trộn tệp cũ với HTML mới.
+  Chống cache: chỉ đổi "?v=..." của thẻ AppLoader.js bên dưới mỗi lần cập nhật; AppLoader gắn cùng giá trị vào mọi tệp.
   </summary>
 -->
 <!-- #region [SEO] -->
@@ -32,47 +32,14 @@
 <link rel="icon" href="favicon.ico" sizes="any">
 <!-- #endregion -->
 
-<!-- #region [Styles] themes → views/shared → views/<màn hình> → tools → bố cục trang -->
+<!-- #region [Styles] Font và icon từ CDN; mọi CSS/JS của Studio do assets/AppLoader.js nạp -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,600&family=Lora:ital,wght@0,400;0,600;0,700;1,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
-<link rel="stylesheet" href="assets/themes/studio-night.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/BaseStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/ButtonStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/FieldStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/DialogStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/MenuStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/ToastStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/LogoStyle.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/start/StartHeaderView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/start/RecentView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/start/StartActionsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/start/ResumeView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shell/MenuBarView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shell/ActivityBarView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shell/ExplorerView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/editor/EditorTabsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/editor/EditorGroupsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/editor/OpSymbolsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/editor/ColorCodesView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/editor/IndentGuidesView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/editor/GutterMarksView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shell/StatusBarView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/problems/ProblemsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/tools/pixel-art/PixelArtTool.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/themes/ThemePickerView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/settings/SettingsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/shared/SettingsDialogView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/themes/SyntaxColorsView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/register-event/RegisterEventView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/insert-id/InsertIdView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/tools/code-tools/CodeToolsTool.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/api-reference/ApiReferenceView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/api-loading/ApiLoadingView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/views/dialogs/browser-blocked/BrowserBlockedView.css?v=20261218-16">
-<link rel="stylesheet" href="assets/index.css?v=20261218-16">
-<script src="assets/services/core/ThemeService.js?v=20261218-16"></script>
+<!-- Monaco loader (defer) phải đứng trước AppLoader để chạy trước mọi JS của Studio -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
+<script src="assets/AppLoader.js?v=20261218-17"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
@@ -262,44 +229,5 @@
 <input type="file" id="filePicker" hidden>
 <!-- #endregion -->
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
-<script src="assets/services/core/LogoService.js?v=20261218-16" defer></script>
-<script src="assets/services/core/StoreService.js?v=20261218-16" defer></script>
-<script src="assets/services/core/I18nService.js?v=20261218-16" defer></script>
-<script src="assets/data/i18n/ViData.js?v=20261218-16" defer></script>
-<script src="assets/views/shared/UiView.js?v=20261218-16" defer></script>
-<script src="assets/views/shared/SettingsDialogView.js?v=20261218-16" defer></script>
-<script src="assets/services/core/DiskService.js?v=20261218-16" defer></script>
-<script src="assets/services/project/WorkspaceService.js?v=20261218-16" defer></script>
-<script src="assets/services/project/ScopeService.js?v=20261218-16" defer></script>
-<script src="assets/data/lua/LuaLibData.js?v=20261218-16" defer></script>
-<script src="assets/services/lua/LuaParserService.js?v=20261218-16" defer></script>
-<script src="assets/services/lua/LuaTypeService.js?v=20261218-16" defer></script>
-<script src="assets/services/analysis/IntellisenseService.js?v=20261218-16" defer></script>
-<script src="assets/services/mw/MwApiService.js?v=20261218-16" defer></script>
-<script src="assets/services/mw/MwEventService.js?v=20261218-16" defer></script>
-<script src="assets/views/dialogs/insert-id/InsertIdView.js?v=20261218-16" defer></script>
-<script src="assets/views/dialogs/api-reference/ApiReferenceView.js?v=20261218-16" defer></script>
-<script src="assets/services/mw/MwColorService.js?v=20261218-16" defer></script>
-<script src="assets/views/dialogs/themes/SyntaxColorsView.js?v=20261218-16" defer></script>
-<script src="assets/views/start/RecentView.js?v=20261218-16" defer></script>
-<script src="assets/views/start/StartActionsView.js?v=20261218-16" defer></script>
-<script src="assets/views/dialogs/settings/SettingsView.js?v=20261218-16" defer></script>
-<script src="assets/services/mw/ApiSessionService.js?v=20261218-16" defer></script>
-<script src="assets/services/analysis/SymbolService.js?v=20261218-16" defer></script>
-<script src="assets/services/analysis/DiagnosticService.js?v=20261218-16" defer></script>
-<script src="assets/services/analysis/FoldingService.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/OpSymbolsView.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/ColorCodesView.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/SmartEnterView.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/IndentGuidesView.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/GutterMarksView.js?v=20261218-16" defer></script>
-<script src="assets/tools/code-tools/CodeToolsTool.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/EditorView.js?v=20261218-16" defer></script>
-<script src="assets/views/editor/EditorBarView.js?v=20261218-16" defer></script>
-<script src="assets/tools/pixel-art/PixelArtTool.js?v=20261218-16" defer></script>
-<script src="assets/views/shell/ShellView.js?v=20261218-16" defer></script>
-<script src="assets/views/problems/ProblemsView.js?v=20261218-16" defer></script>
-<script src="assets/index.js?v=20261218-16" defer></script>
 </body>
 </html>
