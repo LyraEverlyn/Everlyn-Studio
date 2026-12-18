@@ -24,3 +24,35 @@
 .st-news i{color:var(--gold)}
 .st-news:hover{color:var(--gold);text-decoration:underline}
 /* #endregion */
+
+/* #region [Version] Số phiên bản ở góc dưới bên phải Get started (bấm = What's new) */
+.st-ver{position:absolute;right:18px;bottom:14px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:600 12px 'Lora',Georgia,serif;letter-spacing:.3px;cursor:pointer}
+.st-ver i{font-size:11px;color:var(--lav)}
+.st-ver small{font-weight:400;opacity:.85}
+.st-ver:hover{border-color:var(--lav);color:var(--text)}
+.st-ver[hidden]{display:none}
+/* #endregion */
+
+/* #region [What's new] Hộp "What's new" (mẫu B): tiêu đề chữ trang trọng, phần còn lại chữ thường; mỗi nhóm một dòng + Xem thêm */
+.dlg.wide:has(.nw){width:min(620px,100%)}
+.dlg:has(.nw) .dlg-head h3{font:italic 600 28px/1.1 'Cormorant Garamond',Georgia,serif;color:var(--lav-t)}
+.nw h4{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:14px;font-weight:700}
+.nw h4 i{color:var(--gold);font-size:14px}
+.nw h4.nw-all{margin-top:18px}
+.nw-new{padding:12px 14px;border:1px solid var(--lav-d);border-radius:12px;background:var(--lav-s)}
+.nw-row{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:14px}
+.nw-row small{color:var(--muted);font-size:13px}
+.nw-ic{display:grid;place-items:center;flex:none;width:22px;height:22px;border-radius:7px;background:var(--surface);color:var(--lav);font-size:11px}
+.nw-grp{border-top:1px solid var(--line)}
+.nw-grp:first-of-type{border-top:0}
+.nw-grp .nw-row{justify-content:space-between}
+.nw-name{display:flex;align-items:center;gap:10px;min-width:0}
+.nw-name>i{flex:none;width:22px;color:var(--lav);text-align:center}
+.nw-more{display:inline-flex;align-items:center;gap:6px;flex:none;padding:0;border:0;background:none;color:var(--lav);font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.nw-more:hover{text-decoration:underline}
+.nw-more i{font-size:10px;transition:transform .15s}
+.nw-more.on i{transform:rotate(180deg)}
+.nw-det{margin:2px 0 8px 32px;padding:6px 12px 6px 26px;border-left:2px solid var(--lav-d);color:var(--muted);font-size:13px;line-height:1.5}
+.nw-det li{margin:2px 0}
+.nw-det[hidden]{display:none}
+/* #endregion */

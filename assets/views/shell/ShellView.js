@@ -655,7 +655,7 @@
       { label: 'Image to pixel art…', icon: 'fa-regular fa-image', kbd: S.settings.get('pixelKey'), run: function(){ S.pixelArt.open(); } }
     ]; },
     help: function(){ return [
-      { label: 'December 2026 Feature Update', icon: 'fa-regular fa-star', run: S.actions.news },
+      { label: "What's new", icon: 'fa-regular fa-star', run: S.actions.news },
       { label: 'Keyboard shortcuts', icon: 'fa-regular fa-keyboard', run: shortcuts },
       { label: 'Get started', icon: 'fa-solid fa-house', run: home }
     ]; }

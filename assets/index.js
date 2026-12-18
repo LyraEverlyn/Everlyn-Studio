@@ -29,6 +29,9 @@
   document.querySelector('.st-theme').onclick = function(){ S.actions.appearance('combo'); };
   document.getElementById('continueBtn').onclick = function(){ S.shell.open(null); };
   document.getElementById('newsBtn').onclick = S.actions.news;
+  document.getElementById('stVer').onclick = S.actions.news;
+  S.actions.showVersion();
+  S.i18n.on(S.actions.showVersion);
 
   /** <summary>Alt+S: đến ô tìm dự án gần đây (chỉ trên màn hình Get started).</summary> */
   document.addEventListener('keydown', function(e){
