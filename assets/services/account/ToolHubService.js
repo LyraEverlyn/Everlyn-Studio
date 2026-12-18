@@ -5,6 +5,7 @@
  * - "Tải công cụ" = lưu nguyên gói ĐÃ MÃ HOÁ vào IndexedDB 'everlyn-tools' (không phải thư mục dự án). Khoá không lưu trên máy:
  *   mỗi lần mở Studio (đã đăng nhập) POST /tools/keys → Worker chỉ trả khoá cho công cụ còn quyền → giải mã trong bộ nhớ rồi chạy.
  *   Hết quyền (Worker trả lời nhưng không có khoá) thì gói bị xoá. Mạng lỗi thì giữ gói, lần sau thử lại.
+ * - Gói = cả thư mục công cụ: mọi .js nối lại, mọi .css nối lại, các .html giữ theo tên tệp (S.tools.html / S.tools.template).
  * - Chạy: CSS vào &lt;style data-tool&gt;, JS qua Blob URL. Mã công cụ tự đăng ký vào menu Tools bằng
  *   Studio.tools.register({ id, label: 'Tên' | { en, vi }, icon: 'fa-solid fa-…', run: function(){…} }).
  * - Đăng xuất: xoá mọi gói trên máy, gỡ công cụ khỏi menu + CSS; JS đã chạy chỉ hết hẳn khi tải lại trang.
@@ -18,19 +19,45 @@
   var registry = [], loaded = {}, subs = [], bootP = null;
 
   //#region [Registry] công cụ đã chạy đăng ký vào menu Tools
+  var htmlOf = {};
   S.tools = {
+    /**
+     * <summary>Nội dung một tệp .html trong thư mục công cụ (đường dẫn tương đối, vd. 'PixelArtTool.html'). Không có thì ''.</summary>
+     */
+    html: function(id, name){ return (htmlOf[id] && htmlOf[id][name]) || ''; },
+    /**
+     * <summary>Tệp .html của công cụ đã điền: [[English text]] → chữ đã dịch theo ngôn ngữ giao diện (đã escape),
+     * {{key}} → vars.key (HTML thô, công cụ tự escape nếu cần).</summary>
+     */
+    template: function(id, name, vars){
+      vars = vars || {};
+      return S.tools.html(id, name)
+        .replace(/<!--[\s\S]*?-->/g, '')
+        .replace(/\[\[([\s\S]+?)\]\]/g, function(m, k){ return S.ui.esc(t(k.trim())); })
+        .replace(/\{\{\s*([\w.-]+)\s*\}\}/g, function(m, k){ return vars[k] == null ? '' : String(vars[k]); });
+    },
     /** <summary>Mã công cụ ẩn gọi hàm này để có một dòng trong menu Tools.</summary> */
     register: function(o){
       if (!o || !o.id || typeof o.run !== 'function') return;
       registry = registry.filter(function(x){ return x.id !== o.id; }).concat(o);
       emit();
     },
-    /** <summary>Các dòng menu của công cụ ẩn đang chạy: [{ label, icon, run }].</summary> */
+    /**
+     * <summary>Các dòng menu của công cụ ẩn đã tải: [{ label, icon, run }]. Mỗi công cụ đã cài luôn có một dòng (tên, icon
+     * lấy từ thông tin lúc đăng), kể cả khi mã chưa gọi register hoặc bị lỗi: bấm vào thì báo lý do thay vì im lặng.</summary>
+     */
     menuItems: function(){
-      var vi = S.i18n.lang() === 'vi';
-      return registry.map(function(o){
-        var l = typeof o.label === 'object' && o.label ? (vi ? o.label.vi || o.label.en : o.label.en || o.label.vi) : o.label || o.id;
-        return { label: l, icon: o.icon || 'fa-solid fa-puzzle-piece', run: function(){ try { o.run(); } catch (e) { console.error(e); S.ui.toast(t('The tool “{0}” hit an error.', l), 'err'); } } };
+      var vi = S.i18n.lang() === 'vi', pick = function(v, d){ return v && typeof v === 'object' ? (vi ? v.vi || v.en : v.en || v.vi) || d : v || d; };
+      var ids = Object.keys(loaded);
+      registry.forEach(function(o){ if (ids.indexOf(o.id) < 0) ids.push(o.id); });
+      return ids.map(function(id){
+        var o = registry.filter(function(x){ return x.id === id; })[0], m = loaded[id] || {}, info = m.info || {};
+        var l = pick(o && o.label, pick(info.name, id)), icon = (o && o.icon) || info.icon || 'fa-solid fa-puzzle-piece';
+        return { label: l, icon: icon, run: function(){
+          if (m.error) return S.ui.toast(t('The tool “{0}” could not start: {1}', l, m.error), 'err');
+          if (!o) return S.ui.toast(t('The tool “{0}” has no action. Its code must call Studio.tools.register({ id: \'{1}\', run }).', l, id), 'err');
+          try { o.run(); } catch (e) { console.error(e); S.ui.toast(t('The tool “{0}” hit an error: {1}', l, e.message), 'err'); }
+        } };
       });
     }
   };
@@ -69,17 +96,26 @@
 
   /** <summary>Giải mã một gói bằng khoá Worker cấp (CryptoKey không xuất ra được) rồi chạy.</summary> */
   function decryptRun(b, rawKey){
+    var info = b.info;
     return crypto.subtle.importKey('raw', unb64u(rawKey), 'AES-GCM', false, ['decrypt']).then(function(key){
       var u8 = new Uint8Array(b.data);
       return crypto.subtle.decrypt({ name: 'AES-GCM', iv: u8.slice(0, 12), additionalData: te.encode('tool/' + b.id + '/' + b.version) }, key, u8.slice(12));
     }).then(function(plain){
       var o = JSON.parse(td.decode(plain));
-      execute(o);
+      execute(o, info);
     });
   }
 
-  function execute(o){
+  // Lỗi khi chạy mã công cụ (cú pháp, ném lỗi lúc nạp): ghi lại để dòng menu báo đúng lý do
+  var blobOf = {};
+  window.addEventListener('error', function(e){
+    var id = blobOf[e.filename];
+    if (id && loaded[id]) { loaded[id].error = e.message || 'error'; emit(); }
+  });
+
+  function execute(o, info){
     unload(o.id);
+    htmlOf[o.id] = o.html || {};
     if (o.css) {
       var st = document.createElement('style');
       st.dataset.tool = o.id; st.textContent = o.css;
@@ -88,9 +124,10 @@
     var url = URL.createObjectURL(new Blob([o.js + '\n//# sourceURL=everlyn-tool-' + o.id + '.js\n'], { type: 'text/javascript' }));
     var sc = document.createElement('script');
     sc.dataset.tool = o.id; sc.src = url;
-    sc.onload = sc.onerror = function(){ URL.revokeObjectURL(url); sc.remove(); };
+    blobOf[url] = o.id;
+    sc.onload = sc.onerror = function(){ setTimeout(function(){ URL.revokeObjectURL(url); delete blobOf[url]; }, 0); sc.remove(); emit(); };
+    loaded[o.id] = { version: o.version, info: info || { id: o.id, version: o.version } };
     document.head.appendChild(sc);
-    loaded[o.id] = o.version;
   }
 
   function unload(id){
@@ -160,7 +197,7 @@
   S.toolHub = {
     list: list, installed: installed, install: install, remove: remove, publish: publish, unpublish: unpublish, boot: boot,
     /** <summary>Phiên bản đang chạy của một công cụ (undefined = chưa chạy).</summary> */
-    loadedVersion: function(id){ return loaded[id]; },
+    loadedVersion: function(id){ return loaded[id] && loaded[id].version; },
     on: function(fn){ subs.push(fn); }
   };
 
