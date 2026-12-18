@@ -1,0 +1,52 @@
+/**
+ * <summary>
+ * [Tool options] Nút tài khoản trên thanh activity (ảnh Google tròn) + hộp "Tool options" (ToolOptionsView.js):
+ * thẻ tài khoản, mục Installed / Available for you, thẻ công cụ kiểu thẻ dự án (bo tròn, bóng đáy), form Publish của admin.
+ * </summary>
+ */
+
+/* #region [Account button] */
+.ac-account .acc-avt{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;object-fit:cover;vertical-align:middle;box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--line)}
+.ac-account.signed:hover .acc-avt{box-shadow:0 0 0 2px var(--panel),0 0 0 3px var(--lav)}
+.acc-ini{background:var(--lav-s);color:var(--lav-t);font:700 13px 'Lora',Georgia,serif}
+.acc-wait{display:flex;align-items:center;gap:14px;padding:6px 2px}
+.acc-wait i{font-size:22px;color:var(--lav)}
+.acc-wait p{margin:0;color:var(--muted);line-height:1.5}
+/* #endregion */
+
+/* #region [Dialog] */
+.tlo{display:flex;flex-direction:column;gap:8px;min-height:240px}
+.tlo-me{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:14px;background:var(--surface);box-shadow:var(--card-shadow)}
+.tlo-me>div{flex:1;min-width:0}
+.tlo-me b{display:block;font:600 15px 'Lora',Georgia,serif}
+.tlo-me small{color:var(--muted)}
+.tlo-avt{display:inline-grid;place-items:center;flex:none;width:40px;height:40px;border-radius:50%;object-fit:cover}
+.tlo-role{padding:2px 10px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11.5px}
+.tlo-role.r-admin{border-color:var(--gold);color:var(--gold)}
+.tlo-role.r-tester{border-color:var(--sky);color:var(--sky)}
+.tlo-sec{display:flex;align-items:center;gap:8px;margin:12px 0 2px}
+.tlo-sec span{flex:1;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.tlo-card{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:12px;background:var(--card);box-shadow:var(--card-shadow)}
+.tlo-card:hover{background:var(--card-h)}
+.tlo-ic{display:grid;flex:none;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--lav-s);color:var(--lav);font-size:16px}
+.tlo-txt{flex:1;min-width:0}
+.tlo-txt b{display:block;margin-bottom:2px}
+.tlo-txt small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tlo-txt .tlo-who{margin-top:2px;color:var(--faint)}
+.tlo-who i{margin-right:5px;font-size:10px}
+.tlo-acts{display:flex;flex:none;align-items:center;gap:6px}
+.tlo-acts .btn i{font-size:11px}
+.tlo-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--meadow);border-radius:999px;color:var(--meadow);font-size:11.5px}
+.tlo-none{margin:2px 2px 4px;color:var(--faint)}
+.tlo-empty{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;padding:28px 16px;text-align:center}
+.tlo-empty>i{font-size:30px;color:var(--lav)}
+.tlo-empty p{max-width:420px;margin:0;color:var(--muted);line-height:1.55}
+/* #endregion */
+
+/* #region [Publish form] */
+.tlo-form textarea{width:100%;padding:6px 10px;border:1px solid var(--line);border-bottom:2px solid var(--line);border-radius:5px;background:var(--input);color:var(--text);font:inherit;outline:none;resize:vertical}
+.tlo-form textarea:focus{border-bottom-color:var(--lav)}
+.tlo-2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tlo-roles{display:flex;gap:18px;color:var(--text)}
+.tlo-form input[type=file]{color:var(--muted)}
+/* #endregion */

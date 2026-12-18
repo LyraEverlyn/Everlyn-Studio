@@ -292,6 +292,8 @@
     /** <summary>Cooldown đổi ngôn ngữ: { lang: ngôn ngữ đang khoá, remaining: giây còn lại }.</summary> */
     cooldown: function(){ return { lang: cooldown.lang, remaining: Math.max(0, Math.ceil((cooldown.until - Date.now()) / 1000)) }; },
     clock: clock,
+    /** <summary>Gọi Worker kèm token phiên (dùng chung cho đăng nhập / công cụ ẩn, AuthService.js).</summary> */
+    call: call, base: API, deviceId: deviceId,
     error: function(){ return lastError; },
     message: message
   };
