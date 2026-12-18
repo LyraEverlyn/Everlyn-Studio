@@ -8,7 +8,7 @@
 
 /* #region [Marks] Icon nằm ngay bên phải con số (ngoài ô số dòng, trong vùng trang trí trước mũi tên thu gọn) nên các con số vẫn thẳng hàng */
 .monaco-editor .line-numbers.gm-mark{position:relative;cursor:pointer}
-.monaco-editor .line-numbers.gm-mark::after{position:absolute;top:0;bottom:0;left:calc(100% + 7px);display:flex;align-items:center;font:900 .9em 'Font Awesome 6 Free'}
+.monaco-editor .line-numbers.gm-mark::after{position:absolute;top:0;bottom:0;left:calc(100% + .4em);width:1em;display:flex;align-items:center;justify-content:center;font:900 .85em/1 'Font Awesome 6 Free'}
 .monaco-editor .line-numbers.gm-err::after{content:"\f057";font-weight:400;color:var(--rose)} /* vòng tròn viền (không tô kín) cho nhẹ mắt */
 .monaco-editor .line-numbers.gm-warn::after{content:"\f071";color:var(--gold)}
 .monaco-editor .line-numbers.gm-mark:hover::after{filter:brightness(1.25)}
@@ -16,8 +16,11 @@
 
 /* #region [Line numbers] */
 body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:700}
-/* Mũi tên thu gọn dồn sang phải ô của nó (sau biểu tượng lỗi), sát phần code */
-.monaco-editor.gm-wide .margin-view-overlays .cldr{justify-content:flex-end!important;text-align:right;padding-right:8px;box-sizing:border-box}
+/* #endregion */
+
+/* #region [Fold] Mũi tên thu gọn: ô cố định neo cách code .45em (theo cỡ chữ, mọi mức zoom như nhau), không đè code hay biểu tượng.
+   Số đo khớp W_FOLD trong _gutter-marks.js: font 115% → 1em ở đây = 1.15em chữ code; .39em ở đây ≈ .45em chữ code */
+.monaco-editor .margin-view-overlays .cldr{left:auto!important;right:.39em!important;width:1em!important;margin-left:0!important;font-size:115%!important;justify-content:center!important;box-sizing:border-box}
 /* #endregion */
 
 /* #region [Peek] Khung xem vấn đề (Alt+F8 / bấm số dòng có lỗi): icon và tên tệp thẳng hàng, chữ gọn hơn chữ code */
@@ -25,4 +28,8 @@ body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:7
 .monaco-editor .peekview-widget .head .peekview-title .codicon{margin:0!important;line-height:1;align-self:center}
 .monaco-editor .peekview-widget .head .peekview-title .filename,.monaco-editor .peekview-widget .head .peekview-title .dirname{line-height:1.2}
 .monaco-editor .marker-widget .descriptioncontainer .message{font-size:14px!important;line-height:1.6!important}
+/* #endregion */
+
+/* #region [Lightbulb] Bóng đèn sửa nhanh lùi sang phải một chút để không đè vạch thụt dòng ở cột đầu */
+.monaco-editor .contentWidgets .lightBulbWidget{margin-left:4px}
 /* #endregion */
