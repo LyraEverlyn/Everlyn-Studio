@@ -51,7 +51,7 @@
     "Always show fold arrows": "Luôn hiện mũi tên thu gọn",
     "Keep the fold arrows visible beside the line numbers. Off shows them only when the mouse is over the margin": "Mũi tên thu gọn luôn hiện cạnh số dòng. Tắt thì chỉ hiện khi rê chuột vào lề",
     "Separate Explorer and code": "Tách Explorer và vùng code",
-    "The Explorer and the code area are two rounded panels with a clear gap between them": "Explorer và vùng code là hai khung bo tròn, có khe ngăn rõ ràng ở giữa",
+    "A thin line between the Explorer and the code area": "Vạch mảnh ngăn giữa Explorer và vùng code",
     "Line between numbers and code": "Vạch ngăn số dòng và code",
     "A clear vertical line that separates the line numbers from the code": "Một vạch dọc rõ ràng ngăn cột số dòng với phần code",
     "Problem icons beside lines": "Biểu tượng lỗi cạnh dòng",
