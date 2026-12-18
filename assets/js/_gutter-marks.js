@@ -1,10 +1,10 @@
 /**
  * <summary>
- * [Gutter marks] Biểu tượng lỗi / cảnh báo ở lề trái, ngay trước số dòng (cột glyph của Monaco):
+ * [Gutter marks] Biểu tượng lỗi / cảnh báo ở lề trái, sát ngay bên trái con số dòng (vẽ bằng ::before của ô số dòng):
  * - Dòng có lỗi: dấu X đỏ; dòng chỉ có cảnh báo: tam giác vàng. Một dòng có cả hai thì chỉ hiện lỗi.
- * - Rê chuột lên biểu tượng: hiện mọi lỗi / cảnh báo của dòng đó. Bấm: mở khung xem vấn đề ngay tại dòng.
+ * - Bấm vào số dòng có biểu tượng: mở khung xem vấn đề ngay tại dòng (rê chuột lên chỗ gạch chân để đọc nhanh).
  * - Lấy từ marker của mọi nguồn (_diagnostics.js...), cập nhật khi marker đổi.
- * Bật/tắt: Editor settings › Features › View › Problem icons beside lines (tắt thì ẩn luôn cột glyph).
+ * Bật/tắt: Editor settings › Features › View › Problem icons beside lines (tắt thì cột số dòng hẹp lại như cũ).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
@@ -20,17 +20,15 @@
     var Sev = monaco.MarkerSeverity, by = Object.create(null);
     monaco.editor.getModelMarkers({ resource: m.uri }).forEach(function(mk){
       if (mk.severity !== Sev.Error && mk.severity !== Sev.Warning) return;
-      var ln = mk.startLineNumber, r = by[ln] || (by[ln] = { sev: 0, msgs: [] });
+      var ln = mk.startLineNumber, r = by[ln] || (by[ln] = { sev: 0 });
       if (mk.severity > r.sev) r.sev = mk.severity;
-      r.msgs.push((mk.severity === Sev.Error ? '$(error) ' : '$(warning) ') + String(mk.message).split('\n')[0].replace(/[\\`*_[\]<>]/g, '\\$&'));
     });
     return Object.keys(by).map(function(ln){
       var r = by[ln], err = r.sev === Sev.Error;
       return {
         range: new monaco.Range(+ln, 1, +ln, 1),
         options: {
-          glyphMarginClassName: 'gm-mark ' + (err ? 'gm-err' : 'gm-warn'),
-          glyphMarginHoverMessage: { value: r.msgs.slice(0, 8).join('\n\n'), supportThemeIcons: true },
+          lineNumberClassName: 'gm-mark ' + (err ? 'gm-err' : 'gm-warn'),
           stickiness: monaco.editor.TrackedRangeStickiness.NeverGrowsWhenTypingAtEdges
         }
       };
@@ -80,12 +78,12 @@
     // Bấm biểu tượng: mở khung xem vấn đề (như Alt+F8) ở đúng dòng đó
     ed.onMouseDown(function(e){
       var tg = e.target;
-      if (!tg || tg.type !== monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN || !tg.position) return;
+      if (!tg || tg.type !== monaco.editor.MouseTargetType.GUTTER_LINE_NUMBERS || !tg.position) return;
       var el = tg.element;
-      if (!el || !el.classList || !el.classList.contains('gm-mark')) return;
+      if (!el || !el.closest || !el.closest('.gm-mark')) return;
       pending = tg.position.lineNumber;
     });
-    // Monaco chọn cả dòng khi bấm lề (xong lúc nhả chuột): đợi nhả chuột rồi mới đặt con trỏ và mở khung
+    // Monaco chọn cả dòng khi bấm số dòng (xong lúc nhả chuột): đợi nhả chuột rồi mới đặt con trỏ và mở khung
     ed.onMouseUp(function(){
       if (!pending) return;
       var ln = pending; pending = 0;

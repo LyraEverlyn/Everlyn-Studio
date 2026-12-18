@@ -40,7 +40,7 @@
   // opSymbols: vẽ == ~= <= >= :: thành ký hiệu (chỉ hiển thị); opDots: vẽ thêm .. ... thành chấm giữa dòng (mặc định tắt, người dùng không thích); fixOps: gõ => / =< tự thành >= / <=
   var DEF = { uiLang: S.i18n.DEFAULT, font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', pixelKey: 'Ctrl+Alt+P', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
-    mwColors: true, showUnused: true, lineNumbers: true, clearNumbers: true, gutterLine: true, gutterIcons: true, folding: true, foldAlways: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
+    mwColors: true, showUnused: true, lineNumbers: true, clearNumbers: true, gutterLine: true, panelGap: true, gutterIcons: true, folding: true, foldAlways: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
     cursorStyle: 'line', cursorBlink: true, smoothScroll: false, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
     highlightRefs: true, selectionHighlight: true, eventButton: true, idButton: true, idHover: true, idSuggest: true, cleanButton: true, autoRescan: true,
     // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (_color-codes.js)
@@ -52,7 +52,7 @@
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
     restoreSession: true, reopenLast: true };
   var KEY = { uiLang: 'uiLang', font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', pixelKey: 'kbPixel', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
-    mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', clearNumbers: 'edClearNumbers', gutterLine: 'edGutterLine', gutterIcons: 'edGutterIcons', folding: 'edFolding', foldAlways: 'edFoldAlways', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
+    mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', clearNumbers: 'edClearNumbers', gutterLine: 'edGutterLine', panelGap: 'shPanelGap', gutterIcons: 'edGutterIcons', folding: 'edFolding', foldAlways: 'edFoldAlways', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothJump', /* khóa mới (16/12): mặc định tắt, người dùng thấy hiệu ứng cuộn khi nhảy tới lỗi/kết quả kế tiếp gây mỏi mắt */ autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
     eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', colorText: 'edColorText', autoEnd: 'edAutoEnd', tableComma: 'edTableComma', mwEventColor: 'edMwEventColor', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
@@ -90,8 +90,9 @@
       { k: 'wrap', name: 'Word wrap', note: 'Wrap long lines to fit the editor (Alt+Z)' },
       { k: 'lineNumbers', name: 'Line numbers', note: 'Numbers on the left of each line' },
       { k: 'clearNumbers', name: 'Clear line numbers', note: 'Brighter line numbers, and the number of the line you are on is bold' },
+      { k: 'panelGap', name: 'Separate Explorer and code', note: 'The Explorer and the code area are two rounded panels with a clear gap between them' },
       { k: 'gutterLine', name: 'Line between numbers and code', note: 'A clear vertical line that separates the line numbers from the code' },
-      { k: 'gutterIcons', name: 'Problem icons beside lines', note: 'A red X before lines with an error and a yellow triangle before lines with a warning. Hover to read them, click to open the problem' },
+      { k: 'gutterIcons', name: 'Problem icons beside lines', note: 'A red X or a yellow triangle right before the line number of lines with an error or a warning. Click it to open the problem' },
       { k: 'folding', name: 'Code folding', note: 'Arrows beside functions, ifs, loops and --#region to fold them' },
       { k: 'foldAlways', name: 'Always show fold arrows', note: 'Keep the fold arrows visible beside the line numbers. Off shows them only when the mouse is over the margin' },
       { k: 'indentGuides', name: 'Indent guides', note: 'Gold lines for each indent level, however many spaces you use. The block around the cursor is brighter' },
@@ -222,7 +223,7 @@
       fontLigatures: get('ligatures') && (!f || !!f.lig),
       minimap: { enabled: get('minimap') }, wordWrap: get('wrap'), codeLens: get('codeLens'),
       bracketPairColorization: { enabled: get('bracketPairs') },
-      showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', glyphMargin: get('gutterIcons') !== false, lineDecorationsWidth: get('gutterLine') !== false ? 18 : 10 /* chừa khe giữa vạch ngăn và code */, folding: get('folding'), showFoldingControls: get('foldAlways') !== false ? 'always' : 'mouseover',
+      showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', glyphMargin: false, lineNumbersMinChars: get('gutterIcons') !== false ? 6 : 5 /* chừa chỗ cho biểu tượng lỗi nằm ngay trước con số (_gutter-marks.js) */, lineDecorationsWidth: get('gutterLine') !== false ? 18 : 10 /* chừa khe giữa vạch ngăn và code */, folding: get('folding'), showFoldingControls: get('foldAlways') !== false ? 'always' : 'mouseover',
       guides: { indentation: false } /* vạch thụt dòng do _indent-guides.js vẽ */, stickyScroll: { enabled: get('stickyScroll') },
       renderWhitespace: get('whitespace'), cursorStyle: get('cursorStyle'), cursorBlinking: get('cursorBlink') ? 'smooth' : 'solid',
       smoothScrolling: get('smoothScroll'), dragAndDrop: get('dragText'),

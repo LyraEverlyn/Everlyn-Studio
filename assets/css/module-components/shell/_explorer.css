@@ -61,3 +61,13 @@
 .fr-hit:hover{background:var(--row);color:var(--text)}
 .fr-hit b{color:var(--faint);font-weight:400;margin-right:6px}
 /* #endregion */
+
+/* #region [Panels] Explorer và vùng code tách thành hai khung bo tròn, có khe tối ở giữa (cài đặt panelGap → body.sh-panels) */
+body.sh-panels .sh-body{background:color-mix(in srgb,var(--panel) 72%,#000)}
+body.sh-panels .activity{border-right:none}
+body.sh-panels .sidebar,body.sh-panels .workspace{margin:6px 0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+body.sh-panels .workspace{margin-right:6px}
+body.sh-panels .sidebar.closed+.resizer+.workspace{margin-left:0}
+/* Khe giữa hai khung cũng là chỗ kéo đổi bề rộng Explorer */
+body.sh-panels .resizer{width:6px;margin:0;border-radius:3px}
+/* #endregion */
