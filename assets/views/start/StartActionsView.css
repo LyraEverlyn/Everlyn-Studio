@@ -24,3 +24,28 @@
 .st-news i{color:var(--gold)}
 .st-news:hover{color:var(--gold);text-decoration:underline}
 /* #endregion */
+
+/* #region [Version] Số phiên bản ở góc dưới bên phải Get started (bấm = What's new) */
+.st-ver{position:absolute;right:18px;bottom:14px;z-index:2;display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--muted);font:600 12px 'Lora',Georgia,serif;letter-spacing:.3px;cursor:pointer}
+.st-ver i{font-size:11px;color:var(--lav)}
+.st-ver small{font-weight:400;opacity:.85}
+.st-ver:hover{border-color:var(--lav);color:var(--text)}
+.st-ver[hidden]{display:none}
+/* #endregion */
+
+/* #region [What's new] Hộp "What's new": mục mới ở đầu, rồi thẻ theo nhóm */
+.nw-lead{margin:0 0 12px;color:var(--muted)}
+.nw h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:italic 600 19px/1.2 'Cormorant Garamond',Georgia,serif}
+.nw-new{padding:12px 14px;border:1px solid var(--lav-d);border-radius:12px;background:var(--lav-s)}
+.nw-new h4 i{color:var(--gold);font-size:14px}
+.nw ul{margin:0;padding-left:18px}
+.nw li{margin:4px 0;line-height:1.45}
+.nw-all{margin-top:16px!important}
+.nw-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px}
+.nw-card{padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.nw-card h5{display:flex;align-items:center;gap:8px;margin:0 0 4px;font:600 14px 'Lora',Georgia,serif}
+.nw-card h5 i{width:16px;color:var(--lav);font-size:13px;text-align:center}
+.nw-card li{font-size:13px}
+@media (max-width:640px){.nw-grid{grid-template-columns:1fr}}
+/* #endregion */
+.dlg.wide:has(.nw){width:min(800px,100%)}

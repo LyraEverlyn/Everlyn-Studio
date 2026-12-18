@@ -41,7 +41,7 @@
   var DEF = { uiLang: S.i18n.DEFAULT, font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', pixelKey: 'Ctrl+Alt+P', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, clearNumbers: true, panelGap: true, gutterIcons: true, folding: true, foldAlways: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
-    cursorStyle: 'line', cursorBlink: true, smoothScroll: false, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
+    cursorStyle: 'line', cursorBlink: true, cursorSkin: 'classic', cursorBlinkStyle: 'smooth', cursorGlide: false, smoothScroll: false, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
     highlightRefs: true, selectionHighlight: true, eventButton: true, idButton: true, idHover: true, idSuggest: true, cleanButton: true, autoRescan: true,
     // colorCodes: ô màu cạnh mã màu Mini World trong chuỗi + hover; colorPicker: gõ #c trong chuỗi tự mở bảng chọn màu (ColorCodesView.js)
     colorCodes: true, colorPicker: true, colorText: true,
@@ -53,7 +53,7 @@
     restoreSession: true, reopenLast: true };
   var KEY = { uiLang: 'uiLang', font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', pixelKey: 'kbPixel', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', clearNumbers: 'edClearNumbers', panelGap: 'shPanelGap', gutterIcons: 'edGutterIcons', folding: 'edFolding', foldAlways: 'edFoldAlways', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
-    whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', smoothScroll: 'edSmoothJump', /* khóa mới (16/12): mặc định tắt, người dùng thấy hiệu ứng cuộn khi nhảy tới lỗi/kết quả kế tiếp gây mỏi mắt */ autoClose: 'edAutoClose', dragText: 'edDragText',
+    whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', cursorSkin: 'edCursorSkin', cursorBlinkStyle: 'edCursorBlinkStyle', cursorGlide: 'edCursorGlide', smoothScroll: 'edSmoothJump', /* khóa mới (16/12): mặc định tắt, người dùng thấy hiệu ứng cuộn khi nhảy tới lỗi/kết quả kế tiếp gây mỏi mắt */ autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
     eventButton: 'edEventButton', idButton: 'edIdButton', idHover: 'edIdHover', idSuggest: 'edIdSuggest', cleanButton: 'edCleanButton', autoRescan: 'autoRescan', colorCodes: 'edColorCodes', colorPicker: 'edColorPicker', colorText: 'edColorText', autoEnd: 'edAutoEnd', tableComma: 'edTableComma', mwEventColor: 'edMwEventColor', restoreSession: 'restoreSession', reopenLast: 'reopenLast' };
   // popupSize: cỡ chữ (px) của hover, gợi ý tham số và phần tài liệu cạnh khung gợi ý; 0 = theo cỡ chữ code (đổi theo zoom).
@@ -79,6 +79,11 @@
   /** <summary>Phím tắt người dùng tự đặt (không được trùng nhau).</summary> */
   var SHORTCUTS = ['eventKey', 'idKey', 'apiKey', 'pixelKey'];
   var SHORTCUT_NAMES = { eventKey: 'Register event', idKey: 'Insert ID', apiKey: 'API reference', pixelKey: 'Image to pixel art' };
+  // Skin con trỏ (CursorSkinView.js giữ CSS + bề rộng; danh sách ở đây để tab Features và kiểm tra file cài đặt dùng chung)
+  var CURSOR_SKINS = [['classic', 'Classic'], ['soft', 'Soft'], ['glow', 'Glow'], ['pill', 'Pill'], ['beam', 'I-beam'], ['gradient', 'Gradient'], ['halo', 'Halo']];
+  // Kiểu nhấp nháy của Monaco (cursorBlinking) khi bật Blinking cursor
+  var BLINK_STYLES = [['smooth', 'Fade'], ['phase', 'Pulse'], ['expand', 'Grow'], ['blink', 'Classic blink']];
+  var CURSOR_SHAPES = [['line', 'Line'], ['block', 'Block'], ['underline', 'Underline']];
   var DOC_LANGS = [{ id: 'en', name: 'English' }, { id: 'vi', name: 'Tiếng Việt' }];
 
   /**
@@ -98,8 +103,11 @@
       { k: 'stickyScroll', name: 'Sticky scroll', note: 'Keep the current function and block headers at the top while you scroll' },
       { k: 'smoothScroll', name: 'Smooth scrolling', note: 'Animate the scroll when jumping to the next problem, search result or definition. Off jumps straight there' },
       { k: 'whitespace', name: 'Show spaces and tabs', note: 'Draw dots for spaces and arrows for tabs', ch: [['none', 'Never'], ['selection', 'In selection'], ['all', 'Always']] },
-      { k: 'cursorStyle', name: 'Cursor shape', note: 'How the text cursor looks', ch: [['line', 'Line'], ['block', 'Block'], ['underline', 'Underline']] },
-      { k: 'cursorBlink', name: 'Blinking cursor', note: 'Off keeps the cursor solid' }
+      { k: 'cursorStyle', name: 'Cursor shape', note: 'How the text cursor looks', ch: CURSOR_SHAPES },
+      { k: 'cursorBlink', name: 'Blinking cursor', note: 'Off keeps the cursor solid' },
+      { k: 'cursorSkin', name: 'Cursor skin', note: 'The look of the Line cursor. Its color comes from the code background theme', ch: CURSOR_SKINS },
+      { k: 'cursorBlinkStyle', name: 'Blink style', note: 'How the cursor blinks when Blinking cursor is on', ch: BLINK_STYLES },
+      { k: 'cursorGlide', name: 'Glide cursor', note: 'The cursor slides to its new place instead of jumping' }
     ] },
     { g: 'Colors', icon: 'fa-solid fa-palette', items: [
       { k: 'nameColors', name: 'Colors by meaning', note: 'Different colors for local variables, parameters, functions, globals and fields (Themes › Syntax colors)' },
@@ -224,7 +232,8 @@
       bracketPairColorization: { enabled: get('bracketPairs') },
       showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', glyphMargin: false, lineNumbersMinChars: 3 /* lề gọn như VS Code: không chừa chỗ trống bên trái số dòng */, /* lineDecorationsWidth: do GutterMarksView.js đặt theo từng editor (rộng ra khi tệp có lỗi / cảnh báo) */ folding: get('folding'), showFoldingControls: get('foldAlways') !== false ? 'always' : 'mouseover',
       guides: { indentation: false } /* vạch thụt dòng do IndentGuidesView.js vẽ */, stickyScroll: { enabled: get('stickyScroll') },
-      renderWhitespace: get('whitespace'), cursorStyle: get('cursorStyle'), cursorBlinking: get('cursorBlink') ? 'smooth' : 'solid',
+      renderWhitespace: get('whitespace'), cursorStyle: get('cursorStyle'), cursorBlinking: get('cursorBlink') ? get('cursorBlinkStyle') : 'solid',
+      cursorWidth: S.cursorSkin ? S.cursorSkin.width(get('cursorSkin')) : 2, cursorSmoothCaretAnimation: get('cursorGlide') ? 'on' : 'off',
       smoothScrolling: get('smoothScroll'), dragAndDrop: get('dragText'),
       autoClosingBrackets: get('autoClose') ? 'languageDefined' : 'never', autoClosingQuotes: get('autoClose') ? 'languageDefined' : 'never',
       quickSuggestions: get('suggestOnType') ? { other: 'on', comments: 'off', strings: 'off' } : { other: 'off', comments: 'off', strings: 'off' },
@@ -312,6 +321,14 @@
           toggle('ligatures', 'Font ligatures', 'Join symbols like => and != when the font supports it', get('ligatures')) +
           toggle('opSymbols', 'Operator symbols', 'Show ~= as ≠, <= as ≤, >= as ≥ with any font. Only the look changes, the file keeps the real text', get('opSymbols')) +
           toggle('opDots', 'Centered dots for ..', 'Also draw .. and ... as dots in the middle of the line (··). Off keeps normal dots', get('opDots')) +
+        '</div>' +
+        head('fa-solid fa-i-cursor', 'Cursor') +
+        (S.cursorSkin ? '<div class="th-grid cs-grid">' + S.cursorSkin.cardsHtml(get('cursorSkin')) + '</div><p class="cs-note">' + esc(t('Skins change the Line cursor. Its color follows the code background theme.')) + '</p>' : '') +
+        '<div class="fs-toggles">' +
+          choice('Cursor shape', 'How the text cursor looks', CURSOR_SHAPES, get('cursorStyle'), 'data-cshape') +
+          toggle('cursorBlink', 'Blinking cursor', 'Off keeps the cursor solid', get('cursorBlink')) +
+          (get('cursorBlink') ? choice('Blink style', 'How the cursor blinks when Blinking cursor is on', BLINK_STYLES, get('cursorBlinkStyle'), 'data-cblink') : '') +
+          toggle('cursorGlide', 'Glide cursor', 'The cursor slides to its new place instead of jumping', get('cursorGlide')) +
         '</div>' +
         head('fa-solid fa-keyboard', 'Typing') + '<div class="fs-toggles">' +
           toggle('fixOps', 'Fix reversed operators', 'Typing => becomes >= and =< becomes <=. Ctrl+Z undoes the fix', get('fixOps')) +
@@ -406,6 +423,10 @@
             else { FEATURES.forEach(function(G){ G.items.forEach(function(f){ if (JSON.stringify(get(f.k)) !== JSON.stringify(DEF[f.k])) set(f.k, DEF[f.k]); }); }); draw(); }
             return;
           }
+          var cp = e.target.closest('[data-caret-pick]'), csh = e.target.closest('[data-cshape]'), cb = e.target.closest('[data-cblink]');
+          if (cp) { set('cursorSkin', cp.dataset.caretPick); draw(); return; }
+          if (csh) { set('cursorStyle', csh.dataset.cshape); draw(); return; }
+          if (cb) { set('cursorBlinkStyle', cb.dataset.cblink); draw(); return; }
           var as = e.target.closest('[data-autosave]');
           if (as) { set('autoSave', as.dataset.autosave); draw(); return; }
           var ps = e.target.closest('[data-popsize]');

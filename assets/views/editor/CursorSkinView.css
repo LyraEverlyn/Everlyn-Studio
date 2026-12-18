@@ -1,0 +1,59 @@
+/**
+ * <summary>
+ * [Cursor skins] CSS cho skin con trỏ (CursorSkinView.js). Mỗi skin viết một lần cho hai chỗ:
+ *   - con trỏ thật: html[data-caret=<id>] .monaco-editor .cursors-layer.cursor-line-style > .cursor
+ *   - con trỏ mẫu trong thẻ chọn: .cs-demo[data-caret=<id>] .cs-cursor
+ * Skin chỉ đổi con trỏ dạng Line (Block / Underline giữ nguyên). Màu luôn từ --ed-cursor của nền code đang chọn.
+ * </summary>
+ */
+
+/* #region [Demo] Thẻ chọn skin: một dòng code mẫu trên nền code thật + con trỏ nhấp nháy */
+.cs-grid{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.cs-demo{display:flex;align-items:center;width:100%;height:40px;margin-bottom:6px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:var(--ed-bg);color:var(--ed-fg);font:13px/1 Consolas,'Cascadia Code',monospace}
+.cs-demo i{font-style:normal}
+.cs-demo .cs-k{color:var(--ed-keyword)}
+.cs-demo .cs-o{color:var(--ed-op)}
+.cs-demo .cs-n{color:var(--ed-number)}
+.cs-demo .cs-cursor{position:relative;display:inline-block;flex:none;width:2px;height:20px;margin-left:1px;background:var(--ed-cursor);animation:cs-blink 1.1s ease-in-out infinite alternate}
+@keyframes cs-blink{0%,40%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.cs-demo .cs-cursor{animation:none}}
+.cs-note{margin:8px 0 0;color:var(--muted);font-size:12px}
+/* #endregion */
+
+/* #region [Skins] */
+/* Soft: bo tròn + ánh nhẹ */
+html[data-caret="soft"] .monaco-editor .cursors-layer.cursor-line-style > .cursor,
+.cs-demo[data-caret="soft"] .cs-cursor{border-radius:2px;box-shadow:0 0 4px color-mix(in srgb,var(--ed-cursor) 45%,transparent)}
+
+/* Glow: phát sáng hai lớp */
+html[data-caret="glow"] .monaco-editor .cursors-layer.cursor-line-style > .cursor,
+.cs-demo[data-caret="glow"] .cs-cursor{border-radius:1px;box-shadow:0 0 5px 1px color-mix(in srgb,var(--ed-cursor) 70%,transparent),0 0 14px 2px color-mix(in srgb,var(--ed-cursor) 30%,transparent)}
+
+/* Pill: thanh dày 4px, hai đầu tròn */
+.cs-demo[data-caret="pill"] .cs-cursor{width:4px}
+html[data-caret="pill"] .monaco-editor .cursors-layer.cursor-line-style > .cursor,
+.cs-demo[data-caret="pill"] .cs-cursor{border-radius:4px}
+
+/* I-beam: thêm hai gạch ngang nhỏ trên và dưới */
+html[data-caret="beam"] .monaco-editor .cursors-layer.cursor-line-style > .cursor{overflow:visible}
+html[data-caret="beam"] .monaco-editor .cursors-layer.cursor-line-style > .cursor::before,
+html[data-caret="beam"] .monaco-editor .cursors-layer.cursor-line-style > .cursor::after,
+.cs-demo[data-caret="beam"] .cs-cursor::before,
+.cs-demo[data-caret="beam"] .cs-cursor::after{content:'';position:absolute;left:-2px;width:6px;height:2px;border-radius:1px;background:var(--ed-cursor)}
+html[data-caret="beam"] .monaco-editor .cursors-layer.cursor-line-style > .cursor::before,
+.cs-demo[data-caret="beam"] .cs-cursor::before{top:0}
+html[data-caret="beam"] .monaco-editor .cursors-layer.cursor-line-style > .cursor::after,
+.cs-demo[data-caret="beam"] .cs-cursor::after{bottom:0}
+
+/* Gradient: từ màu con trỏ sang màu từ khóa */
+.cs-demo[data-caret="gradient"] .cs-cursor{width:3px}
+html[data-caret="gradient"] .monaco-editor .cursors-layer.cursor-line-style > .cursor,
+.cs-demo[data-caret="gradient"] .cs-cursor{border-radius:2px;background:linear-gradient(180deg,var(--ed-cursor),var(--ed-keyword,var(--ed-cursor)))}
+
+/* Halo: lõi sáng 2px giữa thanh kính trong suốt 6px */
+.cs-demo[data-caret="halo"] .cs-cursor{width:6px}
+html[data-caret="halo"] .monaco-editor .cursors-layer.cursor-line-style > .cursor,
+.cs-demo[data-caret="halo"] .cs-cursor{border-radius:2px;
+  background:linear-gradient(90deg,color-mix(in srgb,var(--ed-cursor) 28%,transparent) 0 2px,var(--ed-cursor) 2px 4px,color-mix(in srgb,var(--ed-cursor) 28%,transparent) 4px);
+  box-shadow:0 0 8px color-mix(in srgb,var(--ed-cursor) 35%,transparent)}
+/* #endregion */

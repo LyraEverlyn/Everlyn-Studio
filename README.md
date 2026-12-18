@@ -111,8 +111,9 @@ assets/views/dialogs/settings/*.css                       CSS: SettingsView
 assets/views/dialogs/settings/SettingsView.js             Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap; tab Features bật/tắt mọi tính năng nhỏ (có ô tìm); xuất/nhập toàn bộ cài đặt .json
 assets/views/dialogs/themes/*.css                         CSS: SyntaxColorsView · ThemePickerView
 assets/views/dialogs/themes/SyntaxColorsView.js           Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
-assets/views/editor/*.css                                 CSS: ColorCodesView · EditorGroupsView · EditorTabsView · GutterMarksView · IndentGuidesView · OpSymbolsView
+assets/views/editor/*.css                                 CSS: ColorCodesView · CursorSkinView · EditorGroupsView · EditorTabsView · GutterMarksView · IndentGuidesView · OpSymbolsView
 assets/views/editor/ColorCodesView.js                     Mã màu chữ Mini World trong chuỗi (#W #R #c…): ô màu, bảng chọn màu, tô màu chữ phía sau
+assets/views/editor/CursorSkinView.js                     Skin con trỏ soạn thảo (Glow, Pill, I-beam, Gradient, Halo...)
 assets/views/editor/EditorBarView.js                      Thanh dưới mỗi nhóm editor: zoom, số lỗi/cảnh báo, nút Event, # ID
 assets/views/editor/EditorView.js                         Nhóm editor chia màn hình, tab (xem trước, ghim, kéo thả), Monaco, lưu tệp, lưu bố cục theo dự án
 assets/views/editor/GutterMarksView.js                    Biểu tượng lỗi/cảnh báo cạnh số dòng, bấm để xem vấn đề
@@ -265,7 +266,7 @@ Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ c
 Thư mục `desktop/` là vỏ Electron: một cửa sổ riêng mở bản web trên GitHub Pages, nên Studio trong app luôn là bản mới nhất của web (không cần cài lại khi web cập nhật). Không ảnh hưởng tới trang web.
 
 - Tải: trang Releases của repo → `Everlyn-Studio-Setup-<version>.exe`. Windows có thể hiện "Windows protected your PC" vì bản cài chưa ký số: bấm More info → Run anyway.
-- Phát hành bản mới của vỏ app: tăng `version` trong `desktop/package.json` rồi push lên `main` (hoặc Actions › Desktop app › Run workflow). GitHub Actions build trên Windows và đưa lên Releases; app đã cài tự tải bản mới và hỏi khởi động lại.
+- Phát hành bản mới của vỏ app: tăng `version` trong `desktop/package.json` (và `APP_VERSION` trong `assets/AppLoader.js`, số hiện ở góc trang Get started) rồi push lên `main` (hoặc Actions › Desktop app › Run workflow). GitHub Actions build trên Windows và đưa lên Releases; app đã cài tự tải bản mới và hỏi khởi động lại.
 - Pull request đổi `desktop/` chỉ build thử, tệp .exe nằm trong Artifacts của lần chạy.
 - Chạy thử trên máy: `cd desktop && npm install && npm start` (biến `EVERLYN_URL` để trỏ sang server khác).
 - Trong app: F11 toàn màn hình, Ctrl+Shift+I công cụ dev, Ctrl+Shift+R tải lại. Quyền thư mục được cấp ngay, không hỏi. Đóng khi còn tệp chưa lưu thì app hỏi lại.
