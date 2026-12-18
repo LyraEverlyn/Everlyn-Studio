@@ -30,6 +30,7 @@ body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:7
 .monaco-editor .marker-widget .descriptioncontainer .message{font-size:14px!important;line-height:1.6!important}
 /* #endregion */
 
-/* #region [Lightbulb] Bóng đèn sửa nhanh lùi sang phải một chút để không đè vạch thụt dòng ở cột đầu */
-.monaco-editor .contentWidgets .lightBulbWidget{margin-left:4px}
+/* #region [Lightbulb] Bóng đèn sửa nhanh: to theo cỡ chữ (bằng icon lỗi), căn giữa dòng, lùi sang phải để không đè vạch thụt dòng ở cột đầu */
+.monaco-editor .contentWidgets .lightBulbWidget{margin-left:4px;width:calc(var(--gm-fs,14px) * 1.05)!important;height:var(--gm-lh,19px)!important;font-size:calc(var(--gm-fs,14px) * .9)!important;line-height:var(--gm-lh,19px)!important;text-align:center}
+.monaco-editor .contentWidgets .lightBulbWidget::before{font-size:inherit!important;line-height:inherit!important;vertical-align:top}
 /* #endregion */

@@ -81,6 +81,9 @@
       var fold = ed.getOption(O.folding) && ed.getOption(O.showFoldingControls) !== 'never';
       var em = (me.wide ? W_ICON : 0) + (fold ? W_FOLD : W_NOFOLD);
       var px = Math.max(0, Math.round(fs * em) - (fold ? 16 : 0));
+      // Cỡ chữ + chiều cao dòng cho CSS (bóng đèn sửa nhanh to theo chữ, căn giữa dòng)
+      var dom0 = ed.getDomNode();
+      if (dom0) { dom0.style.setProperty('--gm-fs', fs + 'px'); dom0.style.setProperty('--gm-lh', ed.getOption(O.lineHeight) + 'px'); }
       var key = px + '|' + me.wide;
       if (key === me.key && ed.getOption(O.lineDecorationsWidth) === px) return;
       me.key = key;
@@ -94,7 +97,7 @@
     ed.onDidChangeModel(schedule);
     ed.onDidChangeConfiguration(function(e){
       var O = monaco.editor.EditorOption;
-      if (e.hasChanged(O.fontInfo) || e.hasChanged(O.folding) || e.hasChanged(O.showFoldingControls) || e.hasChanged(O.lineDecorationsWidth)) size();
+      if (e.hasChanged(O.fontInfo) || e.hasChanged(O.lineHeight) || e.hasChanged(O.folding) || e.hasChanged(O.showFoldingControls) || e.hasChanged(O.lineDecorationsWidth)) size();
     });
     // Bấm biểu tượng: mở khung xem vấn đề (như Alt+F8) ở đúng dòng đó
     ed.onMouseDown(function(e){
