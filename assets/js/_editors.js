@@ -130,6 +130,7 @@
     if (S.smartEnter) S.smartEnter.attach(ed); // Enter: tự thêm end / dấu phẩy trong bảng
     if (S.indentGuides) S.indentGuides.attach(ed); // vạch thụt dòng theo mức thụt thật (mọi số dấu cách)
     if (S.gutterMarks) S.gutterMarks.attach(ed); // biểu tượng lỗi / cảnh báo trước số dòng
+    if (S.codeTools) S.codeTools.attach(ed); // menu chuột phải: Beautify / Minify / Reformat cho đoạn chọn
     closeStaleProblem(ed);
     ed.onDidFocusEditorWidget(function(){ focusGroup(g, true); });
     ed.onDidChangeCursorPosition(function(e){ if (g === cur) hooks.pos(e.position); if (hooks.foot) hooks.foot(g); });
