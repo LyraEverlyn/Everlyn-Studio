@@ -41,7 +41,7 @@ Chia theo kiểu Models / Services / Views (giống ASP.NET MVC), nhưng trong `
 index.html                  Trang duy nhất: màn hình Get started + khung editor
 desktop/                    Vỏ Electron cho bản Windows .exe
 assets/
-├─ AppLoader.js             Danh sách mọi CSS/JS theo thứ tự nạp + phiên bản chống cache (index.html chỉ có một thẻ trỏ tới đây)
+├─ AppLoader.js             Danh sách mọi CSS/JS theo thứ tự nạp, ghép partial HTML, phiên bản chống cache
 ├─ index.js · index.css     Khởi động (nạp cuối) · bố cục trang, chuyển màn hình, responsive
 ├─ data/                    ≈ Models: dữ liệu thuần, không logic (ID, thư viện Lua, bản dịch)
 ├─ services/                ≈ Services: logic không vẽ giao diện
@@ -50,7 +50,7 @@ assets/
 │  ├─ lua/                  parser, suy luận kiểu
 │  ├─ analysis/             gợi ý, tham chiếu, lỗi/cảnh báo, thu gọn code
 │  └─ mw/                   phiên API, module, sự kiện, màu API Mini World
-├─ views/                   ≈ Views: theo màn hình, JS + CSS cùng chỗ
+├─ views/                   ≈ Views: theo màn hình, HTML (partial) + JS + CSS cùng chỗ
 │  ├─ shared/               ≈ Shared: toast/dialog/menu, khung hộp cài đặt, CSS dùng chung
 │  ├─ start/                màn hình Get started
 │  ├─ shell/                khung app: menu, activity bar, explorer, thanh trạng thái
@@ -62,7 +62,7 @@ assets/
 └─ img/protected/logo.bin   Logo mã hóa (giữ đúng đường dẫn này: Worker đọc theo nó)
 ```
 
-Thêm tệp mới: logic không có giao diện → `services/<nhóm>/`; dữ liệu → `data/`; màn hình hoặc hộp thoại → `views/<màn hình>/` (JS + CSS cùng tên); công cụ ở menu Tools hoặc chuột phải → `tools/<công cụ>/`. Nhớ thêm đường dẫn vào danh sách `CSS` hoặc `JS` trong `assets/AppLoader.js` đúng thứ tự (không sửa `index.html`).
+Thêm tệp mới: logic không có giao diện → `services/<nhóm>/`; dữ liệu → `data/`; màn hình hoặc hộp thoại → `views/<màn hình>/` (HTML + JS + CSS cùng tên); công cụ ở menu Tools hoặc chuột phải → `tools/<công cụ>/`. Nhớ thêm đường dẫn vào danh sách `CSS` hoặc `JS` trong `assets/AppLoader.js` đúng thứ tự (không sửa `index.html`).
 
 Một vài tệp hiện vẫn làm cả logic lẫn giao diện và được xếp theo vai trò chính: `MwEventService.js` (kèm hộp Register event), `ApiSessionService.js` (kèm màn hình tải API), `DiskService.js` (kèm hộp chặn trình duyệt), `SettingsView.js` (kèm hộp Themes). CSS của các hộp đó nằm ở `views/dialogs/<hộp>/`.
 
@@ -150,13 +150,34 @@ assets/themes/code/<id>.css                              Màu chữ code
 - Thư mục viết thường, nối bằng `-` (`insert-id/`, `pixel-art/`).
 - Ngoại lệ: tệp theme (`themes/**/<id>.css`) và dữ liệu ID (`data/ids/<loại>.json`) giữ tên theo id vì được nạp theo id; `index.js`/`index.css` cùng tên với `index.html`.
 
+## Partial HTML (kiểu Razor)
+
+`index.html` chỉ còn khung trang: phần `<head>`, màn hình load (API gate, hiện ngay khi mở trang) và các thẻ `<partial>`. Giống `<partial name="_AppNavigation" />` của Razor, `<partial name="shell/MenuBarView"></partial>` được thay bằng nội dung tệp `assets/views/shell/MenuBarView.html`. Partial lồng nhau được, ví dụ `ShellView.html` ghép menu bar, activity bar, explorer, editor, problems và status bar:
+
+```
+index.html
+├─ <partial name="start/StartView">        views/start/StartView.html          Màn hình Get started
+├─ <partial name="shell/ShellView">        views/shell/ShellView.html          Khung editor
+│  ├─ shell/MenuBarView                    views/shell/MenuBarView.html
+│  ├─ shell/ActivityBarView                views/shell/ActivityBarView.html
+│  ├─ shell/ExplorerView                   views/shell/ExplorerView.html
+│  ├─ editor/EditorView                    views/editor/EditorView.html
+│  ├─ problems/ProblemsView                views/problems/ProblemsView.html
+│  └─ shell/StatusBarView                  views/shell/StatusBarView.html
+└─ <partial name="shared/OverlayView">     views/shared/OverlayView.html       Dialog, menu chuột phải, toast
+```
+
+Partial là HTML thuần, không có logic. Hộp thoại vẫn do JS tự vẽ. Cần chạy qua web server (GitHub Pages, `python -m http.server`, app Windows); mở thẳng tệp bằng `file://` sẽ không tải được partial.
+
 ## Thứ tự nạp và chống cache
 
-`index.html` chỉ có một thẻ nạp code của Studio: `<script src="assets/AppLoader.js?v=<phiên bản>">`. `AppLoader.js` giữ danh sách mọi tệp CSS/JS theo đúng thứ tự và ghi chúng vào trang bằng `document.write` khi trang đang được đọc, nên mọi thứ chạy y như viết thẳng thẻ trong HTML:
+`index.html` chỉ có một thẻ nạp code của Studio: `<script src="assets/AppLoader.js?v=<phiên bản>">`. `AppLoader.js` giữ danh sách mọi tệp CSS/JS theo đúng thứ tự:
 
-- CSS: `themes/studio-night.css` → `views/shared` → các màn hình → `tools` → `index.css`, vẫn chặn vẽ như `<link>` thường (không nháy giao diện). `ThemeService.js` chạy đồng bộ ngay sau đó và thêm theme đang chọn vào cuối.
-- JS: chạy kiểu `defer` theo đúng thứ tự trong danh sách, `index.js` cuối cùng. Mỗi tệp gắn module vào đối tượng chung `Studio` (`S`), nên tệp dùng module khác phải đứng sau nó. Monaco loader (CDN) đứng ngay trước `AppLoader.js` trong `index.html` để chạy trước mọi JS của Studio.
-- Chống cache: mỗi lần đẩy thay đổi CSS/JS, chỉ đổi giá trị `?v=` của thẻ `AppLoader.js` trong `index.html` (vd `20261218-17` → `20261218-18`). `AppLoader.js` tự đọc giá trị đó và gắn vào mọi tệp, nên trình duyệt tải lại hết và không bao giờ trộn HTML mới với JS cũ.
+1. CSS (`themes/studio-night.css` → `views/shared` → các màn hình → `tools` → `index.css`) và `ThemeService.js` được ghi vào `<head>` bằng `document.write` khi trang đang được đọc, nên CSS vẫn chặn vẽ như `<link>` thường và theme đã chọn có trước khi vẽ (không nháy màu). JS được tải trước song song (`preload`).
+2. Khi trang đọc xong, mọi `<partial>` được thay bằng nội dung tệp.
+3. Sau đó JS chạy theo đúng thứ tự trong danh sách, `index.js` cuối cùng; xong hết thì phát sự kiện `studio-loaded` trên `document` (dùng sự kiện này thay cho `DOMContentLoaded`). Mỗi tệp gắn module vào đối tượng chung `Studio` (`S`), nên tệp dùng module khác phải đứng sau nó. Monaco loader (CDN) nằm trong `<head>` của `index.html` nên chạy trước mọi JS của Studio.
+
+Chống cache: mỗi lần đẩy thay đổi HTML partial/CSS/JS, chỉ đổi giá trị `?v=` của thẻ `AppLoader.js` trong `index.html` (vd `20261218-18` → `20261218-19`). `AppLoader.js` tự đọc giá trị đó và gắn vào mọi tệp, nên trình duyệt tải lại hết và không bao giờ trộn bản mới với bản cũ.
 
 ## Quy ước comment
 
@@ -265,6 +286,7 @@ Thư mục `desktop/` là vỏ Electron: một cửa sổ riêng mở bản web 
 - [x] Công cụ: Image to pixel art, Code tools (Beautify / Minify / Reformat)
 - [x] Bản cài Windows (Electron, tự cập nhật)
 - [ ] Theo dõi kiểu đầy đủ (cảnh báo sai kiểu khi truyền giữa hàm, kiểu trả về)
+- [x] Partial HTML kiểu Razor, index.html chỉ còn khung trang
 - [ ] Tách các tệp còn lẫn logic và giao diện (xem Kiến trúc thư mục)
 
 ## Bản quyền

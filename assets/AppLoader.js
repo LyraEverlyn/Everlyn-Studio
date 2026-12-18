@@ -4,8 +4,10 @@
  *   <script src="assets/AppLoader.js?v=PHIÊN_BẢN"></script>
  * - Phiên bản chống cache chỉ ghi MỘT chỗ: đuôi ?v= của thẻ trên. Tệp này tự đọc nó và gắn vào mọi tệp bên dưới.
  * - Thêm tệp mới: thêm đường dẫn (tính từ assets/) vào CSS hoặc JS đúng chỗ. Tệp dùng module khác phải đứng sau nó.
- * - Dùng document.write khi trang đang được đọc: CSS vẫn chặn vẽ như thẻ <link> thường (không nháy giao diện),
- *   JS vẫn chạy kiểu defer theo đúng thứ tự, y như viết thẳng trong HTML.
+ * - CSS + ThemeService.js ghi bằng document.write khi trang đang được đọc: chặn vẽ như thẻ <link> thường (không nháy giao diện).
+ * - Partial HTML kiểu Razor: index.html và các tệp assets/views/<thư mục>/<Tên>View.html dùng <partial name="thư-mục/TênView"></partial>;
+ *   khi trang đọc xong, mọi partial (cả lồng nhau) được thay bằng nội dung tệp, rồi mới nạp JS.
+ * - JS chạy đúng thứ tự trong danh sách, sau khi HTML đã đủ; xong hết thì phát sự kiện 'studio-loaded' trên document.
  * </summary>
  */
 (function(){
@@ -61,7 +63,7 @@
   var THEME = 'services/core/ThemeService.js';
   //#endregion
 
-  //#region [JS] chạy kiểu defer theo đúng thứ tự; index.js cuối cùng
+  //#region [JS list] theo đúng thứ tự chạy; index.js cuối cùng
   var JS = [
     'services/core/LogoService.js',
     'services/core/StoreService.js',
@@ -104,10 +106,60 @@
   ];
   //#endregion
 
-  //#region [Write]
-  var html = CSS.map(function(p){ return '<link rel="stylesheet" href="' + url(p) + '">'; }).join('')
+  //#region [CSS + Theme] ghi ngay khi trang đang được đọc: CSS chặn vẽ như <link> thường, ThemeService chạy đồng bộ
+  document.write(
+    CSS.map(function(p){ return '<link rel="stylesheet" href="' + url(p) + '">'; }).join('')
     + '<script src="' + url(THEME) + '"><\/script>'
-    + JS.map(function(p){ return '<script src="' + url(p) + '" defer><\/script>'; }).join('');
-  document.write(html);
+    // tải trước JS song song trong lúc chờ partial; thẻ <script> bên dưới dùng lại bản đã tải
+    + JS.map(function(p){ return '<link rel="preload" as="script" href="' + url(p) + '">'; }).join('')
+  );
+  //#endregion
+
+  //#region [Partials] giống Razor: <partial name="shell/MenuBarView"></partial> = nội dung assets/views/shell/MenuBarView.html
+  var cache = Object.create(null);
+  /** <summary>Tải một partial (mỗi tệp chỉ tải một lần).</summary> */
+  function get(name){
+    return cache[name] || (cache[name] = fetch(url('views/' + name + '.html')).then(function(r){
+      if (!r.ok) throw new Error('partial ' + name + ': HTTP ' + r.status);
+      return r.text();
+    }));
+  }
+  /** <summary>Thay mọi thẻ <partial> trong root bằng nội dung tệp của nó, partial lồng nhau cũng được.</summary> */
+  function render(root){
+    return Promise.all([].slice.call(root.querySelectorAll('partial')).map(function(el){
+      return get(el.getAttribute('name')).then(function(html){
+        var t = document.createElement('template');
+        t.innerHTML = html;
+        return render(t.content).then(function(){ el.replaceWith(t.content); });
+      });
+    }));
+  }
+  //#endregion
+
+  //#region [JS] chạy theo đúng thứ tự (async = false), sau khi mọi partial đã vào trang
+  /** <summary>Nạp JS theo thứ tự; xong hết thì phát 'studio-loaded' (thay cho DOMContentLoaded mà các module từng chờ).</summary> */
+  function scripts(){
+    return new Promise(function(done, fail){
+      JS.forEach(function(p, i){
+        var s = document.createElement('script');
+        s.src = url(p);
+        s.async = false;
+        s.onerror = function(){ fail(new Error('script ' + p)); };
+        if (i === JS.length - 1) s.onload = done;
+        document.head.appendChild(s);
+      });
+    });
+  }
+  /** <summary>Lỗi khi nạp: báo ngay trên màn hình load.</summary> */
+  function failed(e){
+    console.error('[app-loader]', e);
+    var m = document.querySelector('#apiGate .ag-msg');
+    if (m) m.textContent = 'Could not load Studio (' + e.message + '). Reload the page to try again.';
+  }
+  document.addEventListener('DOMContentLoaded', function(){
+    render(document.body).then(scripts).then(function(){
+      document.dispatchEvent(new Event('studio-loaded'));
+    }).catch(failed);
+  });
   //#endregion
 })();

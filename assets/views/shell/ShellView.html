@@ -1,0 +1,22 @@
+<!--
+  <summary>
+  [Shell] Khung editor, ghép từ các partial: menu bar, activity bar, explorer, editor, problems, status bar.
+  </summary>
+-->
+<div class="shell" id="shell">
+  <partial name="shell/MenuBarView"></partial>
+
+  <div class="sh-body">
+    <partial name="shell/ActivityBarView"></partial>
+
+    <partial name="shell/ExplorerView"></partial>
+
+    <section class="workspace">
+      <partial name="editor/EditorView"></partial>
+
+      <partial name="problems/ProblemsView"></partial>
+    </section>
+  </div>
+
+  <partial name="shell/StatusBarView"></partial>
+</div>
