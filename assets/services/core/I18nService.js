@@ -96,8 +96,8 @@
     off: function(fn){ subs = subs.filter(function(f){ return f !== fn; }); }
   };
 
-  // Script defer chạy sau khi HTML đã dựng xong: ghi nhớ chữ gốc trước khi module khác sửa DOM.
+  // AppLoader chỉ nạp JS sau khi mọi partial HTML đã vào trang: ghi nhớ chữ gốc trước khi module khác sửa DOM.
   collect(document.body);
   // Dịch lần đầu khi mọi script đã chạy (tệp chuỗi i18n/*.js đã nạp); module tự vẽ phần của mình bằng t() nên không cần báo lại
-  document.addEventListener('DOMContentLoaded', function(){ cur = lang(); applyStatic(); });
+  document.addEventListener('studio-loaded', function(){ cur = lang(); applyStatic(); });
 })(window.Studio = window.Studio || {});
