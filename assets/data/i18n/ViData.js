@@ -1118,11 +1118,7 @@
     "Everlyn Studio version. Click to see what's new": "Phiên bản Everlyn Studio. Bấm để xem có gì mới",
     "app {0}": "app {0}",
     "What's new in Everlyn Studio {0}": "Có gì mới trong Everlyn Studio {0}",
-    "Everlyn Studio is a Lua IDE made only for Mini World.": "Everlyn Studio là IDE Lua làm riêng cho Mini World.",
     "New in {0}": "Mới trong bản {0}",
-    "Everything in Studio": "Mọi thứ Studio đang có",
-    "<b>Cursor skins</b> (Editor settings › Editor › Cursor): Classic, Soft, Glow, Pill, I-beam, Gradient and Halo, plus blink styles and a cursor that glides.": "<b>Skin con trỏ</b> (Cài đặt trình soạn thảo › Trình soạn thảo › Con trỏ): Cổ điển, Dịu, Phát sáng, Viên thuốc, Chữ I, Chuyển màu và Quầng sáng, thêm kiểu nhấp nháy và con trỏ lướt mượt.",
-    "<b>Version number</b> in the corner of Get started, and this list now shows everything Studio can do.": "<b>Số phiên bản</b> ở góc trang Bắt đầu, và danh sách này giờ ghi đủ mọi thứ Studio làm được.",
     "Code smarts": "Hiểu code",
     "<b>Mini World API suggestions</b> with docs in English or Vietnamese, hovers and function signatures.": "<b>Gợi ý API Mini World</b> kèm tài liệu tiếng Anh hoặc tiếng Việt, khung di chuột và chữ ký hàm.",
     "<b>Go to definition, find references, rename</b> (F2) and reference counts above functions.": "<b>Đi tới khai báo, tìm tham chiếu, đổi tên</b> (F2) và số tham chiếu phía trên hàm.",
@@ -1161,7 +1157,20 @@
     "Gradient": "Chuyển màu",
     "Fades from the cursor color into the keyword color": "Chuyển từ màu con trỏ sang màu từ khóa",
     "Halo": "Quầng sáng",
-    "A bright core inside a see-through glass bar": "Lõi sáng nằm trong thanh kính trong suốt"
+    "A bright core inside a see-through glass bar": "Lõi sáng nằm trong thanh kính trong suốt",
+    "Cursor skins": "Skin con trỏ",
+    "7 looks, blink styles, gliding cursor": "7 kiểu, kiểu nháy, lướt mượt",
+    "Version number": "Số phiên bản",
+    "in the corner of Get started": "ở góc trang Bắt đầu",
+    "Studio has": "Studio đang có",
+    "Show more": "Xem thêm",
+    "Show less": "Thu gọn",
+    "API suggestions, go to definition, rename": "gợi ý API, đi tới khai báo, đổi tên",
+    "warnings, problem icons, quick fixes": "cảnh báo, biểu tượng lỗi, sửa nhanh",
+    "events, IDs, API reference, color codes": "sự kiện, ID, tra cứu API, mã màu",
+    "split editors, smart Enter": "chia màn hình, Enter thông minh",
+    "themes, syntax colors, English/Vietnamese": "theme, màu cú pháp, Anh/Việt",
+    "real folders on your computer, .mwproj": "thư mục thật trên máy, .mwproj"
   });
   //#endregion
 })(window.Studio = window.Studio || {});
