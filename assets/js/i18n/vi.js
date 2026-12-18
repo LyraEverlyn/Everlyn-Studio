@@ -52,8 +52,6 @@
     "Keep the fold arrows visible beside the line numbers. Off shows them only when the mouse is over the margin": "Mũi tên thu gọn luôn hiện cạnh số dòng. Tắt thì chỉ hiện khi rê chuột vào lề",
     "Separate Explorer and code": "Tách Explorer và vùng code",
     "A thin line between the Explorer and the code area": "Vạch mảnh ngăn giữa Explorer và vùng code",
-    "Line between numbers and code": "Vạch ngăn số dòng và code",
-    "A clear vertical line that separates the line numbers from the code": "Một vạch dọc rõ ràng ngăn cột số dòng với phần code",
     "Problem icons beside lines": "Biểu tượng lỗi cạnh dòng",
     "A red X or a yellow triangle right before the line number of lines with an error or a warning. Click it to open the problem": "Dấu X đỏ hoặc tam giác vàng ngay trước số dòng của dòng có lỗi hoặc cảnh báo. Bấm vào để mở chi tiết vấn đề",
     "Code folding": "Thu gọn code",

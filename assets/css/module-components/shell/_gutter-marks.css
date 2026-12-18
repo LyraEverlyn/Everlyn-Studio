@@ -2,8 +2,7 @@
  * <summary>
  * [Gutter marks] Biểu tượng lỗi / cảnh báo trước số dòng (_gutter-marks.js), đặt trong ô số dòng của Monaco.
  * Màu: lỗi --rose, cảnh báo --gold (cùng màu gạch chân lỗi / cảnh báo trong code).
- * Kèm số dòng rõ (cài đặt clearNumbers → body.ed-clear-nums): số của dòng đang đứng in đậm,
- * và vạch ngăn số dòng với code (cài đặt gutterLine → body.ed-gutter-line), màu theo --ed-gutter của nền đang dùng.
+ * Kèm số dòng rõ (cài đặt clearNumbers → body.ed-clear-nums): số của dòng đang đứng in đậm.
  * </summary>
  */
 
@@ -17,8 +16,6 @@
 
 /* #region [Line numbers] */
 body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:700}
-/* Vạch cách mép phải lề 3px để code không dính vạch; dày 1px, đậm vừa đủ thấy trên mọi nền */
-body.ed-gutter-line .monaco-editor .margin{background-image:linear-gradient(color-mix(in srgb,var(--ed-gutter) 70%,transparent),color-mix(in srgb,var(--ed-gutter) 70%,transparent));background-size:1px 100%;background-position:right 3px top;background-repeat:no-repeat}
-/* Mũi tên thu gọn dồn sang phải ô của nó (sau biểu tượng lỗi), dừng trước vạch ngăn */
+/* Mũi tên thu gọn dồn sang phải ô của nó (sau biểu tượng lỗi), sát phần code */
 .monaco-editor .margin-view-overlays .cldr{justify-content:flex-end;text-align:right;padding-right:6px;box-sizing:border-box}
 /* #endregion */
