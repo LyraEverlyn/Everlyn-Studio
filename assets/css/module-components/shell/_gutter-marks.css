@@ -8,7 +8,7 @@
 
 /* #region [Marks] Icon nằm ngay bên phải con số (ngoài ô số dòng, trong vùng trang trí trước mũi tên thu gọn) nên các con số vẫn thẳng hàng */
 .monaco-editor .line-numbers.gm-mark{position:relative;cursor:pointer}
-.monaco-editor .line-numbers.gm-mark::after{position:absolute;top:0;bottom:0;left:calc(100% + 3px);display:flex;align-items:center;font:900 .58em 'Font Awesome 6 Free'}
+.monaco-editor .line-numbers.gm-mark::after{position:absolute;top:0;bottom:0;left:calc(100% + 7px);display:flex;align-items:center;font:900 .9em 'Font Awesome 6 Free'}
 .monaco-editor .line-numbers.gm-err::after{content:"\f057";font-weight:400;color:var(--rose)} /* vòng tròn viền (không tô kín) cho nhẹ mắt */
 .monaco-editor .line-numbers.gm-warn::after{content:"\f071";color:var(--gold)}
 .monaco-editor .line-numbers.gm-mark:hover::after{filter:brightness(1.25)}
@@ -17,7 +17,7 @@
 /* #region [Line numbers] */
 body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:700}
 /* Mũi tên thu gọn dồn sang phải ô của nó (sau biểu tượng lỗi), sát phần code */
-.monaco-editor .margin-view-overlays .cldr{justify-content:flex-end;text-align:right;padding-right:6px;box-sizing:border-box}
+.monaco-editor .margin-view-overlays .cldr{justify-content:flex-end!important;text-align:right;padding-right:8px;box-sizing:border-box}
 /* #endregion */
 
 /* #region [Peek] Khung xem vấn đề (Alt+F8 / bấm số dòng có lỗi): icon và tên tệp thẳng hàng, chữ gọn hơn chữ code */
