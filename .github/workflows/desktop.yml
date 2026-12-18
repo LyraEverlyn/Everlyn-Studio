@@ -1,14 +1,16 @@
 # <summary>
 # [Desktop] Build bản cài Windows (.exe) của Everlyn Studio bằng Electron.
 # - Pull request đổi desktop/: build thử, tệp .exe nằm trong mục Artifacts của lần chạy.
-# - Push lên main đổi desktop/ hoặc bấm "Run workflow": build và phát hành lên GitHub Releases
-#   với tag v<version trong desktop/package.json>. Muốn ra bản mới thì tăng "version" rồi push.
+# - Push lên main đổi desktop/: chỉ build thử, không phát hành.
+# - Push lên nhánh release (nhánh GitHub Pages đang chạy, tức bản ổn định) đổi desktop/,
+#   hoặc bấm "Run workflow" chọn nhánh release: build và phát hành lên GitHub Releases
+#   với tag v<version trong desktop/package.json>. Muốn ra bản mới: tăng "version" ở main rồi đưa main → release.
 # </summary>
 name: Desktop app
 
 on:
   push:
-    branches: [main]
+    branches: [main, release]
     paths: ['desktop/**', '.github/workflows/desktop.yml']
   pull_request:
     paths: ['desktop/**', '.github/workflows/desktop.yml']
@@ -32,12 +34,12 @@ jobs:
           cache-dependency-path: desktop/package-lock.json
       - run: npm ci
       - name: Build (thử)
-        if: github.event_name == 'pull_request'
+        if: github.ref != 'refs/heads/release'
         run: npx electron-builder --win --publish never
       # electron-builder tải .exe và .blockmap song song; nếu Release chưa có thì cả hai cùng tạo, một bên lỗi 422 và latest.yml bị thiếu.
       # Tạo Release trước để tránh tranh chấp đó.
       - name: Tạo Release trước
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/release'
         shell: bash
         run: |
           v=$(node -p "require('./package.json').version")
@@ -45,7 +47,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - name: Build và phát hành
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/release'
         run: npx electron-builder --win --publish always
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
