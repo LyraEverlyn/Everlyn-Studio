@@ -1,12 +1,71 @@
 # Everlyn Studio
 
-IDE web chỉ dành cho Lua của Mini World. HTML/CSS/JS tĩnh, không có bước build (`.nojekyll`).
-Bố cục lấy cảm hứng từ màn hình "Get started" của Visual Studio, giao diện theo phong cách Lyra Night.
-Hai ngôn ngữ giao diện: English và Tiếng Việt, chọn trong Editor settings › Language (đổi ngay, không cần tải lại). Chữ gốc viết bằng tiếng Anh trong code qua `S.i18n.t()` / `tn()`, bản dịch nằm trong `assets/data/i18n/ViData.js` (khóa = chữ tiếng Anh). Ngôn ngữ tài liệu (gợi ý, hover, sự kiện, Tra cứu API) là một cài đặt riêng ở cùng tab. Tên khối/vật phẩm/sinh vật chưa có bản dịch nên dùng chung. Menu có sẵn của Monaco (chuột phải trong vùng code, Ctrl+F) vẫn là tiếng Anh. Thêm `?i18n-missing` vào URL để gom chuỗi chưa dịch vào `Studio.i18n.missing`.
+IDE web chỉ dành cho Lua của Mini World: gợi ý code, tham chiếu, cảnh báo biến/hàm không dùng, suy luận kiểu, chia màn hình như Visual Studio Code nhưng chỉ giữ những gì cần cho Mini World. HTML/CSS/JS tĩnh, không có bước build (`.nojekyll`). Bố cục lấy cảm hứng từ Visual Studio, giao diện theo phong cách Lyra Night.
 
-Chạy thử: mở bằng một web server tĩnh bất kỳ (vd `python -m http.server`), hoặc bật GitHub Pages cho nhánh `main`.
-Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`: lần đầu người dùng xác nhận thư mục một lần (hộp chọn mở sẵn ở Documents, vì trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`), lần sau tạo thẳng không hỏi; đổi được bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục khác cũng mở ở Documents. Code KHÔNG bao giờ được lưu trong trình duyệt (trình duyệt chỉ nhớ danh sách gần đây, handle và cài đặt). Cần Chrome, Edge hoặc Opera (File System Access API); trình duyệt khác (Firefox, Safari, Brave chưa bật cờ) bị chặn tạo/mở dự án và được hướng dẫn cách bật. Dự án cũ còn lưu trong trình duyệt được nhắc chuyển ra máy (hoặc tải bản sao lưu .mwproj). Thanh trạng thái cho biết đã lưu / chưa lưu / đang lưu / lưu lỗi (kèm cách khắc phục) / mất quyền; có tự lưu (tắt, sau 1 giây, khi rời editor); tệp bị sửa hoặc xóa bởi chương trình khác được phát hiện khi quay lại cửa sổ (so sánh, ghi đè hoặc dùng bản trên đĩa).
-"Remove from list" chỉ gỡ khỏi danh sách gần đây, không xóa tệp trên máy.
+## Mục lục
+
+- [Chạy thử](#chạy-thử)
+- [Nhánh và phát hành](#nhánh-và-phát-hành)
+- [Kiến trúc thư mục](#kiến-trúc-thư-mục)
+- [Quy ước đặt tên](#quy-ước-đặt-tên)
+- [Thứ tự nạp và chống cache](#thứ-tự-nạp-và-chống-cache)
+- [Quy ước comment](#quy-ước-comment)
+- [Theme](#theme)
+- [Ngôn ngữ giao diện](#ngôn-ngữ-giao-diện)
+- [Lưu dự án](#lưu-dự-án)
+- [Cấu trúc dự án Mini World](#cấu-trúc-dự-án-mini-world)
+- [Lỗi, cảnh báo và tham chiếu](#lỗi-cảnh-báo-và-tham-chiếu)
+- [Định dạng tệp xuất/nhập](#định-dạng-tệp-xuấtnhập)
+- [Logo mã hóa](#logo-mã-hóa)
+- [Bản cài trên máy (Windows)](#bản-cài-trên-máy-windows)
+- [Lộ trình](#lộ-trình)
+- [Bản quyền](#bản-quyền)
+
+## Chạy thử
+
+Mở bằng một web server tĩnh bất kỳ (vd `python -m http.server` ở thư mục gốc repo) rồi vào `http://localhost:8000/`. Cần Chrome, Edge hoặc Opera (File System Access API).
+
+## Nhánh và phát hành
+
+| Nhánh | Dùng cho |
+|---|---|
+| `main` | Code đang phát triển, mọi thay đổi nhỏ vào đây |
+| `beta` | Thử nghiệm các cập nhật lớn trước khi đưa vào `main` |
+| `release` | Bản chạy thật: GitHub Pages phục vụ nhánh này. Đưa `main` lên `release` bằng pull request |
+
+## Kiến trúc thư mục
+
+Chia theo kiểu Models / Services / Views (giống ASP.NET MVC), nhưng trong `views/` mỗi màn hình giữ cả JS lẫn CSS của nó để sửa một tính năng chỉ cần mở một chỗ.
+
+```
+index.html                  Trang duy nhất: màn hình Get started + khung editor
+desktop/                    Vỏ Electron cho bản Windows .exe
+assets/
+├─ index.js · index.css     Khởi động (nạp cuối) · bố cục trang, chuyển màn hình, responsive
+├─ data/                    ≈ Models: dữ liệu thuần, không logic (ID, thư viện Lua, bản dịch)
+├─ services/                ≈ Services: logic không vẽ giao diện
+│  ├─ core/                 theme, ngôn ngữ, IndexedDB, ghi đĩa, logo
+│  ├─ project/              dự án trên ổ đĩa, phạm vi Mini World
+│  ├─ lua/                  parser, suy luận kiểu
+│  ├─ analysis/             gợi ý, tham chiếu, lỗi/cảnh báo, thu gọn code
+│  └─ mw/                   phiên API, module, sự kiện, màu API Mini World
+├─ views/                   ≈ Views: theo màn hình, JS + CSS cùng chỗ
+│  ├─ shared/               ≈ Shared: toast/dialog/menu, khung hộp cài đặt, CSS dùng chung
+│  ├─ start/                màn hình Get started
+│  ├─ shell/                khung app: menu, activity bar, explorer, thanh trạng thái
+│  ├─ editor/               vùng code và các lớp vẽ thêm trên Monaco
+│  ├─ problems/             panel Problems
+│  └─ dialogs/<hộp>/        settings, themes, register-event, insert-id, api-reference, api-loading, browser-blocked
+├─ tools/<công cụ>/         Thư mục riêng cho công cụ, mỗi công cụ tự chứa JS + CSS
+├─ themes/                  Chỗ DUY NHẤT có mã màu (xem phần Theme)
+└─ img/protected/logo.bin   Logo mã hóa (giữ đúng đường dẫn này: Worker đọc theo nó)
+```
+
+Thêm tệp mới: logic không có giao diện → `services/<nhóm>/`; dữ liệu → `data/`; màn hình hoặc hộp thoại → `views/<màn hình>/` (JS + CSS cùng tên); công cụ ở menu Tools hoặc chuột phải → `tools/<công cụ>/`. Nhớ thêm thẻ `<link>`/`<script>` vào `index.html` đúng thứ tự.
+
+Một vài tệp hiện vẫn làm cả logic lẫn giao diện và được xếp theo vai trò chính: `MwEventService.js` (kèm hộp Register event), `ApiSessionService.js` (kèm màn hình tải API), `DiskService.js` (kèm hộp chặn trình duyệt), `SettingsView.js` (kèm hộp Themes). CSS của các hộp đó nằm ở `views/dialogs/<hộp>/`.
+
+### Danh sách tệp
 
 ```
 index.html                                                Màn hình Get started + khung editor (Monaco 0.52 từ cdnjs)
@@ -78,16 +137,55 @@ assets/tools/pixel-art/PixelArtTool.js                    Menu Tools › Image t
 
 # assets/themes/: chỗ DUY NHẤT có mã màu
 assets/themes/studio-night.css                            Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
-assets/themes/interface/<ten>.css                         Interface khác: chỉ ghi đè biến giao diện
-assets/themes/background/<ten>.css                        Nền vùng code
-assets/themes/code/<ten>.css                              Màu chữ code
+assets/themes/interface/<id>.css                         Interface khác: chỉ ghi đè biến giao diện
+assets/themes/background/<id>.css                        Nền vùng code
+assets/themes/code/<id>.css                              Màu chữ code
 ```
 
-File màu cú pháp (Themes › Syntax colors › Export .json) là JSON: `{ "format": "everlyn-studio-syntax", "version": 1, "name", "tokens": { "bool": { "color": "#FF3366", "bold": true, "italic": false, "underline": false } } }`. Loại nào không có trong `tokens` thì theo bộ Code colors đang dùng.
+## Quy ước đặt tên
 
-File cài đặt (Editor settings › Features › Export settings, hoặc View › Export settings…) là JSON: `{ "format": "everlyn-studio-settings", "version": 1, "settings": { … }, "problems": { "rules", "ignore" }, "theme": { "ui", "bg", "code" }, "syntax": { … } }`. Khi nhập, giá trị sai kiểu hoặc không có trong danh sách lựa chọn sẽ bị bỏ qua.
+- Tệp JS/CSS: `<Tên><Vai trò>` viết PascalCase, không có tiền tố `_`. Vai trò: `Service` (services/), `View` (views/), `Data` (data/), `Tool` (tools/). Ví dụ `DiagnosticService.js`, `InsertIdView.js`, `LuaLibData.js`, `PixelArtTool.js`.
+- CSS đi kèm một JS mang cùng tên (`InsertIdView.js` ↔ `InsertIdView.css`). CSS của màn hình nhưng không có JS riêng vẫn mang hậu tố `View` (`ExplorerView.css`). CSS dùng chung trong `views/shared/` mang hậu tố `Style` (`ButtonStyle.css`).
+- Thư mục viết thường, nối bằng `-` (`insert-id/`, `pixel-art/`).
+- Ngoại lệ: tệp theme (`themes/**/<id>.css`) và dữ liệu ID (`data/ids/<loại>.json`) giữ tên theo id vì được nạp theo id; `index.js`/`index.css` cùng tên với `index.html`.
 
-Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "version": 1, "name", "files": { "path": "nội dung" }, "dirs": [], "mw": { "disabled": [] } }`.
+## Thứ tự nạp và chống cache
+
+- CSS: `themes/studio-night.css` → `views/shared` → các màn hình → `tools` → `index.css`; `ThemeService.js` thêm theme đang chọn vào cuối.
+- JS: `ThemeService.js` nạp đồng bộ trong `<head>` (để không nháy màu), còn lại `defer` theo đúng thứ tự thẻ `<script>` trong `index.html`, `assets/index.js` nạp cuối. Mỗi tệp gắn module vào đối tượng chung `Studio` (`S`), nên tệp dùng module khác phải nạp sau nó.
+- Mọi `<link>`/`<script>` trỏ tới `assets/` có đuôi `?v=<phiên bản>` giống nhau. Mỗi lần đẩy thay đổi CSS/JS, đổi giá trị này (vd `20261218-15` → `20261218-16`) để trình duyệt tải lại hết, tránh HTML mới chạy với JS cũ trong cache.
+
+## Quy ước comment
+
+Đầu mỗi tệp có khối `<summary>`. Hàm có `/** <summary>...</summary> */`. Chia khối bằng region có nhãn `[Module]`:
+
+- JS: `//#region [Tabs]` … `//#endregion`
+- CSS: `/* #region [Card] */` … `/* #endregion */`
+- HTML: `<!-- #region [Start] -->` … `<!-- #endregion -->`
+
+Comment viết bằng tiếng Việt.
+
+## Theme
+
+Chỉ tệp trong `assets/themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `ThemeService.js`). Giao diện gồm 3 lớp:
+
+- **Interface** (`themes/interface/<id>.css`): biến giao diện.
+- **Background** (`themes/background/<id>.css`): `--ed-base`, `--ed-bg`, `--ed-line`, `--ed-sel`, `--ed-gutter*`, `--ed-cursor`.
+- **Code colors** (`themes/code/<id>.css`): `--ed-fg`, `--ed-comment`, `--ed-keyword`, `--ed-string`, `--ed-number`, `--ed-func`, `--ed-global`, `--ed-op` và màu API Mini World `--ed-mw-module/method/const/event`.
+
+Người dùng chọn cả bộ theo **Combo** (`COMBOS` trong `ThemeService.js`) hoặc chọn lẻ từng lớp. Mặc định (Studio Night + Night sky + Lavender) nằm trong `themes/studio-night.css`. Thêm một lựa chọn: tạo tệp CSS ở đúng thư mục rồi khai báo trong `LAYERS` (và `COMBOS` nếu muốn) của `ThemeService.js`. Màu cú pháp tự chỉnh từng loại chữ (Themes › Syntax colors) lưu riêng, không trộn vào theme.
+
+## Ngôn ngữ giao diện
+
+Hai ngôn ngữ: English và Tiếng Việt, chọn trong Editor settings › Language (đổi ngay, không cần tải lại). Chữ gốc viết bằng tiếng Anh trong code qua `S.i18n.t()` / `tn()`, bản dịch nằm trong `assets/data/i18n/ViData.js` (khóa = chữ tiếng Anh). Chữ tĩnh trong `index.html` được dịch tại chỗ; phần tử không cần dịch gắn `data-no-i18n`. Ngôn ngữ tài liệu (gợi ý, hover, sự kiện, API reference) là một cài đặt riêng ở cùng tab. Tên khối/vật phẩm/sinh vật chưa có bản dịch nên dùng chung. Menu có sẵn của Monaco (chuột phải, Ctrl+F) vẫn là tiếng Anh. Thêm `?i18n-missing` vào URL để gom chuỗi chưa dịch vào `Studio.i18n.missing`.
+
+## Lưu dự án
+
+- Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json`), Ctrl+S ghi thẳng vào tệp. Code KHÔNG bao giờ được lưu trong trình duyệt; trình duyệt chỉ nhớ danh sách gần đây, handle thư mục và cài đặt.
+- Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`. Lần đầu người dùng xác nhận thư mục một lần (trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`); đổi bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục mở sẵn ở Documents.
+- Trình duyệt không có File System Access API (Firefox, Safari, Brave chưa bật cờ) bị chặn tạo/mở dự án và được hướng dẫn cách bật. Dự án cũ còn lưu trong trình duyệt được nhắc chuyển ra máy (hoặc tải bản sao lưu `.mwproj`).
+- Thanh trạng thái cho biết đã lưu / chưa lưu / đang lưu / lưu lỗi (kèm cách khắc phục) / mất quyền. Tự lưu: tắt, sau 1 giây, hoặc khi rời editor. Tệp bị chương trình khác sửa/xóa được phát hiện khi quay lại cửa sổ (so sánh, ghi đè hoặc dùng bản trên đĩa).
+- "Remove from list" chỉ gỡ khỏi danh sách gần đây, không xóa tệp trên máy.
 
 ## Cấu trúc dự án Mini World
 
@@ -126,46 +224,17 @@ Tên API Mini World (module, enum, `JSON`, `LoadLuaScript`...) luôn được co
 
 Tham chiếu: biến cục bộ theo phạm vi từ vựng, tên toàn cục trên mọi tệp cùng phạm vi, trường so theo kiểu suy luận (`Shop.buy`, `shop:buy()` của cùng bảng). Đổi tên (F2) sửa mọi tệp cùng phạm vi; tệp chưa mở thành "chưa lưu" (Ctrl+Alt+S lưu hết). CodeLens bật/tắt trong Editor settings › Code suggestions; dòng khai báo nhiều biến (`local ok, x, y = ...`) không hiện CodeLens cho từng biến.
 
-## Cấu trúc CSS
+## Định dạng tệp xuất/nhập
 
-Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `ThemeService.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `ThemeService.js`). Giao diện gồm 3 lớp: **Interface** (`themes/<ten>.css`, biến giao diện), **Background** (`themes/background/<ten>.css`: `--ed-base`, `--ed-bg`, `--ed-line`, `--ed-sel`, `--ed-gutter*`, `--ed-cursor`) và **Code colors** (`themes/code/<ten>.css`: `--ed-fg`, `--ed-comment`, `--ed-keyword`, `--ed-string`, `--ed-number`, `--ed-func`, `--ed-global`, `--ed-op`). Người dùng chọn cả bộ theo **Combo** (`COMBOS` trong `ThemeService.js`) hoặc chọn lẻ từng lớp. Mặc định (Studio Night + Night sky + Lavender) nằm trong `studio-night.css`. Thêm một lựa chọn: tạo file CSS ở đúng thư mục rồi khai báo trong `LAYERS` (và `COMBOS` nếu muốn) của `ThemeService.js`.
+File màu cú pháp (Themes › Syntax colors › Export .json) là JSON: `{ "format": "everlyn-studio-syntax", "version": 1, "name", "tokens": { "bool": { "color": "#FF3366", "bold": true, "italic": false, "underline": false } } }`. Loại nào không có trong `tokens` thì theo bộ Code colors đang dùng.
 
-## Quy ước đặt tên
+File cài đặt (Editor settings › Features › Export settings, hoặc View › Export settings…) là JSON: `{ "format": "everlyn-studio-settings", "version": 1, "settings": { … }, "problems": { "rules", "ignore" }, "theme": { "ui", "bg", "code" }, "syntax": { … } }`. Khi nhập, giá trị sai kiểu hoặc không có trong danh sách lựa chọn sẽ bị bỏ qua.
 
-File CSS/JS cùng tên với file HTML mà nó thuộc về (`index.html` → `index.css`, `index.js`). File con hoặc thành phần dùng kèm có dấu `_` ở đầu (`ShellView.js`).
-
-## Phiên bản tệp (chống cache)
-
-Mọi `<link>`/`<script>` trỏ tới `assets/` trong `index.html` có đuôi `?v=<phiên bản>` giống nhau. Mỗi lần đẩy thay đổi CSS/JS lên `main`, đổi giá trị này (vd `20261212-2` → `20261212-3`) để trình duyệt tải lại hết, tránh lỗi HTML mới chạy với JS cũ trong cache.
-
-## Quy ước comment
-
-Đầu mỗi file có khối `<summary>`. Hàm có `/** <summary>...</summary> */`. Chia khối bằng region có nhãn `[Module]`:
-
-- JS: `//#region [Tabs]` … `//#endregion`
-- CSS: `/* #region [Card] */` … `/* #endregion */`
-- HTML: `<!-- #region [Start] -->` … `<!-- #endregion -->`
+Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "version": 1, "name", "files": { "path": "nội dung" }, "dirs": [], "mw": { "disabled": [] } }`.
 
 ## Logo mã hóa
 
-Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `LogoService.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (cùng định dạng mảnh WebP xáo trộn) và vẽ lên canvas. Worker cần: cho phép trang `/Everlyn-Studio/` với ảnh `logo`, tải `logo.bin` từ repo Everlyn-Studio và giải mã bằng `env.LOGO_KEY`. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
-
-## Lộ trình
-
-- [x] Màn hình Get started, khung editor cơ bản (explorer, tab, Monaco, lưu)
-- [x] Lưu dự án trên máy, theme theo Combo hoặc chọn lẻ (giao diện, nền code, màu chữ code)
-- [x] Chia màn hình editor, tab đầy đủ, zoom Ctrl + lăn chuột, chọn font và cỡ chữ
-- [x] Explorer theo cấu trúc Mini World, bật/tắt nhóm và script, cô lập code giữa Công cụ sáng tạo và từng UI
-- [x] Gợi ý tên, go to definition, find references trong cùng phạm vi
-- [x] Gợi ý code Lua: biến theo phạm vi từ vựng, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt (Editor settings › Code suggestions)
-- [x] API sự kiện Mini World (dữ liệu mã hóa): danh sách sự kiện, tham số, tài liệu en/vi, nút Event / Ctrl+Alt+E chèn khung đăng ký
-- [x] ID khối, vật phẩm, sinh vật: hộp Insert ID, chọn lại ID, hover tên, gợi ý theo tên (bật/tắt trong Features)
-- [x] Khôi phục phiên làm việc: mở lại dự án lần trước (thẻ Resume một chạm khi trình duyệt cần xin lại quyền), tab, chia màn hình, con trỏ, vùng chọn, vị trí cuộn, chỗ gập code, thư mục đang mở trong Explorer, ô tìm kiếm (chỉ lưu vị trí, không lưu code; bật/tắt trong Features › Session)
-- [x] Toàn bộ API Mini World (33 module, enum, ErrorCode, JSON, LoadLuaScript): gợi ý, chữ ký hàm, hover theo ngôn ngữ tài liệu
-- [ ] ID khối/vật phẩm/sinh vật: thêm bằng `S.intellisense.addProvider`
-- [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo biến/hàm/tham số không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số; panel Problems
-- [x] Giao diện hai ngôn ngữ English / Tiếng Việt (Editor settings › Language)
-- [ ] Theo dõi kiểu (đã có suy luận kiểu cho gợi ý; còn cảnh báo sai kiểu)
+Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `LogoService.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (mảnh WebP xáo trộn) và vẽ lên canvas; lỗi thì giữ icon mặt trăng. Worker tải `logo.bin` từ repo theo đúng đường dẫn trên, nên đừng di chuyển tệp này. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
 
 ## Bản cài trên máy (Windows)
 
@@ -177,6 +246,23 @@ Thư mục `desktop/` là vỏ Electron: một cửa sổ riêng mở bản web 
 - Chạy thử trên máy: `cd desktop && npm install && npm start` (biến `EVERLYN_URL` để trỏ sang server khác).
 - Trong app: F11 toàn màn hình, Ctrl+Shift+I công cụ dev, Ctrl+Shift+R tải lại. Quyền thư mục được cấp ngay, không hỏi. Đóng khi còn tệp chưa lưu thì app hỏi lại.
 - Icon: `desktop/build/icon.png` (nên là ảnh vuông 512×512).
+
+## Lộ trình
+
+- [x] Màn hình Get started, khung editor (explorer, tab, Monaco, lưu)
+- [x] Lưu dự án trên máy, theme theo Combo hoặc chọn lẻ (giao diện, nền code, màu chữ code), màu cú pháp tự chỉnh
+- [x] Chia màn hình editor, tab đầy đủ, zoom, chọn font và cỡ chữ
+- [x] Explorer theo cấu trúc Mini World, bật/tắt nhóm và script, cô lập code giữa Công cụ sáng tạo và từng UI
+- [x] Gợi ý code Lua: biến theo phạm vi, trường của bảng/class, thư viện chuẩn, từ khóa, snippet, signature help, hover; tài liệu tiếng Anh hoặc tiếng Việt
+- [x] Toàn bộ API Mini World (33 module, enum, sự kiện, JSON, LoadLuaScript, Trigger): gợi ý, chữ ký hàm, hover, hộp Register event, API reference
+- [x] ID khối, vật phẩm, sinh vật, enchant, skin: hộp Insert ID, chọn lại ID, hover tên, gợi ý theo tên tham số
+- [x] Tham chiếu (CodeLens, tô sáng, đổi tên, peek), lỗi cú pháp, cảnh báo không dùng, toàn cục chưa khai báo, shadowing, code không tới được, sai số tham số, sai kiểu cơ bản; panel Problems
+- [x] Khôi phục phiên làm việc (tab, chia màn hình, con trỏ, vị trí cuộn, chỗ gập code, Explorer)
+- [x] Giao diện hai ngôn ngữ English / Tiếng Việt
+- [x] Công cụ: Image to pixel art, Code tools (Beautify / Minify / Reformat)
+- [x] Bản cài Windows (Electron, tự cập nhật)
+- [ ] Theo dõi kiểu đầy đủ (cảnh báo sai kiểu khi truyền giữa hàm, kiểu trả về)
+- [ ] Tách các tệp còn lẫn logic và giao diện (xem Kiến trúc thư mục)
 
 ## Bản quyền
 
