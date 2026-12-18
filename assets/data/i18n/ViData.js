@@ -1233,20 +1233,7 @@
     "The version must look like 1.0.0.": "Phiên bản phải có dạng 1.0.0.",
     "Choose the tool.js file.": "Hãy chọn tệp tool.js.",
     "Published “{0}” v{1}.": "Đã đăng “{0}” v{1}.",
-    "Could not publish ({0}).": "Không đăng được ({0}).",
-    "Users": "Người dùng",
-    "Search email or name": "Tìm email hoặc tên",
-    "Refresh": "Làm mới",
-    "Show users": "Xem người dùng",
-    "Everyone who has signed in. Change a role to give or take away access.": "Mọi người đã từng đăng nhập. Đổi role để cấp hoặc thu hồi quyền.",
-    "No one matches.": "Không ai khớp.",
-    "you": "bạn",
-    "last seen {0}": "lần cuối {0}",
-    "You can not change your own role.": "Bạn không thể đổi role của chính mình.",
-    "Role": "Role",
-    "Could not load users ({0}).": "Không tải được danh sách người dùng ({0}).",
-    "{0} is now {1}.": "{0} giờ là {1}.",
-    "Could not change the role ({0}).": "Không đổi được role ({0})."
+    "Could not publish ({0}).": "Không đăng được ({0})."
   });
   //#endregion
 })(window.Studio = window.Studio || {});

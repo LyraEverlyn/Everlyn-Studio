@@ -153,16 +153,12 @@
 
   function publish(o){ return S.auth.call('/tools/publish', { method: 'POST', body: o }).then(jsonOrThrow); }
   function unpublish(id){ return S.auth.call('/tools/unpublish', { method: 'POST', body: { id: id } }).then(jsonOrThrow); }
-  /** <summary>(admin) Danh sách tài khoản đã đăng nhập, q = tìm theo email / tên. → { users, me }.</summary> */
-  function users(q){ return S.auth.call('/users/list?q=' + encodeURIComponent(q || '')).then(jsonOrThrow); }
-  /** <summary>(admin) Đổi role một tài khoản: 'user' | 'tester' | 'admin'.</summary> */
-  function setRole(id, role){ return S.auth.call('/users/role', { method: 'POST', body: { id: id, role: role } }).then(jsonOrThrow); }
   //#endregion
 
   function emit(){ subs.forEach(function(f){ try { f(); } catch (e) { console.error(e); } }); }
 
   S.toolHub = {
-    list: list, installed: installed, install: install, remove: remove, publish: publish, unpublish: unpublish, users: users, setRole: setRole, boot: boot,
+    list: list, installed: installed, install: install, remove: remove, publish: publish, unpublish: unpublish, boot: boot,
     /** <summary>Phiên bản đang chạy của một công cụ (undefined = chưa chạy).</summary> */
     loadedVersion: function(id){ return loaded[id]; },
     on: function(fn){ subs.push(fn); }

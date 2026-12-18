@@ -5,15 +5,15 @@
  * - Hộp Tool options (Tools › Tool options… hoặc menu tài khoản):
  *   chưa đăng nhập = lời giải thích + nút Sign in with Google;
  *   đã đăng nhập = thẻ tài khoản (ảnh, tên, email, role), mục "Installed" (Remove), nút "Load tool list" → thẻ từng công cụ có quyền
- *   (Download / Installed / Update). Admin có thêm "Publish a tool…", Unpublish và mục "Users": tìm tài khoản, đổi role
- *   (Member / Tester / Admin; không đổi được role của chính mình) (ToolHubService.js).
+ *   (Download / Installed / Update). Admin có thêm "Publish a tool…" và Unpublish (ToolHubService.js).
+ *   Đổi role người dùng: làm tay bằng SQL trong D1 Console (theo ý người dùng, không có màn hình trong Studio).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
 (function(S){
   'use strict';
   var t = S.i18n.t, esc = S.ui.esc;
-  var state = { list: null, admin: false, loading: false, busy: {}, users: null, uq: '', uLoading: false };
+  var state = { list: null, admin: false, loading: false, busy: {} };
 
   //#region [Account button]
   function avatar(u, cls){
@@ -50,7 +50,7 @@
 
   //#region [Dialog]
   function openOptions(){
-    state.list = null; state.admin = false; state.users = null; state.uq = '';
+    state.list = null; state.admin = false;
     S.ui.dialog({ title: 'Tool options', wide: true, html: '<div class="tlo" id="tlo"></div>', onOpen: function(){ draw(); }, onClose: function(){ state.list = null; } });
     if (S.auth.user()) S.auth.refresh().then(draw);
   }
@@ -104,52 +104,9 @@
         '<div class="tlo-sec"><span>' + esc(t('Installed')) + '</span></div>' + instHtml +
         '<div class="tlo-sec"><span>' + esc(t('Available for you')) + '</span>' +
           (state.admin ? '<button class="btn btn-sm" data-tlo="publish"><i class="fa-solid fa-upload"></i>' + esc(t('Publish a tool…')) + '</button>' : '') +
-          '<button class="btn btn-sm" data-tlo="load"' + (state.loading ? ' disabled' : '') + '><i class="fa-solid fa-rotate"></i>' + esc(t('Load tool list')) + '</button></div>' + avail +
-        (u.role === 'admin' ? usersHtml() : '');
+          '<button class="btn btn-sm" data-tlo="load"' + (state.loading ? ' disabled' : '') + '><i class="fa-solid fa-rotate"></i>' + esc(t('Load tool list')) + '</button></div>' + avail;
     });
   }
-
-  function usersHtml(){
-    var head = '<div class="tlo-sec"><span>' + esc(t('Users')) + '</span>' +
-      (state.users ? '<div class="field search tlo-uq"><input id="tloUq" spellcheck="false" placeholder="' + esc(t('Search email or name')) + '" value="' + esc(state.uq) + '"><i class="fa-solid fa-magnifying-glass"></i></div>' : '') +
-      '<button class="btn btn-sm" data-tlo="users"' + (state.uLoading ? ' disabled' : '') + '><i class="fa-solid fa-users"></i>' + esc(t(state.users ? 'Refresh' : 'Show users')) + '</button></div>';
-    if (!state.users) return head + '<p class="tlo-none">' + esc(t('Everyone who has signed in. Change a role to give or take away access.')) + '</p>';
-    if (!state.users.length) return head + '<p class="tlo-none">' + esc(t('No one matches.')) + '</p>';
-    var opts = [['user', 'Member'], ['tester', 'Tester'], ['admin', 'Admin']];
-    return head + '<div class="tlo-users">' + state.users.map(function(x){
-      var me = x.id === state.me, busy = state.busy['u:' + x.id];
-      return '<div class="tlo-user" data-uid="' + esc(x.id) + '">' + avatar(x, 'tlo-uavt') + '<div class="tlo-txt"><b>' + esc(x.name) + (me ? ' <small class="tlo-you">(' + esc(t('you')) + ')</small>' : '') + '</b><small>' + esc(x.email) + ' · ' + esc(t('last seen {0}', new Date(x.lastLogin * 1000).toLocaleDateString())) + '</small></div>' +
-        '<div class="field tlo-rsel"><select data-tlo-role' + (me || busy ? ' disabled' : '') + ' title="' + esc(me ? t('You can not change your own role.') : t('Role')) + '">' +
-        opts.map(function(o){ return '<option value="' + o[0] + '"' + (x.role === o[0] ? ' selected' : '') + '>' + esc(t(o[1])) + '</option>'; }).join('') + '</select></div></div>';
-    }).join('') + '</div>';
-  }
-
-  var uqTimer = 0;
-  function loadUsers(){
-    state.uLoading = true; draw();
-    return S.toolHub.users(state.uq).then(function(j){ state.users = j.users || []; state.me = j.me; }, function(e){ S.ui.toast(t('Could not load users ({0}).', e.code || e.message), 'err'); })
-      .then(function(){
-        state.uLoading = false;
-        var had = document.activeElement && document.activeElement.id === 'tloUq';
-        draw();
-        if (had) setTimeout(function(){ var i = document.getElementById('tloUq'); if (i) { i.focus(); i.setSelectionRange(i.value.length, i.value.length); } }, 60);
-      });
-  }
-  document.addEventListener('input', function(e){
-    if (e.target.id !== 'tloUq') return;
-    state.uq = e.target.value; clearTimeout(uqTimer); uqTimer = setTimeout(loadUsers, 350);
-  });
-  document.addEventListener('change', function(e){
-    var sel = e.target.closest && e.target.closest('[data-tlo-role]');
-    if (!sel || !box() || !box().contains(sel)) return;
-    var id = sel.closest('.tlo-user').dataset.uid, x = (state.users || []).filter(function(u){ return u.id === id; })[0];
-    state.busy['u:' + id] = 1;
-    S.toolHub.setRole(id, sel.value).then(function(j){
-      if (x) x.role = j.user.role;
-      S.ui.toast(t('{0} is now {1}.', j.user.name, roleName(j.user.role)), 'ok');
-    }, function(e){ S.ui.toast(t('Could not change the role ({0}).', e.code || e.message), 'err'); })
-      .then(function(){ delete state.busy['u:' + id]; draw(); });
-  });
 
   function loadList(){
     state.loading = true; draw();
@@ -165,7 +122,6 @@
     if (a === 'signin') { S.auth.signIn().then(function(u){ if (u) openOptions(); }); return; }
     if (a === 'signout') { S.auth.signOut(); return; }
     if (a === 'load') return loadList();
-    if (a === 'users') return loadUsers();
     if (a === 'publish') return publishForm();
     if (a === 'install') {
       var info = state.list.filter(function(x){ return x.id === id; })[0];

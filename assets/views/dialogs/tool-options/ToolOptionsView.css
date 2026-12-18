@@ -43,18 +43,6 @@
 .tlo-empty p{max-width:420px;margin:0;color:var(--muted);line-height:1.55}
 /* #endregion */
 
-/* #region [Users] admin: tìm tài khoản, đổi role */
-.tlo-uq{width:220px}
-.tlo-uq input{height:26px}
-.tlo-users{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:12px;background:var(--surface);overflow:hidden}
-.tlo-user{display:flex;align-items:center;gap:12px;padding:8px 12px;border-top:1px solid var(--line-soft)}
-.tlo-user:first-child{border-top:0}
-.tlo-uavt{display:inline-grid;place-items:center;flex:none;width:30px;height:30px;border-radius:50%;object-fit:cover}
-.tlo-txt .tlo-you{display:inline;color:var(--faint);font-weight:400}
-.tlo-rsel{flex:none;width:140px}
-.tlo-rsel select{height:28px}
-/* #endregion */
-
 /* #region [Publish form] */
 .tlo-form textarea{width:100%;padding:6px 10px;border:1px solid var(--line);border-bottom:2px solid var(--line);border-radius:5px;background:var(--input);color:var(--text);font:inherit;outline:none;resize:vertical}
 .tlo-form textarea:focus{border-bottom-color:var(--lav)}
