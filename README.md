@@ -2,85 +2,85 @@
 
 IDE web chỉ dành cho Lua của Mini World. HTML/CSS/JS tĩnh, không có bước build (`.nojekyll`).
 Bố cục lấy cảm hứng từ màn hình "Get started" của Visual Studio, giao diện theo phong cách Lyra Night.
-Hai ngôn ngữ giao diện: English và Tiếng Việt, chọn trong Editor settings › Language (đổi ngay, không cần tải lại). Chữ gốc viết bằng tiếng Anh trong code qua `S.i18n.t()` / `tn()`, bản dịch nằm trong `assets/js/i18n/vi.js` (khóa = chữ tiếng Anh). Ngôn ngữ tài liệu (gợi ý, hover, sự kiện, Tra cứu API) là một cài đặt riêng ở cùng tab. Tên khối/vật phẩm/sinh vật chưa có bản dịch nên dùng chung. Menu có sẵn của Monaco (chuột phải trong vùng code, Ctrl+F) vẫn là tiếng Anh. Thêm `?i18n-missing` vào URL để gom chuỗi chưa dịch vào `Studio.i18n.missing`.
+Hai ngôn ngữ giao diện: English và Tiếng Việt, chọn trong Editor settings › Language (đổi ngay, không cần tải lại). Chữ gốc viết bằng tiếng Anh trong code qua `S.i18n.t()` / `tn()`, bản dịch nằm trong `assets/data/i18n/ViData.js` (khóa = chữ tiếng Anh). Ngôn ngữ tài liệu (gợi ý, hover, sự kiện, Tra cứu API) là một cài đặt riêng ở cùng tab. Tên khối/vật phẩm/sinh vật chưa có bản dịch nên dùng chung. Menu có sẵn của Monaco (chuột phải trong vùng code, Ctrl+F) vẫn là tiếng Anh. Thêm `?i18n-missing` vào URL để gom chuỗi chưa dịch vào `Studio.i18n.missing`.
 
 Chạy thử: mở bằng một web server tĩnh bất kỳ (vd `python -m http.server`), hoặc bật GitHub Pages cho nhánh `main`.
 Dự án và script được lưu trên máy người dùng: tạo dự án = tạo một thư mục (kèm `.everlyn/project.json` mô tả dự án), Ctrl+S ghi thẳng vào tệp. Dự án mới nằm mặc định trong `Documents/Everlyn Studio/<tên dự án>`: lần đầu người dùng xác nhận thư mục một lần (hộp chọn mở sẵn ở Documents, vì trình duyệt không cho tự ghi), handle được nhớ trong IndexedDB (bản ghi `__home__`), lần sau tạo thẳng không hỏi; đổi được bằng nút Change… trong hộp tạo dự án. Mọi hộp chọn tệp/thư mục khác cũng mở ở Documents. Code KHÔNG bao giờ được lưu trong trình duyệt (trình duyệt chỉ nhớ danh sách gần đây, handle và cài đặt). Cần Chrome, Edge hoặc Opera (File System Access API); trình duyệt khác (Firefox, Safari, Brave chưa bật cờ) bị chặn tạo/mở dự án và được hướng dẫn cách bật. Dự án cũ còn lưu trong trình duyệt được nhắc chuyển ra máy (hoặc tải bản sao lưu .mwproj). Thanh trạng thái cho biết đã lưu / chưa lưu / đang lưu / lưu lỗi (kèm cách khắc phục) / mất quyền; có tự lưu (tắt, sau 1 giây, khi rời editor); tệp bị sửa hoặc xóa bởi chương trình khác được phát hiện khi quay lại cửa sổ (so sánh, ghi đè hoặc dùng bản trên đĩa).
 "Remove from list" chỉ gỡ khỏi danh sách gần đây, không xóa tệp trên máy.
 
 ```
-index.html                                          Màn hình Get started + khung editor (Monaco 0.52 từ cdnjs)
-desktop/                                            Bản Windows .exe (Electron): main.js, preload.js, offline.html; build qua GitHub Actions → Releases
-assets/index.js                                     Khởi động (nạp cuối)
-assets/index.css                                    Bố cục trang, chuyển màn hình, responsive
+index.html                                                Màn hình Get started + khung editor (Monaco 0.52 từ cdnjs)
+desktop/                                                  Bản Windows .exe (Electron): main.js, preload.js, offline.html; build qua GitHub Actions → Releases
+assets/index.js                                           Khởi động (nạp cuối)
+assets/index.css                                          Bố cục trang, chuyển màn hình, responsive
 
 # assets/data/: ≈ Models, dữ liệu thuần
-assets/data/ids/<loại>.json                         ID khối, vật phẩm, sinh vật, enchant, skin (JSON thường, tải khi cần)
-assets/data/lua/_lua-lib.js                         Dữ liệu Lua 5.1 của sandbox: từ khóa, snippet, hàm toàn cục, thư viện chuẩn (mô tả tiếng Anh + tiếng Việt)
-assets/data/i18n/vi.js                              Từ điển tiếng Việt cho giao diện
-assets/img/protected/logo.bin                       Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo). Giữ nguyên đường dẫn: Worker lấy tệp theo đúng chỗ này
+assets/data/ids/<loại>.json                               ID khối, vật phẩm, sinh vật, enchant, skin (JSON thường, tải khi cần)
+assets/data/lua/LuaLibData.js                             Dữ liệu Lua 5.1 của sandbox: từ khóa, snippet, hàm toàn cục, thư viện chuẩn (mô tả tiếng Anh + tiếng Việt)
+assets/data/i18n/ViData.js                                Từ điển tiếng Việt cho giao diện
+assets/img/protected/logo.bin                             Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo). Giữ nguyên đường dẫn: Worker lấy tệp theo đúng chỗ này
 
 # assets/services/: ≈ Services, logic không vẽ giao diện
-assets/services/analysis/_diagnostics.js            Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
-assets/services/analysis/_folding.js                Thu gọn code: --#region / --#endregion, khối chú thích --- và --[[ ]], thân function/if/for/while/do/repeat, bảng nhiều dòng
-assets/services/analysis/_intellisense.js           Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
-assets/services/analysis/_symbols.js                Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
-assets/services/core/_disk.js                       Ghi tệp an toàn, quyền truy cập, lỗi → nguyên nhân + cách khắc phục, trình duyệt không hỗ trợ
-assets/services/core/_i18n.js                       Ngôn ngữ giao diện: t()/tn(), dịch chữ tĩnh của index.html, báo module vẽ lại khi đổi
-assets/services/core/_logo.js                       Lấy logo mã hóa qua Worker, vẽ lên canvas[data-logo] + favicon; lỗi thì giữ icon mặt trăng
-assets/services/core/_store.js                      IndexedDB: danh sách gần đây, handle thư mục/tệp (không lưu code)
-assets/services/core/_theme.js                      Danh sách lớp theme + Combo, áp lựa chọn đã lưu (nạp đồng bộ trong <head> để không nháy màu)
-assets/services/lua/_lua-parse.js                   Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
-assets/services/lua/_lua-types.js                   Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
-assets/services/mw/_api-session.js                  Phiên dữ liệu API với Worker everlyn-api: màn hình load, Turnstile, khoá phiên non-extractable, tải fragment mã hoá theo phiên
-assets/services/mw/_mw-api.js                       Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ các fragment đã giải mã của phiên
-assets/services/mw/_mw-colors.js                    Màu theo ý nghĩa (semantic tokens): API Mini World (module, hàm, hằng số, tên sự kiện) và tên trong code Lua (biến local, tham số, self, hàm khai báo / gọi, toàn cục, field, thư viện Lua)
-assets/services/mw/_mw-events.js                    API sự kiện Mini World (fragment mã hoá theo phiên từ Worker everlyn-api, chỉ giữ trong bộ nhớ; module ít dùng tải khi code nhắc tới): gợi ý tên sự kiện, tham số hàm xử lý, hover; nút Event trên thanh dưới editor hoặc Ctrl+Alt+E (đổi được trong Editor settings) chèn khung đăng ký sự kiện
-assets/services/project/_scopes.js                  Phạm vi code Mini World (Công cụ sáng tạo / từng UI), definition + references trong cùng phạm vi
-assets/services/project/_workspace.js               Dự án trên ổ đĩa (File System Access API), phát hiện tệp bị sửa/thêm/xóa ở ngoài
+assets/services/analysis/DiagnosticService.js             Lỗi và cảnh báo (luật bên dưới), marker của Monaco, quick fix (Ctrl+.), mục Problems trong Editor settings
+assets/services/analysis/FoldingService.js                Thu gọn code: --#region / --#endregion, khối chú thích --- và --[[ ]], thân function/if/for/while/do/repeat, bảng nhiều dòng
+assets/services/analysis/IntellisenseService.js           Gợi ý code, gợi ý sau . và :, signature help, hover; provider cắm thêm (API Mini World, ID sau này)
+assets/services/analysis/SymbolService.js                 Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
+assets/services/core/DiskService.js                       Ghi tệp an toàn, quyền truy cập, lỗi → nguyên nhân + cách khắc phục, trình duyệt không hỗ trợ
+assets/services/core/I18nService.js                       Ngôn ngữ giao diện: t()/tn(), dịch chữ tĩnh của index.html, báo module vẽ lại khi đổi
+assets/services/core/LogoService.js                       Lấy logo mã hóa qua Worker, vẽ lên canvas[data-logo] + favicon; lỗi thì giữ icon mặt trăng
+assets/services/core/StoreService.js                      IndexedDB: danh sách gần đây, handle thư mục/tệp (không lưu code)
+assets/services/core/ThemeService.js                      Danh sách lớp theme + Combo, áp lựa chọn đã lưu (nạp đồng bộ trong <head> để không nháy màu)
+assets/services/lua/LuaParserService.js                   Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
+assets/services/lua/LuaTypeService.js                     Suy luận kiểu (bảng, class qua setmetatable, chuỗi, hàm và kiểu trả về), gộp toàn cục của mọi script cùng phạm vi
+assets/services/mw/ApiSessionService.js                   Phiên dữ liệu API với Worker everlyn-api: màn hình load, Turnstile, khoá phiên non-extractable, tải fragment mã hoá theo phiên
+assets/services/mw/MwApiService.js                        Dựng kiểu cho toàn bộ API Mini World (module, enum, JSON/LoadLuaScript…) từ các fragment đã giải mã của phiên
+assets/services/mw/MwColorService.js                      Màu theo ý nghĩa (semantic tokens): API Mini World (module, hàm, hằng số, tên sự kiện) và tên trong code Lua (biến local, tham số, self, hàm khai báo / gọi, toàn cục, field, thư viện Lua)
+assets/services/mw/MwEventService.js                      API sự kiện Mini World (fragment mã hoá theo phiên từ Worker everlyn-api, chỉ giữ trong bộ nhớ; module ít dùng tải khi code nhắc tới): gợi ý tên sự kiện, tham số hàm xử lý, hover; nút Event trên thanh dưới editor hoặc Ctrl+Alt+E (đổi được trong Editor settings) chèn khung đăng ký sự kiện
+assets/services/project/ScopeService.js                   Phạm vi code Mini World (Công cụ sáng tạo / từng UI), definition + references trong cùng phạm vi
+assets/services/project/WorkspaceService.js               Dự án trên ổ đĩa (File System Access API), phát hiện tệp bị sửa/thêm/xóa ở ngoài
 
 # assets/views/<màn hình>/: ≈ Views, JS + CSS của từng màn hình; shared/ = dùng chung
-assets/views/dialogs/api-loading/*.css              CSS: api-gate
-assets/views/dialogs/api-reference/*.css            CSS: api-ref
-assets/views/dialogs/api-reference/_mw-ref.js       Hộp API reference (menu API, Ctrl+Alt+R): tra cứu module, sự kiện, enum, ID, mã màu rồi chèn vào code
-assets/views/dialogs/browser-blocked/*.css          CSS: disk
-assets/views/dialogs/insert-id/*.css                CSS: id-picker
-assets/views/dialogs/insert-id/_mw-ids.js           ID khối, vật phẩm, sinh vật (assets/data/ids/*.json, tải khi cần): hộp Insert ID (nút # ID hoặc Ctrl+Alt+I, đổi được), chọn lại ID của số dưới con trỏ, hover tên, gợi ý theo tên ở tham số blockid/itemid/actorid
-assets/views/dialogs/register-event/*.css           CSS: event-form
-assets/views/dialogs/settings/*.css                 CSS: settings
-assets/views/dialogs/settings/_settings.js          Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap; tab Features bật/tắt mọi tính năng nhỏ (có ô tìm); xuất/nhập toàn bộ cài đặt .json
-assets/views/dialogs/themes/*.css                   CSS: syntax · theme-picker
-assets/views/dialogs/themes/_syntax.js              Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
-assets/views/editor/*.css                           CSS: color-codes · groups · gutter-marks · indent-guides · op-symbols · tabs
-assets/views/editor/_color-codes.js                 Mã màu chữ Mini World trong chuỗi (#W #R #c…): ô màu, bảng chọn màu, tô màu chữ phía sau
-assets/views/editor/_editorbar.js                   Thanh dưới mỗi nhóm editor: zoom, số lỗi/cảnh báo, nút Event, # ID
-assets/views/editor/_editors.js                     Nhóm editor chia màn hình, tab (xem trước, ghim, kéo thả), Monaco, lưu tệp, lưu bố cục theo dự án
-assets/views/editor/_gutter-marks.js                Biểu tượng lỗi/cảnh báo cạnh số dòng, bấm để xem vấn đề
-assets/views/editor/_indent-guides.js               Vạch thụt lề theo code thật (mọi số dấu cách)
-assets/views/editor/_op-symbols.js                  Vẽ toán tử thành ký hiệu dễ nhìn + tự sửa => / =<
-assets/views/editor/_smart-enter.js                 Enter hiểu Lua: tự thêm end/until, dấu phẩy trong bảng
-assets/views/problems/*.css                         CSS: problems
-assets/views/problems/_problems.js                  Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
-assets/views/shared/*.css                           CSS: base · button · dialog · field · logo · menu · settings-dialog · toast
-assets/views/shared/_settings-dialog.js             Khung chung cho hộp cài đặt (Editor settings, Themes): đầu hộp có ô tìm, tab dọc, thanh Save
-assets/views/shared/_ui.js                          Toast, dialog, menu nổi (tự dịch nhãn)
-assets/views/shell/*.css                            CSS: activity · explorer · menubar · statusbar
-assets/views/shell/_shell.js                        Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
-assets/views/start/*.css                            CSS: actions · header · recent · resume
-assets/views/start/_actions.js                      Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
-assets/views/start/_recent.js                       Thẻ dự án gần đây: nhóm theo ngày, lọc, tìm, ghim, xóa
+assets/views/dialogs/api-loading/*.css                    CSS: ApiLoadingView
+assets/views/dialogs/api-reference/*.css                  CSS: ApiReferenceView
+assets/views/dialogs/api-reference/ApiReferenceView.js    Hộp API reference (menu API, Ctrl+Alt+R): tra cứu module, sự kiện, enum, ID, mã màu rồi chèn vào code
+assets/views/dialogs/browser-blocked/*.css                CSS: BrowserBlockedView
+assets/views/dialogs/insert-id/*.css                      CSS: InsertIdView
+assets/views/dialogs/insert-id/InsertIdView.js            ID khối, vật phẩm, sinh vật (assets/data/ids/*.json, tải khi cần): hộp Insert ID (nút # ID hoặc Ctrl+Alt+I, đổi được), chọn lại ID của số dưới con trỏ, hover tên, gợi ý theo tên ở tham số blockid/itemid/actorid
+assets/views/dialogs/register-event/*.css                 CSS: RegisterEventView
+assets/views/dialogs/settings/*.css                       CSS: SettingsView
+assets/views/dialogs/settings/SettingsView.js             Cài đặt vùng code: font có sẵn (Google Fonts) + font tự nhập, cỡ chữ theo nấc, zoom, minimap, wrap; tab Features bật/tắt mọi tính năng nhỏ (có ô tìm); xuất/nhập toàn bộ cài đặt .json
+assets/views/dialogs/themes/*.css                         CSS: SyntaxColorsView · ThemePickerView
+assets/views/dialogs/themes/SyntaxColorsView.js           Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
+assets/views/editor/*.css                                 CSS: ColorCodesView · EditorGroupsView · EditorTabsView · GutterMarksView · IndentGuidesView · OpSymbolsView
+assets/views/editor/ColorCodesView.js                     Mã màu chữ Mini World trong chuỗi (#W #R #c…): ô màu, bảng chọn màu, tô màu chữ phía sau
+assets/views/editor/EditorBarView.js                      Thanh dưới mỗi nhóm editor: zoom, số lỗi/cảnh báo, nút Event, # ID
+assets/views/editor/EditorView.js                         Nhóm editor chia màn hình, tab (xem trước, ghim, kéo thả), Monaco, lưu tệp, lưu bố cục theo dự án
+assets/views/editor/GutterMarksView.js                    Biểu tượng lỗi/cảnh báo cạnh số dòng, bấm để xem vấn đề
+assets/views/editor/IndentGuidesView.js                   Vạch thụt lề theo code thật (mọi số dấu cách)
+assets/views/editor/OpSymbolsView.js                      Vẽ toán tử thành ký hiệu dễ nhìn + tự sửa => / =<
+assets/views/editor/SmartEnterView.js                     Enter hiểu Lua: tự thêm end/until, dấu phẩy trong bảng
+assets/views/problems/*.css                               CSS: ProblemsView
+assets/views/problems/ProblemsView.js                     Panel Problems của cả dự án (Ctrl+Shift+M) + nút đếm lỗi trên thanh trạng thái
+assets/views/shared/*.css                                 CSS: BaseStyle · ButtonStyle · DialogStyle · FieldStyle · LogoStyle · MenuStyle · SettingsDialogView · ToastStyle
+assets/views/shared/SettingsDialogView.js                 Khung chung cho hộp cài đặt (Editor settings, Themes): đầu hộp có ô tìm, tab dọc, thanh Save
+assets/views/shared/UiView.js                             Toast, dialog, menu nổi (tự dịch nhãn)
+assets/views/shell/*.css                                  CSS: ActivityBarView · ExplorerView · MenuBarView · StatusBarView
+assets/views/shell/ShellView.js                           Explorer theo cấu trúc Mini World (checkbox bật/tắt), tìm trong dự án, menu, phím tắt
+assets/views/start/*.css                                  CSS: RecentView · ResumeView · StartActionsView · StartHeaderView
+assets/views/start/StartActionsView.js                    Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
+assets/views/start/RecentView.js                          Thẻ dự án gần đây: nhóm theo ngày, lọc, tìm, ghim, xóa
 
 # assets/tools/<công cụ>/: thư mục riêng, mỗi công cụ tự chứa JS + CSS
-assets/tools/code-tools/_code-tools.css             Giao diện hộp Code tools
-assets/tools/code-tools/_code-tools.js              Chuột phải trong editor: Beautify / Minify / Reformat đoạn code hoặc cả tệp
-assets/tools/pixel-art/_pixel-art.css               Giao diện tab Image to pixel art
-assets/tools/pixel-art/_pixel-art.js                Menu Tools › Image to pixel art (Ctrl+Alt+P, đổi được): tab công cụ biến ảnh thành script Lua dựng tranh bằng khối màu, lưu thẳng vào Công cụ sáng tạo
+assets/tools/code-tools/CodeToolsTool.css                 Giao diện hộp Code tools
+assets/tools/code-tools/CodeToolsTool.js                  Chuột phải trong editor: Beautify / Minify / Reformat đoạn code hoặc cả tệp
+assets/tools/pixel-art/PixelArtTool.css                   Giao diện tab Image to pixel art
+assets/tools/pixel-art/PixelArtTool.js                    Menu Tools › Image to pixel art (Ctrl+Alt+P, đổi được): tab công cụ biến ảnh thành script Lua dựng tranh bằng khối màu, lưu thẳng vào Công cụ sáng tạo
 
 # assets/themes/: chỗ DUY NHẤT có mã màu
-assets/themes/studio-night.css                      Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
-assets/themes/interface/<ten>.css                   Interface khác: chỉ ghi đè biến giao diện
-assets/themes/background/<ten>.css                  Nền vùng code
-assets/themes/code/<ten>.css                        Màu chữ code
+assets/themes/studio-night.css                            Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
+assets/themes/interface/<ten>.css                         Interface khác: chỉ ghi đè biến giao diện
+assets/themes/background/<ten>.css                        Nền vùng code
+assets/themes/code/<ten>.css                              Màu chữ code
 ```
 
 File màu cú pháp (Themes › Syntax colors › Export .json) là JSON: `{ "format": "everlyn-studio-syntax", "version": 1, "name", "tokens": { "bool": { "color": "#FF3366", "bold": true, "italic": false, "underline": false } } }`. Loại nào không có trong `tokens` thì theo bộ Code colors đang dùng.
@@ -101,7 +101,7 @@ Giống trong game, code ở các nơi khác nhau **không thấy nhau**: Creati
 
 `_G` được hiểu như trong Lua: `_G.x`, `_G["x"]` và `function _G.x()` chính là toàn cục `x` (gợi ý sau `_G.`, tham chiếu, đổi tên, không báo "chưa khai báo"). Mỗi phạm vi có `_G` riêng nên `_G` của Creative Tools không thấy toàn cục của UI và ngược lại. Viết `local _G = ...` thì `_G` là biến thường.
 
-API Mini World lấy qua phiên của Worker everlyn-api (assets/services/mw/_api-session.js: một ngôn ngữ tài liệu mỗi phiên, mã hoá theo phiên, tải theo tầng): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). `Player` và `Creature` dùng được mọi hàm của `Actor` (như ví dụ chính thức `Player:getPosition(playerId)`). `GameRule` có các thuộc tính đọc/ghi thẳng (`GameRule.Weather = 2`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
+API Mini World lấy qua phiên của Worker everlyn-api (assets/services/mw/ApiSessionService.js: một ngôn ngữ tài liệu mỗi phiên, mã hoá theo phiên, tải theo tầng): 33 module, hằng số, `JSON`/`LoadLuaScript`/`printtag`/`warn`, lớp nội bộ của khối lệnh trực quan `Trigger` (`Trigger:wait`, `Trigger.Actor:getPosition`...) và `threadpool` (`wait`, `work`). `Player` và `Creature` dùng được mọi hàm của `Actor` (như ví dụ chính thức `Player:getPosition(playerId)`). `GameRule` có các thuộc tính đọc/ghi thẳng (`GameRule.Weather = 2`). Hàm được dữ liệu đánh dấu nội bộ (chưa rõ công dụng) vẫn có trong gợi ý nhưng xếp cuối và ghi "internal".
 
 ## Lỗi, cảnh báo và tham chiếu
 
@@ -128,11 +128,11 @@ Tham chiếu: biến cục bộ theo phạm vi từ vựng, tên toàn cục tr�
 
 ## Cấu trúc CSS
 
-Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `_theme.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `_theme.js`). Giao diện gồm 3 lớp: **Interface** (`themes/<ten>.css`, biến giao diện), **Background** (`themes/background/<ten>.css`: `--ed-base`, `--ed-bg`, `--ed-line`, `--ed-sel`, `--ed-gutter*`, `--ed-cursor`) và **Code colors** (`themes/code/<ten>.css`: `--ed-fg`, `--ed-comment`, `--ed-keyword`, `--ed-string`, `--ed-number`, `--ed-func`, `--ed-global`, `--ed-op`). Người dùng chọn cả bộ theo **Combo** (`COMBOS` trong `_theme.js`) hoặc chọn lẻ từng lớp. Mặc định (Studio Night + Night sky + Lavender) nằm trong `studio-night.css`. Thêm một lựa chọn: tạo file CSS ở đúng thư mục rồi khai báo trong `LAYERS` (và `COMBOS` nếu muốn) của `_theme.js`.
+Thứ tự nạp trong HTML: theme → components → module-components → bố cục trang, rồi `ThemeService.js` thêm theme đang chọn vào cuối. Chỉ file trong `themes/` được chứa mã màu (riêng màu mẫu của hộp chọn nằm trong `ThemeService.js`). Giao diện gồm 3 lớp: **Interface** (`themes/<ten>.css`, biến giao diện), **Background** (`themes/background/<ten>.css`: `--ed-base`, `--ed-bg`, `--ed-line`, `--ed-sel`, `--ed-gutter*`, `--ed-cursor`) và **Code colors** (`themes/code/<ten>.css`: `--ed-fg`, `--ed-comment`, `--ed-keyword`, `--ed-string`, `--ed-number`, `--ed-func`, `--ed-global`, `--ed-op`). Người dùng chọn cả bộ theo **Combo** (`COMBOS` trong `ThemeService.js`) hoặc chọn lẻ từng lớp. Mặc định (Studio Night + Night sky + Lavender) nằm trong `studio-night.css`. Thêm một lựa chọn: tạo file CSS ở đúng thư mục rồi khai báo trong `LAYERS` (và `COMBOS` nếu muốn) của `ThemeService.js`.
 
 ## Quy ước đặt tên
 
-File CSS/JS cùng tên với file HTML mà nó thuộc về (`index.html` → `index.css`, `index.js`). File con hoặc thành phần dùng kèm có dấu `_` ở đầu (`_shell.js`).
+File CSS/JS cùng tên với file HTML mà nó thuộc về (`index.html` → `index.css`, `index.js`). File con hoặc thành phần dùng kèm có dấu `_` ở đầu (`ShellView.js`).
 
 ## Phiên bản tệp (chống cache)
 
@@ -148,7 +148,7 @@ Mọi `<link>`/`<script>` trỏ tới `assets/` trong `index.html` có đuôi `?
 
 ## Logo mã hóa
 
-Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `_logo.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (cùng định dạng mảnh WebP xáo trộn) và vẽ lên canvas. Worker cần: cho phép trang `/Everlyn-Studio/` với ảnh `logo`, tải `logo.bin` từ repo Everlyn-Studio và giải mã bằng `env.LOGO_KEY`. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
+Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `LogoService.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (cùng định dạng mảnh WebP xáo trộn) và vẽ lên canvas. Worker cần: cho phép trang `/Everlyn-Studio/` với ảnh `logo`, tải `logo.bin` từ repo Everlyn-Studio và giải mã bằng `env.LOGO_KEY`. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
 
 ## Lộ trình
 

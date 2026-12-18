@@ -1,12 +1,12 @@
 /**
  * <summary>
  * [Theme] Studio Night – theme gốc của Everlyn Studio, lấy màu từ chế độ tối của Lyra Night (nền xanh đêm, nhấn tím oải hương và vàng).
- * Định nghĩa MỌI biến màu của IDE, kể cả màu cho Monaco (_shell.js đọc các biến --ed-*).
- * Giao diện gồm 3 lớp, chọn độc lập hoặc theo Combo (khai báo trong assets/services/core/_theme.js):
+ * Định nghĩa MỌI biến màu của IDE, kể cả màu cho Monaco (ShellView.js đọc các biến --ed-*).
+ * Giao diện gồm 3 lớp, chọn độc lập hoặc theo Combo (khai báo trong assets/services/core/ThemeService.js):
  * - Interface: themes/<ten>.css, chỉ ghi đè biến giao diện.
  * - Background: themes/background/<ten>.css, nền vùng code (--ed-base, --ed-bg, --ed-line, --ed-sel, --ed-gutter*, --ed-cursor).
  * - Code colors: themes/code/<ten>.css, màu chữ của code (--ed-fg, --ed-comment, --ed-keyword...).
- * Mặc định (Night sky + Lavender) là các --ed-* trong file này. Mọi lớp nạp SAU file này, qua _theme.js.
+ * Mặc định (Night sky + Lavender) là các --ed-* trong file này. Mọi lớp nạp SAU file này, qua ThemeService.js.
  * </summary>
  */
 
@@ -33,7 +33,7 @@
   --status:#2B2F7A; --on-status:#EEF0FF;
   /* Background mặc định "Night sky": nền vùng code (Monaco đọc qua getComputedStyle). --ed-base: dark | light */
   --ed-base:dark; --ed-bg:#14162E; --ed-line:#1B1E40; --ed-sel:#3A3F8A; --ed-gutter:#5C5F8C; --ed-gutter-on:#CFC7FF; --ed-cursor:#FFC94D;
-  /* Vạch thụt dòng (_indent-guides.js): vàng nhạt, khối chứa con trỏ vàng đậm. Nền sáng ghi đè bằng vàng sẫm */
+  /* Vạch thụt dòng (IndentGuidesView.js): vàng nhạt, khối chứa con trỏ vàng đậm. Nền sáng ghi đè bằng vàng sẫm */
   --ed-guide:rgba(255,201,77,.26); --ed-guide-on:rgba(255,201,77,.8);
   /* Code colors mặc định "Lavender": màu chữ của code */
   --ed-fg:#E6E8FA; --ed-comment:#6E8A74; --ed-keyword:#B6AAFF; --ed-string:#F2C287; --ed-number:#9BE3B5; --ed-func:#8FB2FF; --ed-global:#FF9FC8; --ed-op:#C9CBEA;

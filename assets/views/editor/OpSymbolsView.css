@@ -1,0 +1,23 @@
+/**
+ * <summary>
+ * [Op symbols] Vẽ toán tử Lua nhiều ký tự thành ký hiệu (OpSymbolsView.js). Chỉ là phần hiển thị:
+ * chữ gốc vẫn nằm đó nhưng trong suốt (giữ đúng bề rộng cột cho con trỏ), ký hiệu vẽ đè bằng ::after cùng màu token.
+ * Không đặt màu ở đây: ký hiệu dùng màu của bộ màu code (currentColor).
+ * </summary>
+ */
+
+/* #region [Base] */
+.monaco-editor .view-line .ops-sym{position:relative;-webkit-text-fill-color:transparent}
+.monaco-editor .view-line .ops-sym::after{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  -webkit-text-fill-color:currentColor;pointer-events:none;white-space:pre}
+/* #endregion */
+
+/* #region [Symbols] */
+.monaco-editor .view-line .ops-eq::after{content:'=';transform:scaleX(1.9)}   /* ==  bằng nhau: một dấu = dài */
+.monaco-editor .view-line .ops-ne::after{content:'\2260';transform:scale(1.25)} /* ~=  ≠ */
+.monaco-editor .view-line .ops-le::after{content:'\2264';transform:scale(1.25)} /* <=  ≤ */
+.monaco-editor .view-line .ops-ge::after{content:'\2265';transform:scale(1.25)} /* >=  ≥ */
+.monaco-editor .view-line .ops-cat::after{content:'\00B7\00B7'}                 /* ..  nối chuỗi: hai chấm giữa dòng (chỉ khi bật opDots) */
+.monaco-editor .view-line .ops-va::after{content:'\00B7\00B7\00B7'}             /* ... */
+.monaco-editor .view-line .ops-dc::after{content:'\2237';transform:scale(1.25)} /* ::  ∷ */
+/* #endregion */
