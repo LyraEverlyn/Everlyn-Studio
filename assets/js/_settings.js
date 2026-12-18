@@ -90,7 +90,7 @@
       { k: 'wrap', name: 'Word wrap', note: 'Wrap long lines to fit the editor (Alt+Z)' },
       { k: 'lineNumbers', name: 'Line numbers', note: 'Numbers on the left of each line' },
       { k: 'clearNumbers', name: 'Clear line numbers', note: 'Brighter line numbers, and the number of the line you are on is bold' },
-      { k: 'panelGap', name: 'Separate Explorer and code', note: 'The Explorer and the code area are two rounded panels with a clear gap between them' },
+      { k: 'panelGap', name: 'Separate Explorer and code', note: 'A thin line between the Explorer and the code area' },
       { k: 'gutterLine', name: 'Line between numbers and code', note: 'A clear vertical line that separates the line numbers from the code' },
       { k: 'gutterIcons', name: 'Problem icons beside lines', note: 'A red X or a yellow triangle right before the line number of lines with an error or a warning. Click it to open the problem' },
       { k: 'folding', name: 'Code folding', note: 'Arrows beside functions, ifs, loops and --#region to fold them' },

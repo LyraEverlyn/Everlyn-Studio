@@ -204,7 +204,7 @@
   function gutterClasses(){
     document.body.classList.toggle('ed-clear-nums', S.settings.get('clearNumbers') !== false);
     document.body.classList.toggle('ed-gutter-line', S.settings.get('gutterLine') !== false);
-    document.body.classList.toggle('sh-panels', S.settings.get('panelGap') !== false); // Explorer và code thành hai khung riêng (shell/_explorer.css)
+    document.body.classList.toggle('sh-panels', S.settings.get('panelGap') !== false); // vạch mảnh ngăn Explorer với code (shell/_explorer.css)
   }
   gutterClasses();
 
