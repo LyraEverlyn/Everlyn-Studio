@@ -18,6 +18,9 @@
   var eds = [];
 
   //#region [Compute]
+  // Dòng mở khối (kết thúc bằng then / do / else / repeat / function(...) / { / ( ) và dòng đóng khối (end / until / else / elseif / } / ))
+  var OPEN = /(\b(then|do|else|repeat)|\bfunction\b[^()]*\([^()]*\)|[{(])\s*$/, CLOSE = /^\s*(end|until|else|elseif)\b|^\s*[})]/;
+
   /** <summary>Bề rộng thụt đầu dòng theo cột; -1 nếu dòng trống.</summary> */
   function indentOf(text, tab){
     var w = 0;
@@ -49,7 +52,10 @@
       if (next >= n) { G[i] = []; continue; }
       if (W[prev] >= W[next]) { hi = prev; lo = next; } else { hi = next; lo = prev; }
       var cap = W[lo];
-      G[i] = W[prev] === W[next] ? G[prev] : G[hi].filter(function(x){ return x <= cap; });
+      if (W[prev] === W[next]) {
+        // Thân khối chỉ có dòng trống (function ... end trống, if ... then <trống> end): vẫn vẽ vạch của khối như VS Code
+        G[i] = OPEN.test(lines[prev].replace(/--.*$/, '')) && CLOSE.test(lines[next]) ? G[prev].concat([W[prev]]) : G[prev];
+      } else G[i] = G[hi].filter(function(x){ return x <= cap; });
     }
     c = { v: v, tab: tab, G: G, W: W };
     cache.set(m, c);
