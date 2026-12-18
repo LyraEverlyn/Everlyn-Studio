@@ -7,13 +7,17 @@
 /* #region [Tabs] */
 .tabs{display:flex;align-items:flex-end;gap:3px;flex:1;min-width:0;height:35px;padding:0 4px;overflow-x:auto;overflow-y:hidden;background:var(--panel);scrollbar-width:none}
 .tabs::-webkit-scrollbar{display:none}
-.tab{position:relative;display:flex;align-items:center;gap:7px;flex:none;min-width:110px;max-width:220px;height:30px;padding:0 6px 0 12px;border:none;border-radius:9px 9px 0 0;background:transparent;color:var(--muted);white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
+.tab{position:relative;display:flex;align-items:center;gap:7px;flex:none;min-width:110px;max-width:240px;height:30px;padding:0 4px 0 12px;border:1px solid transparent;border-bottom:none;border-radius:10px 10px 0 0;background:transparent;color:var(--muted);white-space:nowrap;cursor:pointer;transition:background .12s,color .12s}
 .tab:hover{background:var(--row);color:var(--text)}
-.tab.on{background:var(--ed-bg);color:var(--ed-fg)}
-/* Vạch nhấn: viên thuốc nằm trong mép trên tab (không chạm hai góc bo) */
-.tab::before{content:"";position:absolute;top:0;left:10px;right:10px;height:2px;border-radius:0 0 2px 2px;background:transparent}
-.tab.on::before{background:var(--lav)}
-.tab .x{border-radius:6px}
+/* Tab đang mở: viền mảnh bo theo góc trên (không còn vạch tím), nền liền với vùng code */
+.tab.on{border-color:var(--line);background:var(--ed-bg);color:var(--ed-fg)}
+.tab .x,.tab .pn{flex:none;border-radius:6px}
+/* Nút ghim: hiện khi rê chuột / tab đang mở; tab đã ghim thì luôn hiện, đứng thẳng và có màu nhấn */
+.tab .pn{visibility:hidden;font-size:11px}
+.tab .pn i{transform:rotate(45deg)}
+.tab:hover .pn,.tab.on .pn{visibility:visible}
+.tab.pin .pn{visibility:visible;color:var(--lav-t)}
+.tab.pin .pn i{transform:none}
 .tab .nm{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:left}
 .tab .x{visibility:hidden}
 .tab:hover .x,.tab.on .x{visibility:visible}
@@ -25,9 +29,6 @@
 .tab.preview .nm{font-style:italic}
 /* Tab ghim: hẹp hơn, nút ghim luôn hiện */
 .tab.pin{min-width:0;max-width:170px}
-.tab.pin .x{visibility:visible}
-.tab.pin .x i{font-size:11px;transform:rotate(45deg)}
-.tab.pin.dirty .x i::before{content:"\f08d";font-size:11px;color:var(--gold)}
 /* Kéo thả */
 .tab.dragging{opacity:.45}
 .tab.drop-before{box-shadow:inset 2px 0 0 var(--lav)}

@@ -478,11 +478,16 @@
         '" role="tab" draggable="true" data-p="' + esc(p) + '" title="' + esc(p) + stTip + (g.preview === p ? ' ' + tr('(preview: double-click to keep open)') : '') + '">' +
         '<i class="ic ' + fi.cls + ' ' + fi.ic + '"></i><span class="nm">' + esc(W.baseOf(p)) + '</span>' +
         (dup && W.parentOf(p) ? '<span class="dir">' + esc(W.parentOf(p)) + '</span>' : '') +
-        (t.pin ? '<button class="icon-btn x" data-unpin title="' + esc(tr('Unpin')) + '"><i class="fa-solid fa-thumbtack"></i></button>'
-               : '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
+        tabBtns(t) + '</div>';
     }).join('');
     var on = g.tabsEl.querySelector('.tab.on');
     if (on) on.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }
+
+  /** <summary>Nút cuối tab: ghim / bỏ ghim (kiểu Visual Studio) rồi nút đóng.</summary> */
+  function tabBtns(t){
+    return '<button class="icon-btn pn" data-' + (t.pin ? 'unpin' : 'pin') + ' title="' + esc(tr(t.pin ? 'Unpin' : 'Pin')) + '"><i class="fa-solid fa-thumbtack"></i></button>' +
+      '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>';
   }
 
   /** <summary>HTML tab của một công cụ: icon + tên theo ngôn ngữ giao diện.</summary> */
@@ -490,8 +495,7 @@
     var v = VIEWS[t.p], nm = v.title();
     return '<div class="tab view' + (t.p === g.active ? ' on' : '') + (t.pin ? ' pin' : '') + '" role="tab" draggable="true" data-p="' + esc(t.p) + '" title="' + esc(nm) + '">' +
       '<i class="ic view ' + v.icon + '"></i><span class="nm">' + esc(nm) + '</span>' +
-      (t.pin ? '<button class="icon-btn x" data-unpin title="' + esc(tr('Unpin')) + '"><i class="fa-solid fa-thumbtack"></i></button>'
-             : '<button class="icon-btn x" data-close title="' + esc(tr('Close (Ctrl+W)')) + '"><i class="fa-solid fa-xmark"></i></button>') + '</div>';
+      tabBtns(t) + '</div>';
   }
 
   /** <summary>Gắn phần tử của công cụ vào thân nhóm g (lấy khỏi nhóm cũ nếu có), ẩn Monaco của nhóm.</summary> */
@@ -663,6 +667,7 @@
     if (!t) return;
     if (e.target.closest('[data-close]')) closeTab(g, t.dataset.p);
     else if (e.target.closest('[data-unpin]')) setPin(g, t.dataset.p, false);
+    else if (e.target.closest('[data-pin]')) setPin(g, t.dataset.p, true);
     else openFile(t.dataset.p, { group: g });
   });
   area.addEventListener('dblclick', function(e){

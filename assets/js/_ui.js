@@ -19,7 +19,7 @@
    */
   function fileIcon(name){
     var ext = (name.split('.').pop() || '').toLowerCase();
-    if (ext === 'lua') return { ic: 'fa-solid fa-moon', cls: 'lua' };
+    if (ext === 'lua') return { ic: 'lua-logo', cls: 'lua' }; // biểu tượng Lua tự vẽ (mask SVG, shell/_explorer.css)
     if (ext === 'json' || ext === 'mwproj') return { ic: 'fa-solid fa-code', cls: 'json' };
     return { ic: 'fa-regular fa-file-lines', cls: 'txt' };
   }
