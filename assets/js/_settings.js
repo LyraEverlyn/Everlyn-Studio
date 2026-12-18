@@ -222,7 +222,7 @@
       fontLigatures: get('ligatures') && (!f || !!f.lig),
       minimap: { enabled: get('minimap') }, wordWrap: get('wrap'), codeLens: get('codeLens'),
       bracketPairColorization: { enabled: get('bracketPairs') },
-      showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', glyphMargin: false, lineNumbersMinChars: 3 /* lề gọn như VS Code: không chừa chỗ trống bên trái số dòng */, lineDecorationsWidth: get('gutterIcons') !== false ? '4.4ch' : 10 /* chỗ cho biểu tượng lỗi bên phải số dòng, theo cỡ chữ (zoom to vẫn không đè mũi tên thu gọn; shell/_gutter-marks.css) */, folding: get('folding'), showFoldingControls: get('foldAlways') !== false ? 'always' : 'mouseover',
+      showUnused: get('showUnused'), lineNumbers: get('lineNumbers') ? 'on' : 'off', glyphMargin: false, lineNumbersMinChars: 3 /* lề gọn như VS Code: không chừa chỗ trống bên trái số dòng */, /* lineDecorationsWidth: do _gutter-marks.js đặt theo từng editor (rộng ra khi tệp có lỗi / cảnh báo) */ folding: get('folding'), showFoldingControls: get('foldAlways') !== false ? 'always' : 'mouseover',
       guides: { indentation: false } /* vạch thụt dòng do _indent-guides.js vẽ */, stickyScroll: { enabled: get('stickyScroll') },
       renderWhitespace: get('whitespace'), cursorStyle: get('cursorStyle'), cursorBlinking: get('cursorBlink') ? 'smooth' : 'solid',
       smoothScrolling: get('smoothScroll'), dragAndDrop: get('dragText'),

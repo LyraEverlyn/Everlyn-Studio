@@ -62,13 +62,19 @@
   /** <summary>Gắn biểu tượng lề cho một editor (gọi một lần khi tạo editor).</summary> */
   function attach(ed){
     var col = ed.createDecorationsCollection(), raf = 0, pending = 0;
-    var me = { ed: ed, update: schedule };
+    var me = { ed: ed, update: schedule, wide: null };
     eds.push(me);
     function schedule(){ if (!raf) raf = requestAnimationFrame(update); }
     function update(){
       raf = 0;
-      var m = ed.getModel();
-      col.set(m && on() ? decorationsOf(m) : []);
+      var m = ed.getModel(), list = m && on() ? decorationsOf(m) : [], wide = list.length > 0;
+      col.set(list);
+      // Có lỗi / cảnh báo: lề rộng thêm chỗ cho biểu tượng (theo cỡ chữ, zoom to không đè mũi tên thu gọn); hết thì thu về như cũ
+      if (wide !== me.wide) {
+        me.wide = wide;
+        ed.updateOptions({ lineDecorationsWidth: wide ? '4.4ch' : 10 });
+        var dom = ed.getDomNode(); if (dom) dom.classList.toggle('gm-wide', wide);
+      }
     }
     var sub = monaco.editor.onDidChangeMarkers(function(uris){
       var m = ed.getModel();
@@ -93,7 +99,8 @@
     schedule();
   }
 
-  S.settings.on(function(k){ if (k === 'gutterIcons') eds.forEach(function(x){ x.update(); }); });
+  // Cài đặt đổi: editors đặt lại mọi tùy chọn Monaco (không có lineDecorationsWidth), vẽ lại để giữ đúng bề rộng lề
+  S.settings.on(function(){ eds.forEach(function(x){ x.wide = null; x.update(); }); });
 
   S.gutterMarks = { attach: attach };
 })(window.Studio = window.Studio || {});

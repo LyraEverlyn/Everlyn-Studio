@@ -17,7 +17,7 @@
 /* #region [Line numbers] */
 body.ed-clear-nums .monaco-editor .line-numbers.active-line-number{font-weight:700}
 /* Mũi tên thu gọn dồn sang phải ô của nó (sau biểu tượng lỗi), sát phần code */
-.monaco-editor .margin-view-overlays .cldr{justify-content:flex-end!important;text-align:right;padding-right:8px;box-sizing:border-box}
+.monaco-editor.gm-wide .margin-view-overlays .cldr{justify-content:flex-end!important;text-align:right;padding-right:8px;box-sizing:border-box}
 /* #endregion */
 
 /* #region [Peek] Khung xem vấn đề (Alt+F8 / bấm số dòng có lỗi): icon và tên tệp thẳng hàng, chữ gọn hơn chữ code */
