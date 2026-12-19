@@ -136,7 +136,8 @@
 .md code{padding:.1em .4em;border-radius:6px;background:var(--panel);font-family:'Cascadia Code',Consolas,monospace;font-size:.88em}
 .md pre{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:auto}
 .md pre code{padding:0;background:none;font-size:12.5px;line-height:1.55}
-.md blockquote{padding:2px 0 2px 14px;border-left:3px solid var(--lav-s);color:var(--muted)}
+.md blockquote{padding:0 0 0 14px;border-left:3px solid var(--lav-s);color:var(--muted)}
+.md blockquote>:last-child{margin-bottom:0}
 .md hr{height:1px;margin:1.2em 0;border:0;background:var(--line)}
 .md img{max-width:100%;max-height:360px;border-radius:8px;vertical-align:middle}
 .md .md-table{overflow:auto}
