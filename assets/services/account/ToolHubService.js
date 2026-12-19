@@ -60,7 +60,7 @@
       return ids.map(function(id){
         var o = registry.filter(function(x){ return x.id === id; })[0], m = loaded[id] || {}, info = m.info || {};
         var l = pick(o && o.label, pick(info.name, id)), icon = (o && o.icon) || info.icon || 'fa-solid fa-puzzle-piece';
-        return { label: l, icon: icon, run: function(){
+        return { id: id, label: l, icon: icon, run: function(){
           if (m.web) return S.toolFrame.open(id);
           if (m.error) return S.ui.toast(t('The tool “{0}” could not start: {1}', l, m.error), 'err');
           if (!o) return S.ui.toast(t('The tool “{0}” has no action. Its code must call Studio.tools.register({ id: \'{1}\', run }).', l, id), 'err');

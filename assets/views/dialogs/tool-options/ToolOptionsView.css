@@ -1,7 +1,7 @@
 /**
  * <summary>
- * [Tool options] Nút tài khoản trên thanh activity (ảnh Google tròn) + hộp "Tool options" (ToolOptionsView.js):
- * một danh sách Tools, thẻ công cụ cùng kiểu khung Themes (viền mảnh, bo 16px, không bóng đáy), form Publish của admin.
+ * [Tool options] Nút tài khoản trên thanh activity (ảnh Google tròn) + form Publish của admin (ToolOptionsView.js),
+ * tab của công cụ web con (ToolFrameService.js). Trang quản lý công cụ: views/tool-manager/ToolManagerView.css.
  * </summary>
  */
 
@@ -14,25 +14,11 @@
 .acc-wait p{margin:0;color:var(--muted);line-height:1.5}
 /* #endregion */
 
-/* #region [Dialog] */
-.tlo{display:flex;flex-direction:column;gap:8px;min-height:240px}
-.tlo-sec{display:flex;align-items:center;gap:8px;margin:0 0 2px}
-.tlo-sec span{flex:1;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
-.tlo-card{display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
-.tlo-card:hover{border-color:var(--lav-d)}
+/* #region [Folder card] ô thư mục của form Publish (dùng chung kiểu thẻ) */
 .tlo-ic{display:grid;flex:none;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--lav-s);color:var(--lav);font-size:16px}
 .tlo-txt{flex:1;min-width:0}
 .tlo-txt b{display:block;margin-bottom:2px}
 .tlo-txt small{display:block;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tlo-txt .tlo-who{margin-top:2px;color:var(--faint)}
-.tlo-who i{margin-right:5px;font-size:10px}
-.tlo-acts{display:flex;flex:none;align-items:center;gap:6px}
-.tlo-acts .btn i{font-size:11px}
-.tlo-tag{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--meadow);border-radius:999px;color:var(--meadow);font-size:11.5px}
-.tlo-none{margin:2px 2px 4px;color:var(--faint)}
-.tlo-empty{display:flex;flex-direction:column;align-items:center;gap:12px;margin:auto;padding:28px 16px;text-align:center}
-.tlo-empty>i{font-size:30px;color:var(--lav)}
-.tlo-empty p{max-width:420px;margin:0;color:var(--muted);line-height:1.55}
 /* #endregion */
 
 /* #region [Publish form] chọn cả thư mục công cụ, lưới 2 cột, icon xem trước, ô tick theo kiểu Studio */

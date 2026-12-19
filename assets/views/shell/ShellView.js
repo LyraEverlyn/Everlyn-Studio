@@ -653,7 +653,7 @@
     },
     tools: function(){ return [
       { label: 'Image to pixel art…', icon: 'fa-regular fa-image', kbd: S.settings.get('pixelKey'), run: function(){ S.pixelArt.open(); } }
-    ].concat(S.tools.menuItems(), ['-', { label: 'Tool options…', icon: 'fa-solid fa-toolbox', run: S.toolOptions.open }]); },
+    ].concat(S.tools.menuItems(), ['-', { label: 'Tool manager…', icon: 'fa-solid fa-toolbox', run: function(){ S.toolManager.open(); } }]); },
     help: function(){ return [
       { label: "What's new", icon: 'fa-regular fa-star', run: S.actions.news },
       { label: 'Keyboard shortcuts', icon: 'fa-regular fa-keyboard', run: shortcuts },
@@ -688,7 +688,7 @@
   //#endregion
 
   //#region [Commands]
-  var CMDS = { appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': function(){ newFile(); }, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home,
+  var CMDS = { tools: function(){ S.toolManager.open(); }, appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': function(){ newFile(); }, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home,
     account: function(){ S.toolOptions.accountMenu(document.querySelector('.ac-account')); } };
   document.getElementById('shell').addEventListener('click', function(e){
     var c = e.target.closest('[data-cmd]'), v = e.target.closest('[data-view]'), a = e.target.closest('[data-act]');

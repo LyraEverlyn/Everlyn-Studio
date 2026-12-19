@@ -1,19 +1,16 @@
 /**
  * <summary>
- * [Tool options] Nút tài khoản ở góc dưới thanh activity (trên Themes, Settings, Get started) + hộp "Tool options":
- * - Nút tài khoản: chưa đăng nhập = icon người; đã đăng nhập = ảnh Google. Bấm → menu: Sign in with Google | tên, Tool options…, Sign out.
- * - Hộp Tool options (Tools › Tool options… hoặc menu tài khoản):
- *   chưa đăng nhập = lời giải thích + nút Sign in with Google;
- *   đã đăng nhập = thẻ tài khoản (ảnh, tên, email, role), mục "Installed" (Remove), nút "Load tool list" → thẻ từng công cụ có quyền
- *   (Download / Installed / Update). Admin có thêm "Publish a tool…" và Unpublish (ToolHubService.js).
- *   Đổi role người dùng: làm tay bằng SQL trong D1 Console (theo ý người dùng, không có màn hình trong Studio).
+ * [Tool options] Nút tài khoản ở góc dưới thanh activity (trên Themes, Settings, Get started) + form "Publish a tool" của admin.
+ * - Nút tài khoản: chưa đăng nhập = icon người; đã đăng nhập = ảnh Google. Bấm → menu: Sign in with Google | tên · role, Sign out.
+ * - Danh sách / tải / gỡ công cụ nằm ở trang Tool manager (views/tool-manager/ToolManagerView.js).
+ * - Form đăng: chọn cả thư mục công cụ (ToolHubService.js publish).
  * © Lyra Everlyn. Code theo giấy phép MIT.
  * </summary>
  */
 (function(S){
   'use strict';
   var t = S.i18n.t, esc = S.ui.esc;
-  var state = { list: null, admin: false, loading: false, busy: {} };
+  
 
   //#region [Account button]
   function avatar(u, cls){
@@ -47,103 +44,7 @@
   function roleName(r){ return t({ admin: 'Admin', tester: 'Tester' }[r] || 'Member'); }
   //#endregion
 
-  //#region [Dialog]
-  function openOptions(){
-    state.list = null; state.admin = false;
-    S.ui.dialog({ title: 'Tool options', wide: true, html: '<div class="tlo" id="tlo"></div>', onOpen: function(){ draw(); }, onClose: function(){ state.list = null; } });
-    if (S.auth.user()) S.auth.refresh().then(draw);
-  }
-
-  function box(){ return document.getElementById('tlo'); }
-
-  function nameOf(info){ var vi = S.i18n.lang() === 'vi'; return info.name ? (vi ? info.name.vi || info.name.en : info.name.en || info.name.vi) : info.id; }
-  function descOf(info){ var vi = S.i18n.lang() === 'vi'; return info.desc ? (vi ? info.desc.vi || info.desc.en : info.desc.en || info.desc.vi) || '' : ''; }
-  function kb(n){ return n ? (n < 1024 ? n + ' B' : Math.round(n / 1024) + ' KB') : ''; }
-  function newer(a, b){ var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
-
-  function card(info, right, extra){
-    return '<div class="tlo-card" data-id="' + esc(info.id) + '"><span class="tlo-ic"><i class="' + esc(info.icon || 'fa-solid fa-puzzle-piece') + '"></i></span>' +
-      '<div class="tlo-txt"><b>' + esc(nameOf(info)) + '</b><small>' + esc([descOf(info), 'v' + info.version, kb(info.size)].filter(Boolean).join(' · ')) + '</small>' + (extra || '') + '</div>' +
-      '<div class="tlo-acts">' + right + '</div></div>';
-  }
-
-  function draw(){
-    var el = box();
-    if (!el) return;
-    var u = S.auth.user();
-    if (!u) {
-      el.innerHTML = '<div class="tlo-empty"><i class="fa-solid fa-toolbox"></i><p>' + esc(t('Some extra tools are only for signed-in accounts that have access. Signing in is optional: everything else in Studio works without it.')) + '</p>' +
-        '<button class="btn btn-primary" data-tlo="signin"' + (S.auth.busy() ? ' disabled' : '') + '><i class="fa-brands fa-google"></i>' + esc(t('Sign in with Google')) + '</button></div>';
-      return;
-    }
-    S.toolHub.installed().then(function(inst){
-      if (!box()) return;
-      var have = {}; inst.forEach(function(x){ have[x.id] = x; });
-      // MỘT danh sách: công cụ đã tải (luôn hiện) + công cụ trên máy chủ (sau khi bấm Load tool list), không lặp
-      var avail = state.list || [], byId = {}, rows = [];
-      inst.forEach(function(x){ byId[x.id] = { info: x.info || x, have: x }; rows.push(x.id); });
-      avail.forEach(function(info){ if (byId[info.id]) byId[info.id].info = info, byId[info.id].remote = true; else { byId[info.id] = { info: info, remote: true }; rows.push(info.id); } });
-      var list = rows.map(function(id){
-        var r = byId[id], info = r.info, h = r.have, busy = state.busy[id], btn = '';
-        if (busy) btn = '<button class="btn btn-sm" disabled><i class="fa-solid fa-circle-notch fa-spin"></i>' + esc(t(busy)) + '</button>';
-        else if (!h) btn = '<button class="btn btn-sm btn-primary" data-tlo="install"><i class="fa-solid fa-download"></i>' + esc(t('Download tool')) + '</button>';
-        else {
-          if (r.remote && newer(info.version, h.version)) btn = '<button class="btn btn-sm btn-primary" data-tlo="install"><i class="fa-solid fa-rotate"></i>' + esc(t('Update to v{0}', info.version)) + '</button>';
-          else btn = '<span class="tlo-tag"><i class="fa-solid fa-check"></i>' + esc(t('Installed')) + '</span>';
-          btn += '<button class="btn btn-sm" data-tlo="remove">' + esc(t('Remove')) + '</button>';
-        }
-        if (state.admin && r.remote && !busy) btn += '<button class="icon-btn" data-tlo="unpublish" title="' + esc(t('Unpublish (admin)')) + '"><i class="fa-regular fa-trash-can"></i></button>';
-        var who = state.admin && r.remote ? '<small class="tlo-who"><i class="fa-solid fa-lock"></i>' + esc([].concat((info.roles || []).map(roleName), info.emails || []).join(', ') || t('Admins only')) + '</small>' : '';
-        return card(info, btn, who);
-      }).join('');
-      var note = state.loading ? '<p class="tlo-none"><i class="fa-solid fa-circle-notch fa-spin"></i> ' + esc(t('Loading…')) + '</p>'
-        : !state.list ? '<p class="tlo-none">' + esc(t(rows.length ? 'Click “Load tool list” to see new tools and updates.' : 'Click “Load tool list” to see the tools your account can download.')) + '</p>'
-        : !rows.length ? '<p class="tlo-none">' + esc(t('There are no tools for your account yet.')) + '</p>' : '';
-      el.innerHTML =
-        '<div class="tlo-sec"><span>' + esc(t('Tools')) + '</span>' +
-          (state.admin || u.role === 'admin' ? '<button class="btn btn-sm" data-tlo="publish"><i class="fa-solid fa-upload"></i>' + esc(t('Publish a tool…')) + '</button>' : '') +
-          '<button class="btn btn-sm" data-tlo="load"' + (state.loading ? ' disabled' : '') + '><i class="fa-solid fa-rotate"></i>' + esc(t('Load tool list')) + '</button></div>' + list + note;
-    });
-  }
-
-  function loadList(){
-    state.loading = true; draw();
-    return S.toolHub.list().then(function(j){ state.list = j.tools || []; state.admin = !!j.admin; }, function(e){
-      state.list = null; S.ui.toast(e.code === 'auth' ? t('Please sign in again.') : t('Could not load the tool list ({0}).', e.code || e.message), 'err');
-    }).then(function(){ state.loading = false; draw(); });
-  }
-
-  function onClick(e){
-    var b = e.target.closest('[data-tlo]');
-    if (!b || !box() || !box().contains(b)) return;
-    var a = b.dataset.tlo, c = b.closest('.tlo-card'), id = c && c.dataset.id;
-    if (a === 'signin') { S.auth.signIn().then(function(u){ if (u) openOptions(); }); return; }
-    if (a === 'signout') { S.auth.signOut(); return; }
-    if (a === 'load') return loadList();
-    if (a === 'publish') return publishForm();
-    if (a === 'install') {
-      var info = state.list.filter(function(x){ return x.id === id; })[0];
-      state.busy[id] = 'Downloading…'; draw();
-      S.toolHub.install(info).then(function(){ S.ui.toast(t('“{0}” is ready in the Tools menu.', nameOf(info)), 'ok'); },
-        function(e){ S.ui.toast(t('Could not download the tool ({0}).', e.code || e.message), 'err'); })
-        .then(function(){ delete state.busy[id]; draw(); });
-      return;
-    }
-    if (a === 'remove') {
-      state.busy[id] = 'Removing…';
-      S.toolHub.remove(id).then(function(){ delete state.busy[id]; draw(); });
-      return;
-    }
-    if (a === 'unpublish') {
-      S.ui.confirm('Unpublish tool', t('Remove “{0}” from the server? Nobody will be able to download it, and it stops working for everyone at their next start.', id), 'Unpublish').then(function(ok){
-        if (!ok) return openOptions();
-        S.toolHub.unpublish(id).then(function(){ S.ui.toast(t('Unpublished.'), 'ok'); }, function(e){ S.ui.toast(t('Could not unpublish ({0}).', e.code || e.message), 'err'); })
-          .then(function(){ openOptions(); loadList(); });
-      });
-    }
-  }
-  document.addEventListener('click', onClick);
-  //#endregion
+  function kb(n){ return n ? (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB') : ''; }
 
   //#region [Publish] admin đăng / cập nhật công cụ: chọn CẢ THƯ MỤC công cụ
   /**
@@ -240,7 +141,7 @@
         }
         // Sửa công cụ đã có: gõ id → điền từ danh sách, tăng số phiên bản
         q('#tpId').addEventListener('change', function(){
-          var cur = (state.list || []).filter(function(x){ return x.id === this.value.trim(); }, this)[0];
+          var cur = (S.toolManager.list() || []).filter(function(x){ return x.id === this.value.trim(); }, this)[0];
           if (!cur || pack) return;
           var bump = String(cur.version).split('.').map(Number); bump[2] = (bump[2] || 0) + 1;
           fill({ version: bump.join('.'), 'name.en': cur.name && cur.name.en, 'name.vi': cur.name && cur.name.vi, 'desc.en': cur.desc && cur.desc.en, 'desc.vi': cur.desc && cur.desc.vi, icon: cur.icon, roles: (cur.roles || []).join(','), emails: (cur.emails || []).join(',') });
@@ -291,17 +192,16 @@
         else if (!msg) msg = !o.js.trim() ? 'The folder has no index.html or .js file.' :
           o.js.indexOf("'" + o.id + "'") < 0 && o.js.indexOf('"' + o.id + '"') < 0 ? t('tool.js never mentions the id “{0}”. It must call Studio.tools.register({ id: \'{0}\', … }).', o.id) : '';
         if (msg) { er.textContent = t(msg); er.hidden = false; return false; }
-        S.toolHub.publish(o).then(function(){ S.ui.toast(t('Published “{0}” v{1}.', o.id, o.version), 'ok'); openOptions(); loadList(); },
+        S.toolHub.publish(o).then(function(){ S.ui.toast(t('Published “{0}” v{1}.', o.id, o.version), 'ok'); S.toolManager.refresh(); },
           function(e){ S.ui.toast(t('Could not publish ({0}).', e.code || e.message), 'err'); });
         return true;
       }
-    }).then(function(v){ if (!v) { openOptions(); loadList(); } });
+    });
   }
   //#endregion
 
-  S.toolOptions = { open: openOptions, accountMenu: accountMenu };
-  S.auth.on(function(){ paintButton(); draw(); });
-  S.toolHub.on(function(){ draw(); });
+  S.toolOptions = { open: function(){ S.toolManager.open(); }, publish: publishForm, accountMenu: accountMenu };
+  S.auth.on(paintButton);
   S.i18n.on(paintButton);
   paintButton();
 })(window.Studio = window.Studio || {});

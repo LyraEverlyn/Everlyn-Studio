@@ -61,6 +61,7 @@
     'views/dialogs/api-loading/ApiLoadingView.css',
     'views/dialogs/browser-blocked/BrowserBlockedView.css',
     'views/dialogs/tool-options/ToolOptionsView.css',
+    'views/tool-manager/ToolManagerView.css',
     'index.css'
   ];
   //#endregion
@@ -109,6 +110,7 @@
     'views/editor/CursorSkinView.js',
     'tools/code-tools/CodeToolsTool.js',
     'views/editor/EditorView.js',
+    'views/tool-manager/ToolManagerView.js',
     'views/editor/EditorBarView.js',
     'tools/pixel-art/PixelArtTool.js',
     'views/shell/ShellView.js',
