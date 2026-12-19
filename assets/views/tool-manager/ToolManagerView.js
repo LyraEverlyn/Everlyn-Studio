@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Tool manager] Trang quản lý công cụ ẩn, mở thành tab 'view:tool-manager' trong vùng editor
- * (nút hộp đồ nghề trên thanh activity, dưới Search; hoặc Tools › Tool manager…). Bố cục kiểu trình quản lý gói:
+ * (nút hộp đồ nghề trên thanh activity, dưới Search; menu Tools trên cùng đã gỡ). Bố cục kiểu trình quản lý gói:
  * - Đầu trang như hộp Themes: tiêu đề trái, ô tìm dạng viên thuốc ở giữa, nút làm mới / Đăng công cụ (admin) / tài khoản bên phải.
  * - Hàng tab: Browse = chợ (mọi công cụ tài khoản được tải) · Installed (đã tải về máy) · Updates (có bản mới hơn)
  *   · Publish (admin): đăng công cụ mới hoặc cập nhật công cụ trên chợ, form của ToolOptionsView.js publishPane.
@@ -180,7 +180,7 @@
     }
     if (a === 'install') {
       st.busy[id] = r.have ? 'Updating…' : 'Downloading…'; draw();
-      return S.toolHub.install(r.remote).then(function(){ S.ui.toast(t('“{0}” is ready in the Tools menu.', nameOf(r.remote)), 'ok'); },
+      return S.toolHub.install(r.remote).then(function(){ S.ui.toast(t('“{0}” is installed. Open it from the Installed tab.', nameOf(r.remote)), 'ok'); },
         function(e){ S.ui.toast(t('Could not download the tool ({0}).', e.code || e.message), 'err'); })
         .then(function(){ delete st.busy[id]; return reloadInstalled(); });
     }

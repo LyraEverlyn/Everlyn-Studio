@@ -49,7 +49,6 @@
     'views/editor/CursorSkinView.css',
     'views/shell/StatusBarView.css',
     'views/problems/ProblemsView.css',
-    'tools/pixel-art/PixelArtTool.css',
     'views/dialogs/themes/ThemePickerView.css',
     'views/dialogs/settings/SettingsView.css',
     'views/shared/SettingsDialogView.css',
@@ -112,7 +111,6 @@
     'views/editor/EditorView.js',
     'views/tool-manager/ToolManagerView.js',
     'views/editor/EditorBarView.js',
-    'tools/pixel-art/PixelArtTool.js',
     'views/shell/ShellView.js',
     'views/problems/ProblemsView.js',
     'index.js'

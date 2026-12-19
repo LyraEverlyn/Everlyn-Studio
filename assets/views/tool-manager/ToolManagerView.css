@@ -85,6 +85,16 @@
 .tlo-icrow .tlo-ic{width:34px;height:34px;border-radius:9px;font-size:15px}
 .tlo-ic.bad{background:var(--rose-s);color:var(--rose)}
 .tlo-hint{display:block;margin-top:5px;color:var(--faint);font-size:11.5px;line-height:1.45}
+.tlo-hint.bad{color:var(--rose)}
+/* Tên + mô tả: nút chuyển ngôn ngữ đang viết (chấm nhỏ = ngôn ngữ đó đã có chữ) */
+.tlo-lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px}
+.tlo-lhead .field-lab{margin:0}
+.tlo-lang{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px}
+.tlo-lang button{position:relative;min-width:38px;padding:3px 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 11px/1.4 inherit;letter-spacing:.06em;cursor:pointer}
+.tlo-lang button:hover{color:var(--fg)}
+.tlo-lang button.on{background:var(--lav-s);color:var(--lav-t)}
+.tlo-lang button i{display:none;position:absolute;top:3px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--sky)}
+.tlo-lang button.has:not(.on) i{display:block}
 .tlo-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
 .tm-ic .tool-img,.tlo-ic .tool-img{width:62%;height:62%}
 /* #endregion */

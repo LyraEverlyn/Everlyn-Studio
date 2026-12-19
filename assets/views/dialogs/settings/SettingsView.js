@@ -38,7 +38,7 @@
   // docsLang: ngôn ngữ tài liệu của gợi ý code (hover, chữ ký hàm, mô tả snippet, API reference): 'en' | 'vi'
   // codeLens: dòng "N references" phía trên hàm và biến cấp tệp (SymbolService.js)
   // opSymbols: vẽ == ~= <= >= :: thành ký hiệu (chỉ hiển thị); opDots: vẽ thêm .. ... thành chấm giữa dòng (mặc định tắt, người dùng không thích); fixOps: gõ => / =< tự thành >= / <=
-  var DEF = { uiLang: S.i18n.DEFAULT, font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', pixelKey: 'Ctrl+Alt+P', bracketPairs: true, nameColors: true,
+  var DEF = { uiLang: S.i18n.DEFAULT, font: 'system', customFont: '', fontSize: 14, zoom: 0, minimap: true, wrap: 'off', ligatures: true, docsLang: 'en', snippets: true, callParens: true, suggestDocs: false, codeLens: true, autoSave: 'off', popupSize: 13, opSymbols: true, opDots: false, fixOps: true, eventKey: 'Ctrl+Alt+E', idKey: 'Ctrl+Alt+I', apiKey: 'Ctrl+Alt+R', bracketPairs: true, nameColors: true,
     // Bật/tắt từng tính năng nhỏ (tab Features)
     mwColors: true, showUnused: true, lineNumbers: true, clearNumbers: true, panelGap: true, gutterIcons: true, folding: true, foldAlways: true, indentGuides: true, stickyScroll: false, whitespace: 'selection',
     cursorStyle: 'line', cursorBlink: true, cursorSkin: 'classic', cursorBlinkStyle: 'smooth', cursorGlide: false, smoothScroll: false, autoClose: true, dragText: true, suggestOnType: true, paramHints: true, hover: true,
@@ -51,7 +51,7 @@
     mwEventColor: false,
     // restoreSession: mở lại tab, chia màn hình, con trỏ/cuộn, Explorer, tìm kiếm của dự án; reopenLast: vào trang thì mở lại dự án lần trước
     restoreSession: true, reopenLast: true };
-  var KEY = { uiLang: 'uiLang', font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', pixelKey: 'kbPixel', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
+  var KEY = { uiLang: 'uiLang', font: 'edFont', customFont: 'edCustomFont', fontSize: 'edFontSize', zoom: 'edZoom', minimap: 'minimap', wrap: 'wrap', ligatures: 'edLigatures', docsLang: 'docsLang', snippets: 'edSnippets', callParens: 'edCallParens', suggestDocs: 'edSuggestDocs', codeLens: 'edCodeLens', autoSave: 'autoSave', popupSize: 'edPopupSize', opSymbols: 'edOpSymbols', opDots: 'edOpDots', fixOps: 'edFixOps', eventKey: 'kbEvent', idKey: 'kbId', apiKey: 'kbApi', bracketPairs: 'edBracketPairs', nameColors: 'edNameColors',
     mwColors: 'edMwColors', showUnused: 'edShowUnused', lineNumbers: 'edLineNumbers', clearNumbers: 'edClearNumbers', panelGap: 'shPanelGap', gutterIcons: 'edGutterIcons', folding: 'edFolding', foldAlways: 'edFoldAlways', indentGuides: 'edIndentGuides', stickyScroll: 'edStickyScroll',
     whitespace: 'edWhitespace', cursorStyle: 'edCursorStyle', cursorBlink: 'edCursorBlink', cursorSkin: 'edCursorSkin', cursorBlinkStyle: 'edCursorBlinkStyle', cursorGlide: 'edCursorGlide', smoothScroll: 'edSmoothJump', /* khóa mới (16/12): mặc định tắt, người dùng thấy hiệu ứng cuộn khi nhảy tới lỗi/kết quả kế tiếp gây mỏi mắt */ autoClose: 'edAutoClose', dragText: 'edDragText',
     suggestOnType: 'edSuggestOnType', paramHints: 'edParamHints', hover: 'edHover', highlightRefs: 'edHighlightRefs', selectionHighlight: 'edSelectionHighlight',
@@ -77,8 +77,8 @@
     return (e.ctrlKey || e.metaKey ? 'Ctrl+' : '') + (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + k;
   }
   /** <summary>Phím tắt người dùng tự đặt (không được trùng nhau).</summary> */
-  var SHORTCUTS = ['eventKey', 'idKey', 'apiKey', 'pixelKey'];
-  var SHORTCUT_NAMES = { eventKey: 'Register event', idKey: 'Insert ID', apiKey: 'API reference', pixelKey: 'Image to pixel art' };
+  var SHORTCUTS = ['eventKey', 'idKey', 'apiKey'];
+  var SHORTCUT_NAMES = { eventKey: 'Register event', idKey: 'Insert ID', apiKey: 'API reference' };
   // Skin con trỏ (CursorSkinView.js giữ CSS + bề rộng; danh sách ở đây để tab Features và kiểm tra file cài đặt dùng chung)
   var CURSOR_SKINS = [['classic', 'Classic'], ['soft', 'Soft'], ['glow', 'Glow'], ['pill', 'Pill'], ['beam', 'I-beam'], ['gradient', 'Gradient'], ['halo', 'Halo']];
   // Kiểu nhấp nháy của Monaco (cursorBlinking) khi bật Blinking cursor
@@ -364,7 +364,6 @@
           keyRow('eventKey', 'Register a Mini World event', 'Opens the box that inserts ScriptSupportEvent:registerEvent.') +
           keyRow('idKey', 'Insert a block, item or creature ID', 'Opens the ID list (on a number: pick another ID for it).') +
           keyRow('apiKey', 'API reference', 'Opens the box to look up modules, events, enums, IDs and color codes, and insert them.') +
-          keyRow('pixelKey', 'Image to pixel art', 'Opens the tool that turns a picture into a Lua script building it with colored blocks.') +
         '</div>';
     }
     /** <summary>Tab Features: thanh tìm + xuất/nhập cài đặt, rồi mọi công tắc theo nhóm.</summary> */

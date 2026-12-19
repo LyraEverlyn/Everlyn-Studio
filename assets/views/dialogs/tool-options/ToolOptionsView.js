@@ -114,6 +114,29 @@
   /**
    * <summary>Chữ trong ô Icon → { icon, iconImg } hoặc { err }. picked: ảnh đã chọn từ máy theo tên; files: tệp của thư mục công cụ.</summary>
    */
+  /**
+   * <summary>Thu nhỏ ảnh icon (cỡ nào cũng được) cho vừa 128×128 px, giữ tỉ lệ, ra PNG (quá 64 KB thì WebP, rồi 64 px).
+   * → Promise&lt;data URL&gt;</summary>
+   */
+  function shrinkImg(src){
+    return new Promise(function(res, rej){
+      var im = new Image();
+      im.onload = function(){
+        var w = im.naturalWidth || 128, h = im.naturalHeight || 128, out = '';
+        [[128, 'image/png'], [128, 'image/webp'], [64, 'image/png'], [64, 'image/webp'], [48, 'image/webp']].some(function(o){
+          var k = Math.min(1, o[0] / Math.max(w, h)), c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+          var g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+          out = c.toDataURL(o[1], 0.9);
+          return out.length <= 65536 && out.indexOf('data:' + o[1]) === 0;
+        });
+        out.length <= 65536 ? res(out) : rej(new Error('size'));
+      };
+      im.onerror = function(){ rej(new Error('image')); };
+      im.src = src;
+    });
+  }
+
   function resolveIcon(v, picked, files){
     v = (v || '').trim();
     if (!v) return { icon: 'fa-solid fa-puzzle-piece' };
@@ -121,6 +144,7 @@
     var m = /^<i\s[^>]*class\s*=\s*["']([^"']+)["']/i.exec(v);
     if (m && FA.test(m[1].trim().split(/\s+/).slice(0, 2).join(' '))) return { icon: m[1].trim().split(/\s+/).slice(0, 2).join(' ') };
     var img = null;
+    if (picked[v] === 'bad:') return { err: 'This image could not be read. Use a .png, .ico, .svg, .webp, .jpg or .gif image.' };
     if (picked[v]) img = picked[v];
     else if (/^<svg[\s>]/i.test(v)) img = 'data:image/svg+xml;base64,' + b64utf8(v);
     else if (files && files[v] != null) {
@@ -130,7 +154,7 @@
       else if (/\.svg$/i.test(v)) img = 'data:image/svg+xml;base64,' + b64utf8(f);
     }
     if (!img) return { err: 'The icon must be a Font Awesome class (fa-solid fa-…), HTML like <i class="fa-…"> or <svg>…</svg>, an image file in the tool folder, or an image you choose.' };
-    if (img.length > 65536) return { err: 'The icon image is too big (48 KB at most).' };
+    if (img.length > 65536) return { big: img, key: v };
     if (!/^data:image\/(png|x-icon|svg\+xml|webp|jpeg|gif);base64,/.test(img)) return { err: 'Use a .png, .ico, .svg, .webp, .jpg or .gif image for the icon.' };
     return { icon: 'fa-solid fa-puzzle-piece', iconImg: img };
   }
@@ -152,34 +176,76 @@
       '<div class="tlo-2">' +
         '<div><label class="field-lab" for="tpId">' + esc(t('Tool id (a-z, 0-9, -)')) + '</label><div class="field"><input id="tpId" spellcheck="false" placeholder="map-scanner"' + (preset ? ' readonly' : '') + '></div></div>' +
         '<div><label class="field-lab" for="tpVer">' + esc(t('Version')) + '</label><div class="field"><input id="tpVer" spellcheck="false" value="1.0.0"></div></div>' +
-        '<div><label class="field-lab" for="tpNe">' + esc(t('Name in English')) + '</label><div class="field"><input id="tpNe"></div></div>' +
-        '<div><label class="field-lab" for="tpNv">' + esc(t('Name in Vietnamese')) + '</label><div class="field"><input id="tpNv"></div></div>' +
-        '<div><label class="field-lab" for="tpDe">' + esc(t('Description in English')) + '</label><div class="field"><textarea id="tpDe" rows="2" maxlength="240"></textarea></div></div>' +
-        '<div><label class="field-lab" for="tpDv">' + esc(t('Description in Vietnamese')) + '</label><div class="field"><textarea id="tpDv" rows="2" maxlength="240"></textarea></div></div>' +
       '</div>' +
-      '<label class="field-lab" for="tpAu">' + esc(t('Author')) + '</label><div class="field"><input id="tpAu" maxlength="80"></div>' +
+      // Tên + mô tả: một ô theo ngôn ngữ đang viết (mặc định = ngôn ngữ giao diện), nút EN/VI để viết thêm ngôn ngữ kia
+      '<div class="tlo-lhead"><label class="field-lab" for="tpN">' + esc(t('Name')) + '</label>' +
+        '<div class="tlo-lang" role="tablist" aria-label="' + esc(t('Language of name and description')) + '">' +
+        '<button type="button" data-tl="en">EN<i></i></button><button type="button" data-tl="vi">VI<i></i></button></div></div>' +
+      '<div class="field"><input id="tpN" maxlength="60"></div>' +
+      '<label class="field-lab" for="tpD">' + esc(t('Description')) + '</label><div class="field"><textarea id="tpD" rows="2" maxlength="240"></textarea></div>' +
+      '<small class="tlo-hint" data-lhint></small>' +
+      '<label class="field-lab" for="tpAu">' + esc(t('Author')) + '</label><div class="field"><input id="tpAu" maxlength="40" spellcheck="false"></div>' +
+      '<small class="tlo-hint" data-auhint></small>' +
       '<label class="field-lab" for="tpIc">' + esc(t('Icon')) + '</label>' +
       '<div class="tlo-icrow"><span class="tlo-ic" data-icpv></span><div class="field"><input id="tpIc" spellcheck="false" placeholder="fa-solid fa-flask"></div>' +
         '<button type="button" class="btn btn-sm" data-icpick><i class="fa-regular fa-image"></i>' + esc(t('Choose image…')) + '</button>' +
         '<input type="file" id="tpIcF" accept=".ico,.png,.svg,.webp,.jpg,.jpeg,.gif,image/*" hidden></div>' +
-      '<small class="tlo-hint">' + esc(t('A Font Awesome class (fa-solid fa-flask), HTML such as <i class="fa-solid fa-flask"></i> or <svg>…</svg>, an image file in the tool folder (icon.png, favicon.ico), or an image from your computer.')) + '</small>' +
+      '<small class="tlo-hint">' + esc(t('A Font Awesome class (fa-solid fa-flask), HTML such as <i class="fa-solid fa-flask"></i> or <svg>…</svg>, an image file in the tool folder (icon.png, favicon.ico), or an image from your computer. Images of any size are shrunk automatically.')) + '</small>' +
       '<label class="field-lab">' + esc(t('Who can download (admins always can)')) + '</label>' +
       '<div class="tlo-roles"><label><input type="checkbox" id="tpRt" checked><span>' + esc(t('Tester')) + '</span></label><label><input type="checkbox" id="tpRu"><span>' + esc(t('Every signed-in account')) + '</span></label></div>' +
       '<label class="field-lab" for="tpEm">' + esc(t('Extra emails, one per line')) + '</label><div class="field"><textarea id="tpEm" rows="2" spellcheck="false"></textarea></div>' +
       '<p class="field-err" id="tpErr" hidden></p>' +
       '<div class="tlo-foot"><button type="button" class="btn" data-clear>' + esc(t('Clear')) + '</button><button type="button" class="btn btn-primary" data-go><i class="fa-solid fa-upload"></i>' + esc(t(preset ? 'Publish update' : 'Publish to market')) + '</button></div></div>';
     var pack = null, picked = {}, q = function(s){ return el.querySelector(s); };
+    var me = S.auth.user() || {}, owner = !!me.owner;
+    // Chữ đang soạn của cả hai ngôn ngữ; ô trên màn hình chỉ hiện ngôn ngữ wl
+    var txt = { name: { en: '', vi: '' }, desc: { en: '', vi: '' } }, wl = S.i18n.lang() === 'vi' ? 'vi' : 'en';
+    function keep(){ txt.name[wl] = q('#tpN').value.trim(); txt.desc[wl] = q('#tpD').value.trim(); }
+    function showLang(l){
+      wl = l;
+      q('#tpN').value = txt.name[l]; q('#tpD').value = txt.desc[l];
+      var other = l === 'vi' ? 'en' : 'vi';
+      el.querySelectorAll('[data-tl]').forEach(function(b){
+        var k = b.getAttribute('data-tl');
+        b.classList.toggle('on', k === l); b.setAttribute('aria-pressed', k === l);
+        b.classList.toggle('has', !!(txt.name[k] || txt.desc[k]));
+      });
+      q('#tpN').placeholder = txt.name[other] || ''; q('#tpD').placeholder = txt.desc[other] || '';
+      q('[data-lhint]').textContent = l === 'vi' ? t('Writing in Vietnamese. Left empty, the English text is shown.') : t('Writing in English. Left empty, the Vietnamese text is shown.');
+    }
+    el.querySelectorAll('[data-tl]').forEach(function(b){ b.onclick = function(){ keep(); showLang(b.getAttribute('data-tl')); q('#tpN').focus(); }; });
+    ['#tpN', '#tpD'].forEach(function(s){ q(s).addEventListener('input', function(){ keep(); el.querySelector('[data-tl="' + wl + '"]').classList.toggle('has', !!(txt.name[wl] || txt.desc[wl])); }); });
+    // Tác giả: tài khoản chủ luôn là "Lyra Everlyn" (Worker cũng ép); người khác kiểm tra ngay khi gõ
+    var au = q('#tpAu');
+    function auCheck(){
+      var m = owner ? '' : S.tools.checkAuthor(au.value);
+      q('[data-auhint]').textContent = owner ? t('Your account always publishes as {0}.', S.tools.OWNER_NAME) : m ? t(m) : t('Letters of one writing system, numbers, spaces and . \' _ -. A name that copies Lyra Everlyn is replaced by your Google name.');
+      q('[data-auhint]').classList.toggle('bad', !!m);
+      return m;
+    }
+    if (owner) { au.value = me.authorName || S.tools.OWNER_NAME; au.readOnly = true; }
+    au.addEventListener('input', auCheck);
 
     function preview(){
       var r = resolveIcon(q('#tpIc').value, picked, pack && pack.files);
+      if (r.big) {
+        // Ảnh to (cỡ nào cũng được): thu nhỏ còn 128 px rồi vẽ lại
+        var key = r.key;
+        shrinkImg(r.big).then(function(d){ picked[key] = d; }, function(){ picked[key] = 'bad:'; }).then(preview);
+        q('[data-icpv]').innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i>';
+        return;
+      }
       q('[data-icpv]').innerHTML = r.err ? '<i class="fa-solid fa-circle-question"></i>' : S.tools.iconHtml(r);
       q('[data-icpv]').classList.toggle('bad', !!r.err);
     }
     function fill(o){
       var set = function(sel, v){ if (v != null && v !== '') q(sel).value = v; };
       if (!preset) set('#tpId', o.id);
-      set('#tpVer', o.version); set('#tpNe', o['name.en'] || o.name); set('#tpNv', o['name.vi']);
-      set('#tpDe', o['desc.en'] || o.desc); set('#tpDv', o['desc.vi']); set('#tpIc', o.icon); set('#tpAu', o.author);
+      set('#tpVer', o.version); set('#tpIc', o.icon); if (!owner) set('#tpAu', o.author);
+      keep();
+      var put = function(f, l, v){ if (v != null && v !== '') txt[f][l] = String(v).trim(); };
+      put('name', 'en', o['name.en'] || o.name); put('name', 'vi', o['name.vi']); put('desc', 'en', o['desc.en'] || o.desc); put('desc', 'vi', o['desc.vi']);
+      showLang(wl); auCheck();
       if (o.roles != null) { var r = o.roles.split(/[\s,]+/); q('#tpRt').checked = r.indexOf('tester') >= 0; q('#tpRu').checked = r.indexOf('user') >= 0; }
       if (o.emails != null) q('#tpEm').value = o.emails.split(/[\s,;]+/).filter(Boolean).join('\n');
       preview();
@@ -191,7 +257,7 @@
       if (preset.iconImg) { icv = t('(current image)'); picked[icv] = preset.iconImg; }
       q('#tpId').value = preset.id;
       fill({ author: preset.author, version: bump.join('.'), 'name.en': preset.name && preset.name.en, 'name.vi': preset.name && preset.name.vi, 'desc.en': preset.desc && preset.desc.en, 'desc.vi': preset.desc && preset.desc.vi, icon: icv, roles: (preset.roles || []).join(','), emails: (preset.emails || []).join(',') });
-    } else { q('#tpAu').value = (S.auth.user() || {}).name || ''; preview(); }
+    } else { if (!owner) au.value = me.name || ''; showLang(wl); auCheck(); preview(); }
 
     q('#tpIc').addEventListener('input', preview);
     q('[data-icpick]').onclick = function(){ q('#tpIcF').click(); };
@@ -216,6 +282,7 @@
       Promise.all(list.map(function(f){ return read(f).then(function(s){ return [(f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name, s]; }); })).then(function(pairs){
         var files = {}; pairs.forEach(function(p){ files[p[0]] = p[1]; });
         pack = packFolder(files);
+        Object.keys(files).forEach(function(k){ delete picked[k]; }); // ảnh đã thu nhỏ của thư mục cũ
         var size = pack.web ? pack.size : pack.js.length + pack.css.length + Object.keys(pack.html).reduce(function(n, k){ return n + pack.html[k].length; }, 0);
         q('[data-folder]').classList.add('on');
         q('[data-fname]').textContent = root || t('Tool folder');
@@ -236,10 +303,13 @@
       });
     });
     q('[data-go]').onclick = function(){
-      var v = function(id){ return q(id).value.trim(); }, er = q('#tpErr'), ic = resolveIcon(v('#tpIc'), picked, pack && pack.files);
+      var v = function(id){ return q(id).value.trim(); }, er = q('#tpErr'), ic = resolveIcon(v('#tpIc'), picked, pack && pack.files), go = this;
+      // Ảnh icon lớn: thu nhỏ trước rồi bấm lại
+      if (ic.big) { go.disabled = true; shrinkImg(ic.big).then(function(d){ picked[ic.key] = d; go.disabled = false; preview(); go.onclick(); }, function(){ go.disabled = false; picked[ic.key] = 'bad:'; preview(); go.onclick(); }); return; }
+      keep();
       var o = {
         id: v('#tpId'), version: v('#tpVer'), icon: ic.icon, iconImg: ic.iconImg,
-        name: { en: v('#tpNe'), vi: v('#tpNv') }, desc: { en: v('#tpDe'), vi: v('#tpDv') }, author: v('#tpAu'),
+        name: { en: txt.name.en, vi: txt.name.vi }, desc: { en: txt.desc.en, vi: txt.desc.vi }, author: v('#tpAu').normalize('NFC'),
         roles: [q('#tpRt').checked && 'tester', q('#tpRu').checked && 'user'].filter(Boolean),
         emails: v('#tpEm').split(/[\s,;]+/).filter(Boolean)
       };
@@ -247,7 +317,7 @@
       else { o.js = pack ? pack.js : ''; o.css = pack ? pack.css : ''; o.html = pack ? pack.html : {}; }
       var msg = !pack ? 'Choose the tool folder.' : !/^[a-z0-9][a-z0-9-]{1,39}$/.test(o.id) ? 'The id must be 2–40 characters: a-z, 0-9 and -.' :
         !/^\d+\.\d+\.\d+$/.test(o.version) ? 'The version must look like 1.0.0.' : preset && !newer(o.version, preset.version) ? t('The new version must be higher than v{0}.', preset.version) :
-        !o.name.en && !o.name.vi ? 'Give the tool a name.' : ic.err || '';
+        !o.name.en && !o.name.vi ? 'Give the tool a name.' : ic.err || auCheck() || '';
       if (!msg && pack.web) msg = pack.bad.length ? t('Rename these files (use a-z, 0-9, space, . _ - ( ) only): {0}', pack.bad.slice(0, 5).join(', ')) :
         pack.list.length > 300 ? 'A tool can have at most 300 files.' : pack.size > 5.5 * 1024 * 1024 ? 'The tool folder is too big (5.5 MB at most, images count about 1.3×).' : '';
       else if (!msg) msg = !o.js.trim() ? 'The folder has no index.html or .js file.' :
