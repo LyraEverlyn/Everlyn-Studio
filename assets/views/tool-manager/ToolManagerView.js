@@ -14,7 +14,7 @@
 (function(S){
   'use strict';
   var t = S.i18n.t, esc = S.ui.esc, PATH = 'view:tool-manager';
-  var st = { tab: 'browse', q: '', sel: null, pub: '', list: null, admin: false, loading: false, busy: {}, inst: [] };
+  var st = { tab: 'browse', q: '', sel: null, pub: '', list: null, admin: false, loading: false, busy: {}, inst: [], dtab: 'overview' };
   var pubEl = null, pubKey = null; // form đăng đang mở: giữ nguyên khi vẽ lại trang (không mất chữ đang gõ, thư mục đã chọn)
   var root = null;
 
@@ -121,9 +121,13 @@
     if (st.admin && r.remote) meta.push([t('Who can download'), [].concat((info.roles || []).map(roleName), info.emails || []).join(', ') || t('Admins only')]);
     return '<div class="tm-dhead">' + icon(info, 'big') + '<div><h2>' + esc(nameOf(info)) + '</h2>' + by(info, 'span') + '<small>' + esc(r.id) + '</small></div></div>' +
       '<div class="tm-btns">' + btns + '</div>' +
-      (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') +
-      '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>' +
-      readme(r) +
+      // Hai tab: Tổng quan (mô tả + README) / Thông tin (tác giả, phiên bản, kích thước…)
+      '<div class="tm-dtabs" role="tablist">' + [['overview', 'Overview'], ['info', 'Info']].map(function(x){
+        return '<button role="tab" data-tm-dtab="' + x[0] + '" aria-selected="' + (st.dtab === x[0]) + '"' + (st.dtab === x[0] ? ' class="on"' : '') + '>' + esc(t(x[1])) + '</button>';
+      }).join('') + '</div>' +
+      (st.dtab === 'info'
+        ? '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>'
+        : (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') + (readme(r) || (descOf(info) ? '' : '<p class="tm-rd-msg">' + esc(t('This tool has no description yet.')) + '</p>'))) +
       (st.admin && r.remote && !busy ? '<div class="tm-danger"><span>' + esc(t('Admin')) + '</span><span class="tm-gap"></span><button class="btn btn-sm" data-tm="update-market"><i class="fa-solid fa-upload"></i>' + esc(t('Publish update')) + '</button><button class="btn btn-sm danger" data-tm="unpublish"><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish from server')) + '</button></div>' : '');
   }
 
@@ -142,7 +146,7 @@
     }
     var body = d === false ? '<p class="tm-rd-msg">' + esc(t('Could not load the README.')) + '</p>' : !d ? '<p class="tm-rd-msg"><i class="fa-solid fa-circle-notch fa-spin"></i></p>' :
       S.markdown.html(S.i18n.lang() === 'vi' ? d.vi || d.en : d.en || d.vi, { img: d.img });
-    return '<section class="tm-readme"><h3><i class="fa-brands fa-readme"></i>README</h3><div class="md">' + body + '</div></section>';
+    return '<section class="tm-readme"><div class="md">' + body + '</div></section>';
   }
 
   /** <summary>Vẽ lại cả trang, giữ chữ đang gõ + con trỏ trong ô tìm.</summary> */
@@ -221,6 +225,8 @@
     root.addEventListener('click', function(e){
       var tb = e.target.closest('[data-tm-tab]');
       if (tb) { st.tab = tb.dataset.tmTab; st.sel = null; draw(); return; }
+      var dt = e.target.closest('[data-tm-dtab]');
+      if (dt) { st.dtab = dt.dataset.tmDtab; draw(); return; }
       var pb = e.target.closest('[data-tm-pub]');
       if (pb) { st.pub = pb.dataset.tmPub; draw(); return; }
       var row = e.target.closest('[data-tm-id]');

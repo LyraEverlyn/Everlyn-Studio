@@ -105,8 +105,12 @@
 .tm-name .tm-by{display:inline;margin:0}
 
 /* #region [Readme] README của công cụ (Markdown, MarkdownService.js) */
-.tm-readme{padding-top:14px;border-top:1px solid var(--line)}
-.tm-readme>h3{display:flex;align-items:center;gap:8px;margin:0 0 10px;color:var(--faint);font:600 11px/1.4 inherit;letter-spacing:.08em;text-transform:uppercase}
+.tm-desc+.tm-readme{padding-top:14px;border-top:1px solid var(--line)}
+/* Tab Tổng quan / Thông tin trong khung chi tiết: gạch chân, nhẹ hơn tab chính */
+.tm-dtabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}
+.tm-dtabs button{margin-bottom:-1px;padding:6px 2px 9px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px/1.4 inherit;cursor:pointer}
+.tm-dtabs button:hover{color:var(--text)}
+.tm-dtabs button.on{border-bottom-color:var(--lav);color:var(--text)}
 .tm-rd-msg{margin:0;color:var(--muted)}
 .md{color:var(--text);font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
 .md>:first-child{margin-top:0}

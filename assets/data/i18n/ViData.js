@@ -1188,6 +1188,8 @@
     "Account: {0} ({1})": "Tài khoản: {0} ({1})",
     "Sign in with Google (optional)": "Đăng nhập bằng Google (không bắt buộc)",
     "Tool manager": "Quản lý công cụ",
+    "Overview": "Tổng quan",
+    "This tool has no description yet.": "Công cụ này chưa có mô tả.",
     "Could not load the README.": "Không tải được README.",
     "Description": "Mô tả",
     "Language of name and description": "Ngôn ngữ của tên và mô tả",
