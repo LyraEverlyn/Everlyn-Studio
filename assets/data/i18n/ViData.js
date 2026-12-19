@@ -1238,13 +1238,18 @@
     "Give the tool a name.": "Hãy đặt tên cho công cụ.",
     "tool.js never mentions the id “{0}”. It must call Studio.tools.register({ id: '{0}', … }).": "tool.js không nhắc tới mã “{0}”. Nó phải gọi Studio.tools.register({ id: '{0}', … }).",
     "Choose the tool folder": "Chọn thư mục công cụ",
-    "tool.json + .html + .css + .js, like Studio’s own tools": "tool.json + .html + .css + .js, giống các công cụ có sẵn của Studio",
+    "index.html + .css + .js + images, like a small website": "index.html + .css + .js + ảnh, như một trang web nhỏ",
+    "Web page · {0} files · starts at {1} · {2}": "Trang web · {0} tệp · bắt đầu ở {1} · {2}",
+    "Old style (no index.html) · {0} files · {1}": "Kiểu cũ (không có index.html) · {0} tệp · {1}",
     "Tool folder": "Thư mục công cụ",
-    "{0} JS · {1} CSS · {2} HTML · {3}": "{0} JS · {1} CSS · {2} HTML · {3}",
     "no tool.json": "không có tool.json",
     "tool.json is not valid JSON.": "tool.json không phải JSON hợp lệ.",
     "Choose the tool folder.": "Hãy chọn thư mục công cụ.",
-    "The folder has no .js file.": "Thư mục không có tệp .js nào.",
+    "The folder has no index.html or .js file.": "Thư mục không có index.html hay tệp .js nào.",
+    "Rename these files (use a-z, 0-9, space, . _ - ( ) only): {0}": "Đổi tên các tệp này (chỉ dùng a-z, 0-9, dấu cách, . _ - ( )): {0}",
+    "A tool can have at most 300 files.": "Một công cụ có tối đa 300 tệp.",
+    "The tool folder is too big (5.5 MB at most, images count about 1.3×).": "Thư mục công cụ quá lớn (tối đa 5,5 MB, ảnh tính khoảng 1,3 lần).",
+    "The tool “{0}” has no page {1}.": "Công cụ “{0}” không có trang {1}.",
     "This tool’s package has no {0}. Ask an admin to publish the tool folder again (with a higher version), then click Update in Tool options.": "Gói của công cụ này thiếu {0}. Nhờ admin đăng lại thư mục công cụ (tăng số phiên bản), rồi bấm Cập nhật trong Tùy chọn công cụ."
   });
   //#endregion
