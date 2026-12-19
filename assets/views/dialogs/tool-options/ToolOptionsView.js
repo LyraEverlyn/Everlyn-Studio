@@ -154,8 +154,8 @@
         '<div><label class="field-lab" for="tpVer">' + esc(t('Version')) + '</label><div class="field"><input id="tpVer" spellcheck="false" value="1.0.0"></div></div>' +
         '<div><label class="field-lab" for="tpNe">' + esc(t('Name in English')) + '</label><div class="field"><input id="tpNe"></div></div>' +
         '<div><label class="field-lab" for="tpNv">' + esc(t('Name in Vietnamese')) + '</label><div class="field"><input id="tpNv"></div></div>' +
-        '<div><label class="field-lab" for="tpDe">' + esc(t('Description in English')) + '</label><div class="field"><input id="tpDe"></div></div>' +
-        '<div><label class="field-lab" for="tpDv">' + esc(t('Description in Vietnamese')) + '</label><div class="field"><input id="tpDv"></div></div>' +
+        '<div><label class="field-lab" for="tpDe">' + esc(t('Description in English')) + '</label><div class="field"><textarea id="tpDe" rows="2" maxlength="240"></textarea></div></div>' +
+        '<div><label class="field-lab" for="tpDv">' + esc(t('Description in Vietnamese')) + '</label><div class="field"><textarea id="tpDv" rows="2" maxlength="240"></textarea></div></div>' +
       '</div>' +
       '<label class="field-lab" for="tpAu">' + esc(t('Author')) + '</label><div class="field"><input id="tpAu" maxlength="80"></div>' +
       '<label class="field-lab" for="tpIc">' + esc(t('Icon')) + '</label>' +
