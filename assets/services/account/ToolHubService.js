@@ -20,6 +20,46 @@
   var DB = 'everlyn-tools', STORE = 'bundles', te = new TextEncoder(), td = new TextDecoder();
   var registry = [], loaded = {}, subs = [], bootP = null;
 
+  //#region [Author] tên tác giả: ký tự hợp lệ, một hệ chữ, không mạo danh tác giả chủ
+  var OWNER_NAME = 'Lyra Everlyn';
+  // Chữ trông giống chữ Latin (Cyrillic, Greek…) và số kiểu leet → chữ Latin, để "Lуrа" hay "3verlyn" vẫn bị nhận ra
+  var LOOK = { 'а':'a','е':'e','ё':'e','о':'o','р':'p','с':'c','у':'y','х':'x','к':'k','м':'m','т':'t','в':'b','н':'h','і':'i','ї':'i','ј':'j','ѕ':'s','ӏ':'l','ԁ':'d','ү':'y','ʏ':'y','ɪ':'i','ʟ':'l','ɴ':'n','ʀ':'r','ᴇ':'e','ᴠ':'v',
+    'α':'a','ε':'e','ο':'o','ρ':'p','υ':'u','ν':'v','ι':'i','κ':'k','η':'n','γ':'y','λ':'l','τ':'t','χ':'x','ℓ':'l','ı':'i','ł':'l','ø':'o','đ':'d','ß':'ss',
+    '0':'o','1':'l','2':'z','3':'e','4':'a','5':'s','6':'g','7':'t','8':'b','9':'g','|':'l','!':'i','@':'a','$':'s' };
+  var SCRIPTS = [['latin', /\p{Script=Latin}/u], ['cyrillic', /\p{Script=Cyrillic}/u], ['greek', /\p{Script=Greek}/u], ['cjk', /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u],
+    ['hangul', /\p{Script=Hangul}/u], ['thai', /\p{Script=Thai}/u], ['arabic', /\p{Script=Arabic}/u], ['hebrew', /\p{Script=Hebrew}/u], ['devanagari', /\p{Script=Devanagari}/u]];
+  function lev(a, b){
+    var p = [], i, j;
+    for (j = 0; j <= b.length; j++) p[j] = j;
+    for (i = 1; i <= a.length; i++) {
+      var c = [i];
+      for (j = 1; j <= b.length; j++) c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      p = c;
+    }
+    return p[b.length];
+  }
+  var COMMON = /^(evelin|beverli|everli|severin|eveline|evelina)$/; // tên phổ biến na ná (Evelyn, Beverly…) vẫn được dùng
+  /** <summary>Tên có giống "Lyra Everlyn" không (hoa thường, dấu, cắt bớt, thêm chữ, chữ trông giống, sai 1–2 chữ).</summary> */
+  function looksOwner(name){
+    var k = Array.from(String(name).toLowerCase().normalize('NFKD').replace(/\p{M}/gu, '')).map(function(ch){ return LOOK[ch] || ch; }).join('').replace(/[^a-z]/g, '');
+    if (!k) return false;
+    var ky = k.replace(/[iy]/g, 'i'); // y ↔ i (Lira Everlin)
+    if (ky.indexOf('lira') >= 0 || ky.indexOf('everlin') >= 0 || lev(ky, 'liraeverlin') <= 2) return true;
+    for (var n = 6; n <= 8; n++) for (var s = 0; s + n <= ky.length; s++) { var w = ky.substr(s, n); if (lev(w, 'everlin') <= 1 && !COMMON.test(ky)) return true; }
+    return false;
+  }
+  function checkAuthor(name){
+    name = String(name || '').normalize('NFC').trim();
+    if (!name) return 'Enter an author name.';
+    if (Array.from(name).length > 40) return 'The author name can have at most 40 characters.';
+    if (!/^[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:(?:[.'’_-] ?| )[\p{L}\p{M}\p{N}]+)*\.?$/u.test(name)) return 'The author name can only use letters, numbers, single spaces and . \' _ - between words.';
+    var used = SCRIPTS.filter(function(x){ return x[1].test(name); });
+    if (used.length > 1) return 'The author name must use one writing system only (do not mix, for example, Latin and Cyrillic letters).';
+    if (looksOwner(name)) return 'This author name belongs to Lyra Everlyn. Please choose your own name.';
+    return '';
+  }
+  //#endregion
+
   //#region [Registry] công cụ đã chạy đăng ký vào menu Tools
   var htmlOf = {};
   S.tools = {
@@ -51,6 +91,13 @@
       if (info && /^data:image\//.test(info.iconImg || '')) return '<img class="' + (cls || '') + ' tool-img" src="' + S.ui.esc(info.iconImg) + '" alt="">';
       return '<i class="' + S.ui.esc((info && info.icon) || 'fa-solid fa-puzzle-piece') + '"></i>';
     },
+    /**
+     * <summary>Kiểm tra tên tác giả (giống hệt Worker; Worker là nơi quyết định, sai thì đặt lại về tên tài khoản Google).
+     * Tên "Lyra Everlyn" chỉ dành cho tài khoản chủ (email nằm trong danh sách của Worker, Worker so bằng email đã băm).
+     * → '' nếu được, hoặc câu lỗi tiếng Anh (dịch bằng t).</summary>
+     */
+    checkAuthor: checkAuthor,
+    OWNER_NAME: OWNER_NAME,
     /** <summary>Mã công cụ ẩn gọi hàm này để có một dòng trong menu Tools.</summary> */
     register: function(o){
       if (!o || !o.id || typeof o.run !== 'function') return;
