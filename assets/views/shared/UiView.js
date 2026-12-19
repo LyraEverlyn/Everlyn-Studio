@@ -231,7 +231,7 @@
     S.ui.closeMenu();
     menu.innerHTML = items.map(function(it, i){
       if (it === '-') return '<hr>';
-      return '<button role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : '') + '><i class="' + (it.icon || '') + '"></i><span>' + esc(t(it.label)) + '</span>' + (it.kbd ? '<kbd>' + esc(it.kbd) + '</kbd>' : '') + '</button>';
+      return '<button role="menuitem" data-i="' + i + '"' + (it.danger ? ' class="danger"' : '') + '>' + (/^data:image\//.test(it.icon || '') ? '<img class="mi-img" src="' + esc(it.icon) + '" alt="">' : '<i class="' + (it.icon || '') + '"></i>') + '<span>' + esc(t(it.label)) + '</span>' + (it.kbd ? '<kbd>' + esc(it.kbd) + '</kbd>' : '') + '</button>';
     }).join('');
     menu.hidden = false;
     var r = menu.getBoundingClientRect();

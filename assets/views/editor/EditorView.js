@@ -496,7 +496,7 @@
   function viewTab(g, t){
     var v = VIEWS[t.p], nm = v.title();
     return '<div class="tab view' + (t.p === g.active ? ' on' : '') + (t.pin ? ' pin' : '') + '" role="tab" draggable="true" data-p="' + esc(t.p) + '" title="' + esc(nm) + '">' +
-      '<i class="ic view ' + v.icon + '"></i><span class="nm">' + esc(nm) + '</span>' +
+      (/^data:image\//.test(v.icon || '') ? '<img class="ic view ic-img" src="' + esc(v.icon) + '" alt="">' : '<i class="ic view ' + v.icon + '"></i>') + '<span class="nm">' + esc(nm) + '</span>' +
       tabBtns(t) + '</div>';
   }
 

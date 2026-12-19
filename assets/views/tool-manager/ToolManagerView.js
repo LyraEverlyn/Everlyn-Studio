@@ -3,7 +3,8 @@
  * [Tool manager] Trang quản lý công cụ ẩn, mở thành tab 'view:tool-manager' trong vùng editor
  * (nút hộp đồ nghề trên thanh activity, dưới Search; hoặc Tools › Tool manager…). Bố cục kiểu trình quản lý gói:
  * - Đầu trang như hộp Themes: tiêu đề trái, ô tìm dạng viên thuốc ở giữa, nút làm mới / Đăng công cụ (admin) / tài khoản bên phải.
- * - Hàng tab: Browse (mọi công cụ tài khoản được tải) · Installed (đã tải về máy) · Updates (có bản mới hơn).
+ * - Hàng tab: Browse = chợ (mọi công cụ tài khoản được tải) · Installed (đã tải về máy) · Updates (có bản mới hơn)
+ *   · Publish (admin): đăng công cụ mới hoặc cập nhật công cụ trên chợ, form của ToolOptionsView.js publishPane.
  * - Hai khung: danh sách bên trái, chi tiết công cụ đang chọn bên phải (Tải / Cập nhật / Mở / Gỡ; admin: ai được tải, Gỡ khỏi máy chủ).
  * - Chưa đăng nhập: một khung giải thích + nút Sign in with Google.
  * Đổi role người dùng: làm tay bằng SQL trong D1 Console (theo ý người dùng, không có màn hình trong Studio).
@@ -13,7 +14,8 @@
 (function(S){
   'use strict';
   var t = S.i18n.t, esc = S.ui.esc, PATH = 'view:tool-manager';
-  var st = { tab: 'browse', q: '', sel: null, list: null, admin: false, loading: false, busy: {}, inst: [] };
+  var st = { tab: 'browse', q: '', sel: null, pub: '', list: null, admin: false, loading: false, busy: {}, inst: [] };
+  var pubEl = null, pubKey = null; // form đăng đang mở: giữ nguyên khi vẽ lại trang (không mất chữ đang gõ, thư mục đã chọn)
   var root = null;
 
   //#region [Data]
@@ -38,10 +40,10 @@
   function visible(){
     var q = st.q.trim().toLowerCase();
     return rows().filter(function(r){
-      if (st.tab === 'browse' && !r.remote) return false;
+      if ((st.tab === 'browse' || st.tab === 'publish') && !r.remote) return false;
       if (st.tab === 'installed' && !r.have) return false;
       if (st.tab === 'updates' && !r.update) return false;
-      return !q || (nameOf(r.info) + ' ' + r.id + ' ' + descOf(r.info)).toLowerCase().indexOf(q) >= 0;
+      return !q || (nameOf(r.info) + ' ' + r.id + ' ' + descOf(r.info) + ' ' + (r.info.author || '')).toLowerCase().indexOf(q) >= 0;
     }).sort(function(a, b){ return nameOf(a.info).localeCompare(nameOf(b.info)); });
   }
 
@@ -56,21 +58,28 @@
   //#endregion
 
   //#region [View]
-  function icon(info, cls){ return '<span class="tm-ic ' + (cls || '') + '"><i class="' + esc((info && info.icon) || 'fa-solid fa-puzzle-piece') + '"></i></span>'; }
+  function icon(info, cls){ return '<span class="tm-ic ' + (cls || '') + '">' + S.tools.iconHtml(info) + '</span>'; }
+  /** <summary>"của Tên" + tick xanh nếu tác giả đã xác minh (Worker quyết định: Claude, Lyra Everlyn).</summary> */
+  function by(info, tag){
+    if (!info.author) return '';
+    return '<' + tag + ' class="tm-by">' + esc(t('by {0}', info.author)) + (info.verified ? ' <i class="fa-solid fa-circle-check tm-ok" title="' + esc(t('Published by an admin account')) + '"></i>' : '') + '</' + tag + '>';
+  }
+  function isAdmin(){ var u = S.auth.user(); return !!u && (st.admin || u.role === 'admin'); }
 
   function head(){
-    var u = S.auth.user(), admin = u && (st.admin || u.role === 'admin');
+    var u = S.auth.user(), admin = isAdmin();
     return '<div class="sd-head tm-head"><h3>' + esc(t('Tool manager')) + '</h3>' +
       '<div class="field sd-find"><i class="fa-solid fa-magnifying-glass"></i><input data-tm-q type="search" spellcheck="false" autocomplete="off" placeholder="' + esc(t('Search tools')) + '" aria-label="' + esc(t('Search tools')) + '"' + (u ? '' : ' disabled') + '></div>' +
       '<div class="tm-acts">' +
         (u ? '<button class="icon-btn" data-tm="refresh" title="' + esc(t('Refresh')) + '"' + (st.loading ? ' disabled' : '') + '><i class="fa-solid fa-rotate' + (st.loading ? ' fa-spin' : '') + '"></i></button>' : '') +
-        (admin ? '<button class="btn btn-sm" data-tm="publish"><i class="fa-solid fa-upload"></i>' + esc(t('Publish a tool…')) + '</button>' : '') +
       '</div></div>';
   }
 
   function tabs(){
     var all = rows(), n = { browse: all.filter(function(r){ return r.remote; }).length, installed: all.filter(function(r){ return r.have; }).length, updates: all.filter(function(r){ return r.update; }).length };
-    return '<div class="th-tabs tm-tabs" role="tablist">' + [['browse', 'Browse', 'fa-solid fa-compass'], ['installed', 'Installed', 'fa-solid fa-box-open'], ['updates', 'Updates', 'fa-solid fa-arrows-rotate']].map(function(x){
+    var list = [['browse', 'Browse', 'fa-solid fa-store'], ['installed', 'Installed', 'fa-solid fa-box-open'], ['updates', 'Updates', 'fa-solid fa-arrows-rotate']];
+    if (isAdmin()) list.push(['publish', 'Publish', 'fa-solid fa-upload']);
+    return '<div class="th-tabs tm-tabs" role="tablist">' + list.map(function(x){
       return '<button role="tab" data-tm-tab="' + x[0] + '"' + (st.tab === x[0] ? ' class="on"' : '') + '><i class="' + x[2] + '"></i> ' + esc(t(x[1])) +
         (n[x[0]] ? '<em class="tm-n' + (x[0] === 'updates' ? ' up' : '') + '">' + n[x[0]] + '</em>' : '') + '</button>';
     }).join('') + '</div>';
@@ -81,7 +90,7 @@
       : r.update ? '<span class="tm-tag up"><i class="fa-solid fa-arrow-up"></i>v' + esc(r.remote.version) + '</span>'
       : r.have ? '<span class="tm-tag ok"><i class="fa-solid fa-check"></i></span>' : '';
     return '<button class="tm-row' + (r.id === st.sel ? ' on' : '') + '" data-tm-id="' + esc(r.id) + '">' + icon(r.info) +
-      '<span class="tm-txt"><span class="tm-name"><b>' + esc(nameOf(r.info)) + '</b><small>' + esc(r.id) + '</small></span><small>' + esc(descOf(r.info)) + '</small></span>' +
+      '<span class="tm-txt"><span class="tm-name"><b>' + esc(nameOf(r.info)) + '</b>' + by(r.info, 'em') + '<small>' + esc(r.id) + '</small></span><small>' + esc(descOf(r.info)) + '</small></span>' +
       '<span class="tm-side"><span class="tm-ver">v' + esc((r.have || r.info).version) + '</span>' + tag + '</span></button>';
   }
 
@@ -103,17 +112,18 @@
         '<button class="btn" data-tm="remove"><i class="fa-regular fa-trash-can"></i>' + esc(t('Remove')) + '</button>';
     }
     var meta = [
+      [t('Author'), info.author || ''],
       [t('Installed version'), r.have ? 'v' + r.have.version : t('Not downloaded')],
       [t('Latest version'), r.remote ? 'v' + r.remote.version : t('Not on the server any more')],
       [t('Size'), kb(info.size)],
       [t('Updated'), date(info.updatedAt)]
     ];
     if (st.admin && r.remote) meta.push([t('Who can download'), [].concat((info.roles || []).map(roleName), info.emails || []).join(', ') || t('Admins only')]);
-    return '<div class="tm-dhead">' + icon(info, 'big') + '<div><h2>' + esc(nameOf(info)) + '</h2><small>' + esc(r.id) + '</small></div></div>' +
+    return '<div class="tm-dhead">' + icon(info, 'big') + '<div><h2>' + esc(nameOf(info)) + '</h2>' + by(info, 'span') + '<small>' + esc(r.id) + '</small></div></div>' +
       '<div class="tm-btns">' + btns + '</div>' +
       (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') +
       '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>' +
-      (st.admin && r.remote && !busy ? '<div class="tm-danger"><span>' + esc(t('Admin')) + '</span><button class="btn btn-sm danger" data-tm="unpublish"><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish from server')) + '</button></div>' : '');
+      (st.admin && r.remote && !busy ? '<div class="tm-danger"><span>' + esc(t('Admin')) + '</span><span class="tm-gap"></span><button class="btn btn-sm" data-tm="update-market"><i class="fa-solid fa-upload"></i>' + esc(t('Publish update')) + '</button><button class="btn btn-sm danger" data-tm="unpublish"><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish from server')) + '</button></div>' : '');
   }
 
   /** <summary>Vẽ lại cả trang, giữ chữ đang gõ + con trỏ trong ô tìm.</summary> */
@@ -123,7 +133,17 @@
     var u = S.auth.user(), body;
     if (!u) body = '<div class="tm-card tm-signin"><div class="tm-empty"><i class="fa-solid fa-toolbox"></i><p>' + esc(t('Some extra tools are only for signed-in accounts that have access. Signing in is optional: everything else in Studio works without it.')) + '</p>' +
       '<button class="btn btn-primary" data-tm="signin"' + (S.auth.busy() ? ' disabled' : '') + '><i class="fa-brands fa-google"></i>' + esc(t('Sign in with Google')) + '</button></div></div>';
+    else if (st.tab === 'publish' && isAdmin()) {
+      var pv = visible();
+      if (st.pub && !st.loading && st.list && !pv.some(function(r){ return r.id === st.pub; })) st.pub = '';
+      body = '<div class="tm-cols"><div class="tm-card tm-list">' +
+        '<button class="tm-row tm-new' + (!st.pub ? ' on' : '') + '" data-tm-pub=""><span class="tm-ic"><i class="fa-solid fa-plus"></i></span><span class="tm-txt"><span class="tm-name"><b>' + esc(t('New tool')) + '</b></span><small>' + esc(t('Publish a tool folder to the market')) + '</small></span></button>' +
+        '<p class="tm-sub">' + esc(t('On the market')) + '</p>' +
+        pv.map(function(r){ return listRow(r).replace('class="tm-row' + (r.id === st.sel ? ' on' : ''), 'class="tm-row' + (r.id === st.pub ? ' on' : '')).replace('data-tm-id=', 'data-tm-pub='); }).join('') +
+        '</div><div class="tm-card tm-detail tm-pub"></div></div>';
+    }
     else {
+      if (st.tab === 'publish') st.tab = 'browse';
       var vis = visible();
       if (!vis.some(function(r){ return r.id === st.sel; })) st.sel = vis.length ? vis[0].id : null;
       var cur = rows().filter(function(r){ return r.id === st.sel; })[0];
@@ -131,6 +151,15 @@
         '<div class="tm-card tm-detail">' + detail(cur) + '</div></div>';
     }
     root.innerHTML = head() + (u ? tabs() : '') + body;
+    var slot = root.querySelector('.tm-pub');
+    if (slot) {
+      var pre = st.pub ? (st.list || []).filter(function(x){ return x.id === st.pub; })[0] : null, key = st.pub + '@' + (pre ? pre.version : '');
+      if (pubEl && pubKey === key) slot.replaceWith(pubEl);
+      else {
+        pubEl = slot; pubKey = key;
+        S.toolOptions.publishPane(slot, pre, function(id){ st.pub = id; pubEl = pubKey = null; refresh(); });
+      }
+    } else { pubEl = null; pubKey = null; }
     q = root.querySelector('[data-tm-q]');
     q.value = st.q;
     if (focus) { q.focus(); q.setSelectionRange(pos, pos); }
@@ -142,8 +171,9 @@
     var r = rows().filter(function(x){ return x.id === id; })[0];
     if (a === 'signin') return S.auth.signIn();
     if (a === 'refresh') return refresh();
-    if (a === 'publish') return S.toolOptions.publish();
+    if (a === 'publish') { st.tab = 'publish'; st.pub = ''; return draw(); }
     if (!r) return;
+    if (a === 'update-market') { st.tab = 'publish'; st.pub = id; return draw(); }
     if (a === 'open') {
       var it = S.tools.menuItems().filter(function(m){ return m.id === id; })[0];
       return it ? it.run() : S.toolFrame.open(id);
@@ -172,6 +202,8 @@
     root.addEventListener('click', function(e){
       var tb = e.target.closest('[data-tm-tab]');
       if (tb) { st.tab = tb.dataset.tmTab; st.sel = null; draw(); return; }
+      var pb = e.target.closest('[data-tm-pub]');
+      if (pb) { st.pub = pb.dataset.tmPub; draw(); return; }
       var row = e.target.closest('[data-tm-id]');
       if (row) { st.sel = row.dataset.tmId; draw(); return; }
       var b = e.target.closest('[data-tm]');
@@ -182,7 +214,7 @@
     root.addEventListener('keydown', function(e){
       if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
       var vis = visible(), i = vis.findIndex(function(r){ return r.id === st.sel; });
-      if (!vis.length || e.target.closest('input:not([data-tm-q])')) return;
+      if (!vis.length || st.tab === 'publish' || e.target.closest('input:not([data-tm-q]),textarea')) return;
       e.preventDefault();
       st.sel = vis[Math.max(0, Math.min(vis.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))].id;
       draw();
@@ -201,7 +233,7 @@
 
   S.toolManager = {
     /** <summary>Mở trang quản lý công cụ (đã mở thì chuyển tới). tab: 'browse' | 'installed' | 'updates'.</summary> */
-    open: function(tab){ if (tab) { st.tab = tab; st.sel = null; } S.editors.open(PATH); if (root) refresh(); },
+    open: function(tab){ if (tab) { st.tab = tab; st.sel = null; if (tab === 'publish') st.pub = ''; } S.editors.open(PATH); if (root) refresh(); },
     refresh: refresh,
     /** <summary>Danh sách công cụ máy chủ trả về lần gần nhất (null = chưa tải).</summary> */
     list: function(){ return st.list; }
