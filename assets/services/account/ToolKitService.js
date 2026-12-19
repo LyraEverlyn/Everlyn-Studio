@@ -10,10 +10,10 @@
  */
 (function(S){
   'use strict';
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   var BASE = 'assets/data/';
   /** <summary>Mọi tệp của template (thêm tệp mới thì ghi vào đây).</summary> */
-  var FILES = ['tool.json', 'index.html', 'css/style.css', 'js/app.js', 'lang/vi.json', 'icon.svg', 'README.md', 'README.vi.md'];
+  var FILES = ['tool.json', 'index.html', 'css/base.css', 'css/style.css', 'js/standalone.js', 'js/app.js', 'lang/vi.json', 'icon.svg', 'README.md', 'README.vi.md'];
 
   function get(p, bin){
     return fetch(BASE + p + '?v=' + encodeURIComponent(VERSION + '-' + (S.version || '')), { cache: 'no-cache', credentials: 'omit' })

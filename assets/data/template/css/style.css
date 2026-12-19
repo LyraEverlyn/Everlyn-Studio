@@ -1,6 +1,5 @@
-/* Only layout here. Colors come from the Studio kit variables, so the tool follows every theme:
-   --page --surface --panel --row --line --text --muted --faint --lav --sky --rose --gold */
-body { margin: 0; background: var(--page); color: var(--text); }
+/* Layout and look of this tool. Colors come from the variables in base.css (--page --surface --line --text --muted --lav …),
+   so the tool follows the Studio theme inside Studio and still looks right on its own. */
 .app { max-width: 720px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
 .app-head { display: flex; align-items: center; gap: 14px; }
 .app-head h1 { margin: 0; font: 600 22px 'Lora', Georgia, serif; }

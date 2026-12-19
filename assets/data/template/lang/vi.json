@@ -7,5 +7,6 @@
   "Hello, {0}!": "Xin chào, {0}!",
   "Type a name first.": "Hãy gõ tên trước.",
   "Copied.": "Đã sao chép.",
-  "Could not copy.": "Không sao chép được."
+  "Could not copy.": "Không sao chép được.",
+  "Open this tool in Everlyn Studio to use projects.": "Mở công cụ này trong Everlyn Studio để dùng dự án."
 }
