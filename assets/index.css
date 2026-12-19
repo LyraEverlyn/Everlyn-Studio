@@ -10,7 +10,7 @@ body.on-start .shell,body.on-shell .start{display:none}
 /* #endregion */
 
 /* #region [Start] */
-.start{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100vh;background:var(--start-bg);font-family:'Lora',Georgia,serif}
+.start{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100vh;padding-bottom:46px;box-sizing:border-box;background:var(--start-bg);font-family:'Lora',Georgia,serif}
 .st-body{grid-row:3;position:relative;z-index:1;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:28px;min-height:0;padding:0 28px 18px}
 /* #endregion */
 
