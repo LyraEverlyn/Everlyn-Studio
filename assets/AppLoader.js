@@ -14,7 +14,7 @@
   //#region [Version]
   // Số phiên bản của Studio cho người dùng thấy (góc trang Get started, hộp What's new). Phải trùng "version" trong desktop/package.json:
   // mỗi lần phát hành thì tăng cả hai cùng lúc (khác với ?v= bên dưới, chỉ để chống cache).
-  var APP_VERSION = '1.0.8';
+  var APP_VERSION = '1.0.9';
   (window.Studio = window.Studio || {}).version = APP_VERSION;
   var me = document.currentScript;
   var base = me.src.replace(/AppLoader\.js.*$/, '');
