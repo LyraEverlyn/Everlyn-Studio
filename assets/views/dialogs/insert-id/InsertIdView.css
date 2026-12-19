@@ -34,6 +34,8 @@
 .idp-im{flex:none;display:grid;place-items:center;overflow:hidden;border:1px solid var(--line-soft);border-radius:8px;background:#2E3138}
 .idp-im img{display:block;width:100%;height:100%;object-fit:cover}
 .idp-im.none{background:var(--input);color:var(--muted)}
+/* Ảnh skin: PNG nền trong, giữ nguyên tỉ lệ, không cắt */
+.idp-im.im-skin img{object-fit:contain}
 .idp-im i{margin:0;line-height:1}
 .idp-item .idp-im{display:grid;-webkit-line-clamp:none}
 .idp-thumb{width:30px;height:30px;border-radius:7px}

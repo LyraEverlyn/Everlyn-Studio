@@ -1,7 +1,7 @@
 /**
  * <summary>
  * [Logo] Logo Everlyn Studio (canvas[data-logo], LogoService.js vẽ). Khi chưa có logo (html chưa có .has-logo)
- * thì canvas ẩn và icon mặt trăng hiện như cũ.
+ * thì canvas ẩn và ảnh app-icon.png (cùng hình favicon.ico) hiện thay (img.logo-fb).
  * </summary>
  */
 
@@ -9,7 +9,16 @@
 .logo-cv{display:none;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .has-logo .logo-cv{display:block}
 .has-logo .logo-fb{display:none}
+img.logo-fb{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.start .st-logo,.has-logo .st-logo{background:none;box-shadow:none;border-radius:0}
+.mb-logo img.logo-fb{width:22px;height:22px;margin:auto}
 .st-logo .logo-cv{width:48px;height:48px}
-.has-logo .st-logo{background:none;box-shadow:none;border-radius:0}
 .mb-logo .logo-cv{width:22px;height:22px;margin:auto}
+/* #endregion */
+
+/* #region [Sign] Chữ ký tác giả, góc dưới bên trái màn hình tải + Get started */
+.sign{position:absolute;left:28px;bottom:20px;z-index:2;display:flex;align-items:center;gap:10px;margin:0;color:var(--muted);opacity:.6;pointer-events:none;user-select:none}
+.sign::before{content:'';width:22px;height:1px;background:currentColor;opacity:.7}
+.sign small{font:600 9.5px 'Lora',Georgia,serif;letter-spacing:2.2px;text-transform:uppercase}
+.sign b{font:italic 500 16px/1 'Cormorant Garamond',Georgia,serif;letter-spacing:.6px;color:var(--lav-t,var(--lav))}
 /* #endregion */
