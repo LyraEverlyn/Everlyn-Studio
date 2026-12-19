@@ -1,0 +1,76 @@
+/* Base style of the tool: colors, text, buttons, fields, check boxes.
+   This file makes the tool look right ON ITS OWN (opened in any browser, or a live preview).
+   Inside Studio, the theme colors below are replaced by the colors of the theme the user picked
+   (Studio theme colors win over these defaults, because :where() has no weight), so the tool follows every theme.
+   Default colors = Studio Night. Keep the variable names: Studio fills exactly these. */
+
+/* #region [Colors] */
+:where(:root){ /* lowest priority: inside Studio the theme colors win */
+  color-scheme:dark;
+  --page:#14162E; --panel:#181A38; --surface:#1D2044; --row:#23275A; --input:#101228;
+  --text:#E6E8FA; --muted:#9A9DC8; --faint:#6E719C; --line:#2A2E5C; --line-soft:#21244A;
+  --lav:#B6AAFF; --lav-d:#8E80F0; --lav-s:rgba(182,170,255,.14); --lav-t:#CFC7FF;
+  --sky:#8FB2FF; --gold:#FFC94D; --gold-s:rgba(255,201,77,.14); --gold-d:#B97E0C; --on-gold:#4A3200;
+  --meadow:#7BD99A; --rose:#FF8A9A; --on-accent:#14162E;
+  --overlay:rgba(8,9,26,.66); --drop:0 12px 32px rgba(0,0,0,.45);
+  --scroll:rgba(182,170,255,.18); --scroll-h:rgba(182,170,255,.32);
+}
+/* #endregion */
+
+/* #region [Base] */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--page);color:var(--text);font:13px/1.45 'Segoe UI',system-ui,-apple-system,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--lav);outline-offset:1px}
+[hidden]{display:none!important}
+a{color:var(--sky)}
+kbd{font:11px/1 'Cascadia Code',Consolas,monospace;padding:3px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;color:var(--muted);background:var(--panel)}
+*{scrollbar-width:thin;scrollbar-color:var(--scroll) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-thumb{background:var(--scroll);border:2px solid transparent;background-clip:padding-box;border-radius:8px}
+::-webkit-scrollbar-thumb:hover{background:var(--scroll-h);background-clip:padding-box;border:2px solid transparent}
+::-webkit-scrollbar-track{background:transparent}
+/* #endregion */
+
+/* #region [Button] .btn, .btn-primary, .btn-sm, .icon-btn */
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:32px;padding:0 14px;border:1px solid var(--line);border-radius:6px;background:var(--surface);cursor:pointer;white-space:nowrap;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--row);border-color:var(--lav-d)}
+.btn:active{transform:translateY(1px)}
+.btn-primary{background:var(--lav);border-color:var(--lav);color:var(--on-accent);font-weight:600}
+.btn-primary:hover{background:var(--lav-t);border-color:var(--lav-t)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn-sm{min-height:24px;padding:0 10px;font-size:12px}
+.icon-btn{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:none;border-radius:5px;background:none;color:var(--muted);cursor:pointer}
+.icon-btn:hover{background:var(--row);color:var(--text)}
+/* #endregion */
+
+/* #region [Field] .field > input / select, .field-lab, .field-hint */
+.field{position:relative;display:flex;align-items:center}
+.field input,.field select,.field textarea{width:100%;min-height:32px;padding:0 10px;border:1px solid var(--line);border-bottom:2px solid var(--line);border-radius:5px;background:var(--input);color:var(--text);outline:none}
+.field textarea{padding:6px 10px;resize:vertical}
+.field input:focus,.field select:focus,.field textarea:focus{border-bottom-color:var(--lav)}
+.field input::placeholder,.field textarea::placeholder{color:var(--faint)}
+.field-lab{display:block;margin:12px 0 6px;color:var(--muted);font-size:12px}
+.field-hint{margin:6px 0 0;color:var(--faint);font-size:12px}
+.field-err{margin:6px 0 0;color:var(--rose);font-size:12px}
+/* #endregion */
+
+/* #region [Check] check boxes and radio buttons */
+input[type=checkbox],input[type=radio]{-webkit-appearance:none;appearance:none;display:inline-grid;place-items:center;flex:none;width:16px;height:16px;margin:0;border:1.5px solid var(--faint);border-radius:4px;background:var(--input);cursor:pointer;vertical-align:-3px;transition:background .12s,border-color .12s}
+input[type=radio]{border-radius:50%}
+input[type=checkbox]::after{content:"";width:8px;height:4px;margin-top:-2px;border:solid var(--on-accent);border-width:0 0 2px 2px;transform:rotate(-45deg) scale(.4);opacity:0;transition:transform .12s,opacity .12s}
+input[type=radio]::after{content:"";width:6px;height:6px;border-radius:50%;background:var(--on-accent);transform:scale(.4);opacity:0;transition:transform .12s,opacity .12s}
+input[type=checkbox]:hover,input[type=radio]:hover,label:hover>input[type=checkbox],label:hover>input[type=radio]{border-color:var(--lav)}
+input[type=checkbox]:checked,input[type=radio]:checked{border-color:var(--lav-d);background:var(--lav-d)}
+input[type=checkbox]:checked::after{transform:rotate(-45deg) scale(1);opacity:1}
+input[type=radio]:checked::after{transform:scale(1);opacity:1}
+input[type=checkbox]:disabled,input[type=radio]:disabled{opacity:.5;cursor:default}
+/* #endregion */
+
+/* #region [Toast] messages shown when the tool runs on its own (inside Studio, Studio shows them) */
+.sa-toasts{position:fixed;right:16px;bottom:16px;z-index:1000;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.sa-toast{max-width:360px;padding:10px 14px;border:1px solid var(--line);border-left:3px solid var(--lav);border-radius:8px;background:var(--panel);box-shadow:var(--drop)}
+.sa-toast.ok{border-left-color:var(--meadow)}
+.sa-toast.err{border-left-color:var(--rose)}
+/* #endregion */

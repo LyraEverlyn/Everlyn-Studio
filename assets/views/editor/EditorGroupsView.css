@@ -106,3 +106,6 @@ body.pop-fixed .monaco-hover code,
 body.pop-fixed .monaco-hover .monaco-tokenized-source,
 body.pop-fixed .monaco-editor .suggest-details .monaco-tokenized-source{font-size:var(--pop-fs)!important}
 /* #endregion */
+
+/* Đang kéo tab/tệp: iframe công cụ không nuốt sự kiện kéo-thả (để thả vào nhóm đang hiện công cụ) */
+.ed-dragging .eg-body iframe{pointer-events:none}
