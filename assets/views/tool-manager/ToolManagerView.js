@@ -162,12 +162,13 @@
     el.classList.add('tm-guide-pane');
     el.innerHTML = '<div class="tm-dhead"><span class="tm-ic big"><i class="fa-solid fa-book-open"></i></span><div><h2>' + esc(t('Template & guide')) + '</h2>' +
         '<small>' + esc(t('Template v{0}', S.toolKit.VERSION)) + '</small></div></div>' +
-      '<div class="tm-btns"><button class="btn btn-primary" data-kit="zip"><i class="fa-solid fa-file-zipper"></i>' + esc(t('Download template v{0}', S.toolKit.VERSION)) + '</button></div>' +
+      '<div class="tm-btns"><button class="btn btn-primary" data-kit="zip"><i class="fa-solid fa-file-zipper"></i>' + esc(t('Download template v{0}', S.toolKit.VERSION)) + '</button>' +
+        '<button class="btn" data-kit="sa" title="' + esc(t('Backup copy of js/standalone.js: put it in an older tool, or replace a broken one')) + '"><i class="fa-brands fa-js"></i>standalone.js</button></div>' +
       '<section class="tm-readme"><div class="md">' + (md == null ? '<p class="tm-rd-msg"><i class="fa-solid fa-circle-notch fa-spin"></i></p>' : md === false ? '<p class="tm-rd-msg">' + esc(t('Could not load the guide.')) + '</p>' : S.markdown.html(md)) + '</div></section>';
-    el.querySelector('[data-kit=zip]').onclick = function(){
+    el.querySelectorAll('[data-kit]').forEach(function(btn){ btn.onclick = function(){
       var b = this; b.disabled = true;
-      S.toolKit.download().then(function(n){ S.ui.toast(t('Saved {0}.', n), 'ok'); }, function(e){ S.ui.toast(t('Could not make the template ({0}).', e.message), 'err'); }).then(function(){ b.disabled = false; });
-    };
+      (b.dataset.kit === 'sa' ? S.toolKit.standalone() : S.toolKit.download()).then(function(n){ S.ui.toast(t('Saved {0}.', n), 'ok'); }, function(e){ S.ui.toast(t('Could not make the template ({0}).', e.message), 'err'); }).then(function(){ b.disabled = false; });
+    }; });
     if (md === undefined) {
       guideMd[l] = null;
       S.toolKit.guide(l).then(function(x){ guideMd[l] = x; }, function(){ guideMd[l] = false; }).then(function(){ if (st.tab === 'publish' && st.pub === GUIDE) draw(); });

@@ -10,10 +10,10 @@
  */
 (function(S){
   'use strict';
-  var VERSION = '1.0.1';
+  var VERSION = '1.1.0';
   var BASE = 'assets/data/';
   /** <summary>Mọi tệp của template (thêm tệp mới thì ghi vào đây).</summary> */
-  var FILES = ['tool.json', 'index.html', 'css/style.css', 'js/app.js', 'lang/vi.json', 'icon.svg', 'README.md', 'README.vi.md'];
+  var FILES = ['tool.json', 'index.html', 'css/base.css', 'css/style.css', 'js/standalone.js', 'js/app.js', 'lang/vi.json', 'icon.svg', 'README.md', 'README.vi.md'];
 
   function get(p, bin){
     return fetch(BASE + p + '?v=' + encodeURIComponent(VERSION + '-' + (S.version || '')), { cache: 'no-cache', credentials: 'omit' })
@@ -56,6 +56,16 @@
     guide: function(lang){
       var l = lang || S.i18n.lang();
       return get('tool-guide/guide.' + l + '.md').catch(function(e){ if (l === 'en') throw e; return get('tool-guide/guide.en.md'); });
+    },
+    /** <summary>Tải riêng js/standalone.js của template hiện tại (bản dự phòng Studio luôn giữ, để chép vào công cụ cũ hoặc thay bản hỏng).</summary> */
+    standalone: function(){
+      return get('template/js/standalone.js', true).then(function(b){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([b], { type: 'text/javascript' })); a.download = 'standalone.js';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        return 'standalone.js';
+      });
     },
     /** <summary>Tải template: đóng zip "everlyn-tool-template-&lt;VERSION&gt;.zip" (thư mục my-tool/ bên trong) và lưu về máy.</summary> */
     download: function(){

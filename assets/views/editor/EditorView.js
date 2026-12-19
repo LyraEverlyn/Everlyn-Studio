@@ -793,6 +793,10 @@
     e.dataTransfer.setData('application/x-everlyn-tab', t.dataset.p); // không dùng text/plain: Monaco sẽ chèn chữ khi thả
     t.classList.add('dragging');
   });
+  // Trong lúc kéo (tab hoặc tệp từ Explorer): iframe của công cụ không được nuốt sự kiện kéo/thả,
+  // nếu không thì không thả được tab vào nhóm đang hiện một công cụ (không chia, không chuyển nhóm được)
+  document.addEventListener('dragstart', function(){ document.body.classList.add('ed-dragging'); }, true);
+  ['dragend', 'drop'].forEach(function(n){ document.addEventListener(n, function(){ document.body.classList.remove('ed-dragging'); }, true); });
   area.addEventListener('dragend', function(){ drag = null; clearDrop(); area.querySelectorAll('.dragging').forEach(function(x){ x.classList.remove('dragging'); }); });
 
   function clearDrop(){

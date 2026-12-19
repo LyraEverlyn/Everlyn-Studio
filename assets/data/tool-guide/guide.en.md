@@ -16,7 +16,9 @@ A tool is a **small website** that Studio opens in its own tab. It is a folder w
 |---|---|
 | `tool.json` | Id, version, names, template version |
 | `index.html` | First page (full `<!DOCTYPE html>` page) |
-| `css/style.css` | Layout only; colors come from the Studio kit |
+| `css/base.css` | The tool's own base style: default colors, text, `.btn`, `.field`, check boxes |
+| `css/style.css` | Layout and look of this tool, using the colors of `base.css` |
+| `js/standalone.js` | Lets the tool run outside Studio (do not change) |
 | `js/app.js` | All logic, one wrapped function |
 | `lang/vi.json` | Vietnamese text of the tool |
 | `icon.svg` / `icon.png` | Tool icon, picked up automatically |
@@ -31,7 +33,7 @@ More pages are fine (`about.html`, `settings.html`): a link to them opens in the
 |---|---|---|
 | `id` | yes | Unique id, never changes after the first publish |
 | `version` | yes | `major.minor.patch`; every update must be higher |
-| `template` | no | Template version the tool was made from (`1.0.1`) |
+| `template` | no | Template version the tool was made from (`1.1.0`) |
 | `name` | yes | `{ "en": "…", "vi": "…" }`; one language is enough |
 | `desc` | no | One line, same shape as `name` |
 | `icon` | no | Font Awesome class (`fa-solid fa-flask`) or an image path; an `icon.*` file at the root wins over a class |
@@ -45,10 +47,22 @@ The author is set by the server from your account. Who can download is chosen in
 - File names: letters, digits, space and `. _ - ( )`. Hidden files (`.git`, `.vscode`) and `node_modules` are skipped.
 - No server: the page cannot call a backend of its own. Files are served from inside the package.
 
+## A tool stands on its own
+
+A tool is an independent website. It must work and look right **without Studio**: opened in any browser or in a live preview (VS Code Live Preview, Live Server). Studio only adds the theme colors and its APIs on top.
+
+- **Bring all of your own style.** Link your fonts, Font Awesome and `css/base.css` in `index.html`; never count on styles that Studio adds.
+- **Colors** are variables declared in `base.css` (`--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`…). They are written as `:where(:root){…}`, so inside Studio the user's theme wins and the tool follows every theme; on its own it uses the defaults. Use these variables instead of fixed colors.
+- **`js/standalone.js`** must be loaded right before `app.js`. Studio always keeps a backup copy: the **standalone.js** button next to **Download template** (for an older tool, or to replace a broken copy). Inside Studio it does nothing. On its own it:
+  - shows `[[English text]]` in English, or in Vietnamese from `lang/vi.json` when the browser language is Vietnamese (needs a local server; a page opened as `file://` may stay in English);
+  - gives a small `Studio`: `prefs` (kept in localStorage), `ui.toast`, `ui.esc`, `ui.confirm`, `ui.prompt`;
+  - answers "nothing" for what only Studio has: `Studio.editors.workspace()` → `null`, `Studio.auth.user()` → `null`, `tool.file()` → `null`. `Studio.standalone` is `true`.
+- So your tool must handle **no project** and **no account**: for example disable "Save to project" and say why, but keep everything else working.
+- Test both ways before you publish: open `index.html` with a live preview, then install the tool in Studio.
+
 ## The page at run time
 
-- Studio inserts its **style kit** at the top of `<head>`: theme colors, fonts, Font Awesome, and the classes `.btn`, `.btn-primary`, `.btn-sm`, `.field`, `.field-lab`. The colors follow the theme the user picked. Turn it off with `<meta name="everlyn-kit" content="off">`.
-- Use the theme variables instead of fixed colors: `--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`.
+- Studio puts its theme colors at the top of `<head>` (they replace the defaults of `base.css`). Turn that off with `<meta name="everlyn-kit" content="off">`.
 - Relative paths in `src`, `href`, CSS `url(...)`, `@import` and `fetch('data/x.json')` read files from your package.
 - Errors that you do not catch are shown to the user as a Studio notification.
 - Studio shortcuts (Ctrl+S, Ctrl+W…) still work while the tool has focus. Ctrl+C, V, X, A, Z, Y stay with your page.
@@ -58,7 +72,7 @@ The author is set by the server from your account. Who can download is chosen in
 - In HTML write `[[English text]]`. Studio replaces it with the user's language.
 - In JS use `tool.t('Hello, {0}!', name)`.
 - Put the Vietnamese text in `lang/vi.json`: `{ "English text": "Chữ tiếng Việt" }`.
-- When the language changes the page reloads. Call `tool.onLang(fn)` to redraw yourself instead.
+- When the language changes the page reloads. If you call `tool.onLang(fn)` instead, the page does NOT reload and you must re-translate every text yourself, `[[…]]` in HTML included.
 
 ## window.tool
 
@@ -114,13 +128,13 @@ Project paths look like `creative/Triggers/main.lua` or `ui/MyUI/Triggers/main.l
   // ==================== END OF YOUR CODE ====================
 
 // ==================== DO NOT CHANGE ====================
-  // click listener for data-act, tool.onLang → render(), first render()
+  // click listener for data-act, first render()
 })(window.Studio, window.tool);
 // ================= END OF DO NOT CHANGE =================
 ```
 
 - Keep everything inside the function: no globals.
-- Set `render` once; it draws from `state`, so language and theme changes are easy.
+- Set `render` once; it draws from `state`. When the language changes Studio reloads the page, so every text is translated again.
 - Add a button with `data-act="name"` in `index.html` and an `actions.name` function: no extra listeners needed.
 - Wrap disk and network work in `try { … } catch (e) { Studio.ui.toast(…, 'err') }`.
 
@@ -130,6 +144,7 @@ The template has its own version, written in `tool.json` as `template`. When the
 
 | Template | Changes |
 |---|---|
+| **1.1.0** | The tool stands on its own: `css/base.css` (own colors, buttons, fields, check boxes; fonts and Font Awesome linked in `index.html`) and `js/standalone.js` (runs outside Studio). `app.js` no longer uses `tool.onLang`, so a language change reloads the page and the HTML text is translated too. To update an older tool: copy `css/base.css` and `js/standalone.js`, copy the `<link>` and `<script>` lines of `index.html` |
 | **1.0.1** | `js/app.js` marks the **DO NOT CHANGE** blocks and where **YOUR CODE IS HERE**; `render` and `actions` come from the top block |
 | **1.0.0** | First template: `tool.json`, `index.html`, `css/`, `js/app.js`, `lang/vi.json`, `icon.svg`, READMEs |
 
@@ -138,4 +153,5 @@ The template has its own version, written in `tool.json` as `template`. When the
 - [ ] `id` is final and `version` is higher than the one on the market
 - [ ] Every text in HTML is `[[…]]`, every text in JS goes through `tool.t`, and `lang/vi.json` has them
 - [ ] The tool looks right in a dark and a light theme
+- [ ] The tool works opened on its own (live preview), without Studio
 - [ ] `README.md` says what the tool does and lists the changes of this version
