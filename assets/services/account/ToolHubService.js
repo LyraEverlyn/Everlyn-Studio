@@ -43,6 +43,14 @@
         .replace(/\[\[([\s\S]+?)\]\]/g, function(m, k){ return S.ui.esc(t(k.trim())); })
         .replace(/\{\{\s*([\w.-]+)\s*\}\}/g, function(m, k){ return vars[k] == null ? '' : String(vars[k]); });
     },
+    /**
+     * <summary>HTML icon của công cụ: ảnh (info.iconImg = data URL .ico/.png/.svg, vẽ bằng &lt;img&gt; nên SVG không chạy được mã)
+     * hoặc lớp Font Awesome (info.icon).</summary>
+     */
+    iconHtml: function(info, cls){
+      if (info && /^data:image\//.test(info.iconImg || '')) return '<img class="' + (cls || '') + ' tool-img" src="' + S.ui.esc(info.iconImg) + '" alt="">';
+      return '<i class="' + S.ui.esc((info && info.icon) || 'fa-solid fa-puzzle-piece') + '"></i>';
+    },
     /** <summary>Mã công cụ ẩn gọi hàm này để có một dòng trong menu Tools.</summary> */
     register: function(o){
       if (!o || !o.id || typeof o.run !== 'function') return;
@@ -59,8 +67,8 @@
       registry.forEach(function(o){ if (ids.indexOf(o.id) < 0) ids.push(o.id); });
       return ids.map(function(id){
         var o = registry.filter(function(x){ return x.id === id; })[0], m = loaded[id] || {}, info = m.info || {};
-        var l = pick(o && o.label, pick(info.name, id)), icon = (o && o.icon) || info.icon || 'fa-solid fa-puzzle-piece';
-        return { label: l, icon: icon, run: function(){
+        var l = pick(o && o.label, pick(info.name, id)), icon = (o && o.icon) || info.iconImg || info.icon || 'fa-solid fa-puzzle-piece';
+        return { id: id, label: l, icon: icon, run: function(){
           if (m.web) return S.toolFrame.open(id);
           if (m.error) return S.ui.toast(t('The tool “{0}” could not start: {1}', l, m.error), 'err');
           if (!o) return S.ui.toast(t('The tool “{0}” has no action. Its code must call Studio.tools.register({ id: \'{1}\', run }).', l, id), 'err');

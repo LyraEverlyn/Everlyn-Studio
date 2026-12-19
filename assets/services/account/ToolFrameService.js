@@ -157,7 +157,7 @@
     // Chữ tiếng Việt riêng của công cụ
     if (has(f, 'lang/vi.json')) { try { S.i18n.add('vi', JSON.parse(pkg.files['lang/vi.json'])); } catch (e) { console.warn('[tools] ' + id + ': lang/vi.json', e); } }
     S.editors.registerView(pathOf(id), {
-      title: function(){ return nameOf(f.info, id); }, icon: f.info.icon || 'fa-solid fa-puzzle-piece', keep: true,
+      title: function(){ return nameOf(f.info, id); }, icon: f.info.iconImg || f.info.icon || 'fa-solid fa-puzzle-piece', keep: true,
       create: function(){ return create(f); },
       onClose: function(){ destroy(f); }
     });
