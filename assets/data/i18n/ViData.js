@@ -1057,7 +1057,7 @@
     "Reloading Studio to switch the docs language…": "Đang tải lại Studio để đổi ngôn ngữ tài liệu…"
   });
   //#endregion
-  //#region [Code tools] Menu chuột phải: Beautify / Minify / Reformat (CodeToolsView.js)
+  //#region [Code tools] Menu chuột phải: Beautify / Minify / Reformat (CodeToolsTool.js)
   S.i18n.add('vi', {
     "Beautify": "Làm đẹp",
     "Minify": "Thu gọn",

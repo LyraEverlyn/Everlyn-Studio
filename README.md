@@ -112,7 +112,6 @@ assets/views/dialogs/settings/SettingsView.js             Cài đặt vùng code
 assets/views/dialogs/themes/*.css                         CSS: SyntaxColorsView · ThemePickerView
 assets/views/dialogs/themes/SyntaxColorsView.js           Màu cú pháp tự chỉnh cho từng loại chữ (true/false, nil, toán tử, dấu câu, tên hàm…), bộ tô màu Lua riêng, lưu riêng khỏi theme, xuất/nhập .json
 assets/views/editor/*.css                                 CSS: ColorCodesView · CursorSkinView · EditorGroupsView · EditorTabsView · GutterMarksView · IndentGuidesView · OpSymbolsView
-assets/views/editor/code-tools/CodeToolsView.(js|css)     Chuột phải trong editor: Beautify / Minify / Reformat đoạn code hoặc cả tệp
 assets/views/editor/ColorCodesView.js                     Mã màu chữ Mini World trong chuỗi (#W #R #c…): ô màu, bảng chọn màu, tô màu chữ phía sau
 assets/views/editor/CursorSkinView.js                     Skin con trỏ soạn thảo (Glow, Pill, I-beam, Gradient, Halo...)
 assets/views/editor/EditorBarView.js                      Thanh dưới mỗi nhóm editor: zoom, số lỗi/cảnh báo, nút Event, # ID
@@ -131,6 +130,10 @@ assets/views/shell/ShellView.js                           Explorer theo cấu tr
 assets/views/start/*.css                                  CSS: RecentView · ResumeView · StartActionsView · StartHeaderView
 assets/views/start/StartActionsView.js                    Tạo/mở dự án, thư mục, tệp; xuất/nhập .mwproj
 assets/views/start/RecentView.js                          Thẻ dự án gần đây: nhóm theo ngày, lọc, tìm, ghim, xóa
+
+# assets/tools/<công cụ>/: thư mục riêng, mỗi công cụ tự chứa JS + CSS
+assets/tools/code-tools/CodeToolsTool.css                 Giao diện hộp Code tools
+assets/tools/code-tools/CodeToolsTool.js                  Chuột phải trong editor: Beautify / Minify / Reformat đoạn code hoặc cả tệp
 
 # assets/themes/: chỗ DUY NHẤT có mã màu
 assets/themes/studio-night.css                            Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)
