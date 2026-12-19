@@ -1276,7 +1276,7 @@
     "Removing…": "Đang gỡ…",
     "Unpublish tool": "Gỡ công cụ khỏi máy chủ",
     "Remove “{0}” from the server? Nobody will be able to download it, and it stops working for everyone at their next start.": "Gỡ “{0}” khỏi máy chủ? Không ai tải được nữa, và công cụ ngừng chạy với mọi người từ lần mở Studio tiếp theo.",
-    "Unpublish": "Gỡ",
+    "Unpublish": "Gỡ khỏi chợ",
     "Unpublished.": "Đã gỡ.",
     "Could not unpublish ({0}).": "Không gỡ được ({0}).",
     "Tool id (a-z, 0-9, -)": "Mã công cụ (a-z, 0-9, -)",
