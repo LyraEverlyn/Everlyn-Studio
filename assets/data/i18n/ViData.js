@@ -1206,6 +1206,8 @@
     "Reformat…": "Định dạng lại…",
     "Template & guide": "Template & hướng dẫn",
     "Backup copy of js/standalone.js: put it in an older tool, or replace a broken one": "Bản dự phòng của js/standalone.js: chép vào công cụ cũ, hoặc thay bản bị hỏng",
+    "This tool has no js/standalone.js, so it will not work opened on its own, outside Studio. You can still publish it.": "Công cụ này chưa có js/standalone.js nên mở riêng ngoài Studio sẽ không chạy đúng. Bạn vẫn đăng được.",
+    "{0} does not load standalone.js, so the tool will not work opened on its own. Add it right before app.js.": "{0} chưa nạp standalone.js nên mở riêng công cụ sẽ không chạy đúng. Thêm nó ngay trước app.js.",
     "Create your own tool and publish it to Studio": "Tạo công cụ của riêng bạn và đăng lên Studio",
     "Template v{0}": "Template v{0}",
     "Download template v{0}": "Tải template v{0}",

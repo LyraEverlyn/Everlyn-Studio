@@ -200,6 +200,9 @@
         '<div class="tlo-txt"><b data-fname>' + esc(t('Choose the tool folder')) + '</b><small data-fsum>' + esc(t('index.html + .css + .js + images, like a small website')) + '</small></div>' +
         '<button type="button" class="btn btn-sm" data-pick><i class="fa-regular fa-folder-open"></i>' + esc(t('Choose folder…')) + '</button></div>' +
       '<div class="tlo-flist" data-flist hidden></div>' +
+      // Nhắc (không chặn): công cụ thiếu js/standalone.js thì mở riêng ngoài Studio sẽ không chạy đúng
+      '<div class="tlo-sa" data-sa hidden><i class="fa-solid fa-circle-info"></i><span data-satx></span>' +
+        '<button type="button" class="btn btn-sm" data-saget><i class="fa-solid fa-download"></i>standalone.js</button></div>' +
       '<div class="tlo-2">' +
         '<div><label class="field-lab" for="tpId">' + esc(t('Tool id (a-z, 0-9, -)')) + '</label><div class="field"><input id="tpId" spellcheck="false" placeholder="map-scanner"' + (preset ? ' readonly' : '') + '></div></div>' +
         '<div><label class="field-lab" for="tpVer">' + esc(t('Version')) + '</label><div class="field"><input id="tpVer" spellcheck="false" value="1.0.0"></div></div>' +
@@ -304,6 +307,7 @@
     q('[data-clear]').onclick = function(){ publishPane(el, preset, done, unpublish); };
     if (q('[data-unpub]')) q('[data-unpub]').onclick = unpublish;
     q('[data-pick]').onclick = function(){ q('#tpDir').click(); };
+    q('[data-saget]').onclick = function(){ S.toolKit.standalone().then(function(n){ S.ui.toast(t('Saved {0}.', n), 'ok'); }, function(e){ S.ui.toast(e.message, 'err'); }); };
     q('#tpDir').addEventListener('change', function(){
       // Bỏ tệp/thư mục ẩn (.git, .vscode…) và tệp quá lớn
       var list = [].filter.call(this.files, function(f){ var rp = f.webkitRelativePath || f.name; return !/(^|\/)\./.test(rp) && !/(^|\/)node_modules\//.test(rp) && f.size < 3000000; });
@@ -328,6 +332,12 @@
           return '<span><i class="' + ic + '"></i>' + esc(p) + '</span>';
         }).join('');
         if (pack.manifest && pack.manifest._bad) S.ui.toast(t('tool.json is not valid JSON.'), 'err');
+        // standalone.js: thiếu tệp, hoặc có mà trang đầu không nạp → nhắc kèm nút tải bản dự phòng
+        var sa = pack.web ? pack.list.filter(function(p){ return /(^|\/)standalone\.js$/i.test(p); })[0] : null;
+        var saMsg = !pack.web ? '' : !sa ? t('This tool has no js/standalone.js, so it will not work opened on its own, outside Studio. You can still publish it.') :
+          String(files[pack.entry] || '').indexOf('standalone.js') < 0 ? t('{0} does not load standalone.js, so the tool will not work opened on its own. Add it right before app.js.', pack.entry) : '';
+        q('[data-sa]').hidden = !saMsg;
+        q('[data-satx]').textContent = saMsg;
         var man = pack.manifest && !pack.manifest._bad ? flatManifest(pack.manifest) : pack.web ? {} : readHeader(pack.firstJs);
         // Cập nhật: giữ phiên bản đã tăng nếu tool.json chưa tăng
         if (preset && man.version && !(newer(man.version, preset.version))) delete man.version;
