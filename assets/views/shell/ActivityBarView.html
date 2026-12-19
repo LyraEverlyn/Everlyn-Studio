@@ -1,12 +1,14 @@
 <!--
   <summary>
-  [Activity bar] Cột icon bên trái: Explorer, Search, Themes, Editor settings, Get started.
+  [Activity bar] Cột icon bên trái: Explorer, Search, Tool manager (mở tab quản lý công cụ ẩn, ToolManagerView.js); góc dưới: tài khoản (đăng nhập Google, ToolOptionsView.js), Themes, Editor settings, Get started.
   </summary>
 -->
 <div class="activity" role="toolbar" aria-label="Views">
   <button class="ac-item on" data-view="explorer" title="Explorer (Ctrl+Shift+E)"><i class="fa-regular fa-copy"></i></button>
   <button class="ac-item" data-view="search" title="Search (Ctrl+Shift+F)"><i class="fa-solid fa-magnifying-glass"></i></button>
+  <button class="ac-item" data-cmd="tools" title="Tool manager"><i class="fa-solid fa-toolbox"></i></button>
   <div class="ac-bottom">
+    <button class="ac-item ac-account" data-cmd="account" title="Sign in with Google (optional)"><i class="fa-regular fa-circle-user"></i></button>
     <button class="ac-item" data-cmd="appearance" title="Themes"><i class="fa-solid fa-palette"></i></button>
     <button class="ac-item" data-cmd="settings" title="Editor settings: font, size, minimap (Ctrl+,)"><i class="fa-solid fa-gear"></i></button>
     <button class="ac-item" data-cmd="home" title="Get started"><i class="fa-solid fa-house"></i></button>

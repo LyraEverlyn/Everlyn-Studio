@@ -1,0 +1,11 @@
+/* Only layout here. Colors come from the Studio kit variables, so the tool follows every theme:
+   --page --surface --panel --row --line --text --muted --faint --lav --sky --rose --gold */
+body { margin: 0; background: var(--page); color: var(--text); }
+.app { max-width: 720px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.app-head { display: flex; align-items: center; gap: 14px; }
+.app-head h1 { margin: 0; font: 600 22px 'Lora', Georgia, serif; }
+.app-icon { width: 48px; height: 48px; border-radius: 12px; }
+.muted { margin: 2px 0 0; color: var(--muted); }
+.card { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.row { display: flex; gap: 8px; margin-top: 12px; }
+.out { min-height: 1.5em; margin: 14px 0 0; }

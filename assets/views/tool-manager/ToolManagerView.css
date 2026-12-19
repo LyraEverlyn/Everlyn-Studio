@@ -1,0 +1,148 @@
+/**
+ * <summary>
+ * [Tool manager] Trang quản lý công cụ ẩn (ToolManagerView.js), tab trong vùng editor.
+ * Đầu trang dùng chung .sd-head / .sd-find của hộp Themes; hàng tab dùng .th-tabs (viên thuốc);
+ * hai khung danh sách | chi tiết cùng kiểu thẻ Themes: viền mảnh, bo 16px, nền surface, không bóng đáy. Chỉ dùng biến màu theme.
+ * </summary>
+ */
+
+/* #region [Frame] */
+.tm{display:flex;flex-direction:column;gap:12px;height:100%;padding:16px 20px 18px;overflow:hidden;background:var(--page);color:var(--text)}
+.tm .sd-head{margin:0}
+.tm-acts{display:flex;justify-self:end;align-items:center;gap:8px}
+.tm-acts .icon-btn{width:34px;height:34px;border:1px solid var(--line);border-radius:50%;font-size:13px}
+.tm-tabs{align-self:flex-start;margin:0}
+.tm-n{margin-left:2px;padding:0 7px;border-radius:999px;background:var(--row);color:var(--muted);font:600 11px/18px 'Segoe UI',system-ui,sans-serif;font-style:normal}
+.tm-tabs button.on .tm-n{background:rgba(0,0,0,.18);color:inherit}
+.tm-n.up{background:var(--gold-s);color:var(--gold)}
+.tm-card{min-height:0;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.tm-cols{display:grid;flex:1;grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:12px;min-height:0}
+/* #endregion */
+
+/* #region [List] */
+.tm-list{display:flex;flex-direction:column;gap:2px;padding:6px;overflow:auto}
+.tm-row{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:none;border-radius:12px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tm-row:hover{background:var(--row)}
+.tm-row.on{background:var(--lav-s)}
+.tm-ic{display:grid;flex:none;place-items:center;width:40px;height:40px;border-radius:11px;background:var(--lav-s);color:var(--lav);font-size:17px}
+.tm-row.on .tm-ic{background:var(--lav);color:var(--on-accent)}
+.tm-txt{display:flex;flex:1;flex-direction:column;gap:2px;min-width:0}
+.tm-name{display:flex;align-items:baseline;gap:8px;min-width:0}
+.tm-name b{overflow:hidden;font:600 14px 'Lora',Georgia,serif;text-overflow:ellipsis;white-space:nowrap}
+.tm-name small{flex:none;color:var(--faint);font:11.5px 'Cascadia Code',Consolas,monospace}
+.tm-txt>small{overflow:hidden;color:var(--muted);text-overflow:ellipsis;white-space:nowrap}
+.tm-side{display:flex;flex:none;flex-direction:column;align-items:flex-end;gap:5px}
+.tm-ver{color:var(--muted);font:12px 'Cascadia Code',Consolas,monospace}
+.tm-tag{display:inline-flex;align-items:center;gap:5px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font-size:11px}
+.tm-tag.ok{border-color:var(--meadow);color:var(--meadow)}
+.tm-tag.up{border-color:var(--gold);color:var(--gold)}
+/* #endregion */
+
+/* #region [Detail] */
+.tm-detail{display:flex;flex-direction:column;gap:14px;padding:20px 22px;overflow:auto}
+.tm-dhead{display:flex;align-items:center;gap:14px}
+.tm-ic.big{width:56px;height:56px;border-radius:15px;font-size:24px}
+.tm-dhead h2{margin:0 0 2px;font:600 20px 'Lora',Georgia,serif}
+.tm-dhead small{color:var(--faint);font:12px 'Cascadia Code',Consolas,monospace}
+.tm-btns{display:flex;flex-wrap:wrap;gap:8px}
+.tm-btns .btn i{margin-right:2px}
+.tm-desc{margin:0;color:var(--muted);line-height:1.6}
+.tm-meta{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:0;padding:14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.tm-meta dt{color:var(--muted)}
+.tm-meta dd{margin:0;overflow-wrap:anywhere}
+.tm-danger{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:auto;padding-top:14px;border-top:1px solid var(--line)}
+.tm-danger span{color:var(--faint);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.btn.danger{border-color:var(--rose);color:var(--rose)}
+.btn.danger:hover{background:var(--rose);color:var(--on-accent)}
+/* #endregion */
+
+/* #region [Empty] chưa đăng nhập, không có kết quả, chưa chọn */
+.tm-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;height:100%;min-height:180px;padding:28px 16px;text-align:center}
+.tm-empty>i{color:var(--lav);font-size:30px}
+.tm-empty p{max-width:420px;margin:0;color:var(--muted);line-height:1.55}
+.tm-signin{flex:1}
+/* #endregion */
+
+/* #region [Narrow] tab hẹp (chia màn hình): chi tiết xuống dưới danh sách */
+@container (max-width:760px){
+  .tm-cols{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+}
+.tm{container-type:inline-size}
+/* #endregion */
+
+/* #region [Publish] tab Đăng công cụ: danh sách chợ trái, form phải (form của ToolOptionsView.js publishPane) */
+.tm-sub{margin:10px 12px 4px;color:var(--faint);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+.tm-new .tm-ic{background:var(--gold-s);color:var(--gold)}
+.tm-row.tm-new.on .tm-ic{background:var(--gold);color:var(--on-gold)}
+.tm-guide .tm-ic,.tm-guide-pane .tm-ic{background:var(--sky-s,var(--lav-s));color:var(--sky)}
+.tm-row.tm-guide.on .tm-ic{background:var(--sky);color:var(--on-accent)}
+.tm-guide-pane .tm-readme{padding-top:14px;border-top:1px solid var(--line)}
+.tm-gap{flex:1}
+.tm-danger{flex-wrap:wrap;justify-content:flex-start}
+.tm-danger>span:first-child{white-space:nowrap}
+.tm-pub .tlo-form{display:flex;flex-direction:column}
+.tlo-h{display:flex;align-items:center;gap:10px;margin:0 0 12px;font:600 18px 'Lora',Georgia,serif}
+.tlo-h .tool-img,.tlo-h i{width:20px;height:20px;color:var(--lav);font-size:17px}
+.tlo-icrow{display:flex;align-items:center;gap:8px}
+.tlo-icrow .field{flex:1}
+.tlo-icrow .tlo-ic{width:34px;height:34px;border-radius:9px;font-size:15px}
+.tlo-ic.bad{background:var(--rose-s);color:var(--rose)}
+.tlo-hint{display:block;margin-top:5px;color:var(--faint);font-size:11.5px;line-height:1.45}
+.tlo-foot [data-unpub]{margin-right:auto}
+.tlo-hint.bad{color:var(--rose)}
+/* Tên + mô tả: nút chuyển ngôn ngữ đang viết (chấm nhỏ = ngôn ngữ đó đã có chữ) */
+.tlo-lhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 6px}
+.tlo-lhead .field-lab{margin:0}
+.tlo-lang{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px}
+.tlo-lang button{position:relative;min-width:38px;padding:3px 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 11px/1.4 inherit;letter-spacing:.06em;cursor:pointer}
+.tlo-lang button:hover{color:var(--text)}
+.tlo-lang button.on{background:var(--lav-s);color:var(--lav-t)}
+.tlo-lang button i{display:none;position:absolute;top:3px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--sky)}
+.tlo-lang button.has:not(.on) i{display:block}
+.tlo-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
+.tm-ic .tool-img,.tlo-ic .tool-img{width:62%;height:62%}
+/* #endregion */
+/* Tác giả */
+.tm-name em{flex:none;color:var(--muted);font-size:12px;font-style:normal}
+.tm-ok{color:var(--sky);font-size:.95em}
+.tm-by{display:block;margin-bottom:2px;color:var(--muted)}
+.tm-name .tm-by{display:inline;margin:0}
+
+/* #region [Readme] README của công cụ (Markdown, MarkdownService.js) */
+.tm-desc+.tm-readme{padding-top:14px;border-top:1px solid var(--line)}
+/* Tab Tổng quan / Thông tin trong khung chi tiết: gạch chân, nhẹ hơn tab chính */
+.tm-dtabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}
+.tm-dtabs button{margin-bottom:-1px;padding:6px 2px 9px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px/1.4 inherit;cursor:pointer}
+.tm-dtabs button:hover{color:var(--text)}
+.tm-dtabs button.on{border-bottom-color:var(--lav);color:var(--text)}
+.tm-rd-msg{margin:0;color:var(--muted)}
+.md{color:var(--text);font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+.md>:first-child{margin-top:0}
+.md>:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:1.2em 0 .5em;font-family:'Lora',Georgia,serif;font-weight:600;line-height:1.3}
+.md h1{font-size:1.5em}
+.md h2{font-size:1.3em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+.md h3{font-size:1.12em}
+.md h4,.md h5,.md h6{font-size:1em;color:var(--muted)}
+.md p,.md ul,.md ol,.md blockquote,.md pre,.md .md-table{margin:0 0 .9em}
+.md ul,.md ol{padding-left:1.5em}
+.md li+li{margin-top:.2em}
+.md li>ul,.md li>ol{margin:.2em 0 0}
+.md .md-task{position:relative;list-style:none;margin-left:-1.5em;padding-left:1.5em}
+.md .md-task>i{position:absolute;left:0;top:.33em;color:var(--faint);font-size:.95em}
+.md .md-task>i.on{color:var(--lav)}
+.md a{color:var(--sky);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.md code{padding:.1em .4em;border-radius:6px;background:var(--panel);font-family:'Cascadia Code',Consolas,monospace;font-size:.88em}
+.md pre{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:auto}
+.md pre code{padding:0;background:none;font-size:12.5px;line-height:1.55}
+.md blockquote{padding:0 0 0 14px;border-left:3px solid var(--lav-s);color:var(--muted)}
+.md blockquote>:last-child{margin-bottom:0}
+.md hr{height:1px;margin:1.2em 0;border:0;background:var(--line)}
+.md img{max-width:100%;max-height:360px;border-radius:8px;vertical-align:middle}
+.md .md-table{overflow:auto}
+.md table{border-collapse:collapse;min-width:50%;overflow-wrap:normal}
+.md th code,.md td code{white-space:nowrap}
+.md th,.md td{padding:6px 12px;border:1px solid var(--line);text-align:left}
+.md th{background:var(--panel);font-weight:600}
+/* #endregion */

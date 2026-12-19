@@ -136,8 +136,6 @@ assets/views/start/RecentView.js                          Thẻ dự án gần �
 # assets/tools/<công cụ>/: thư mục riêng, mỗi công cụ tự chứa JS + CSS
 assets/tools/code-tools/CodeToolsTool.css                 Giao diện hộp Code tools
 assets/tools/code-tools/CodeToolsTool.js                  Chuột phải trong editor: Beautify / Minify / Reformat đoạn code hoặc cả tệp
-assets/tools/pixel-art/PixelArtTool.css                   Giao diện tab Image to pixel art
-assets/tools/pixel-art/PixelArtTool.js                    Menu Tools › Image to pixel art (Ctrl+Alt+P, đổi được): tab công cụ biến ảnh thành script Lua dựng tranh bằng khối màu, lưu thẳng vào Công cụ sáng tạo
 
 # assets/themes/: chỗ DUY NHẤT có mã màu
 assets/themes/studio-night.css                            Theme gốc: MỌI biến màu, kể cả màu Monaco (--ed-*)

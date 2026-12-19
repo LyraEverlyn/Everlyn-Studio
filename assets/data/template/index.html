@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My tool</title>
+  <!-- Studio adds its style kit (theme colors, fonts, Font Awesome, .btn, .field) before this line.
+       To turn it off: <meta name="everlyn-kit" content="off"> -->
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main class="app">
+    <header class="app-head">
+      <img class="app-icon" src="icon.svg" alt="">
+      <div>
+        <h1>[[My tool]]</h1>
+        <p class="muted">[[One line that says what the tool does.]]</p>
+      </div>
+    </header>
+
+    <section class="card">
+      <label class="field-lab" for="name">[[Your name]]</label>
+      <div class="field"><input id="name" spellcheck="false"></div>
+      <div class="row">
+        <button class="btn btn-primary" data-act="greet"><i class="fa-solid fa-hand"></i>[[Say hello]]</button>
+        <button class="btn" data-act="copy"><i class="fa-regular fa-copy"></i>[[Copy]]</button>
+      </div>
+      <p class="out" id="out" aria-live="polite"></p>
+    </section>
+  </main>
+  <script src="js/app.js"></script>
+</body>
+</html>

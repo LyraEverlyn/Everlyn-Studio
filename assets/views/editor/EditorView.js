@@ -30,7 +30,9 @@
   var closed = [];      // tab vừa đóng (mở lại bằng Alt+Shift+T)
   var maxed = null;     // nhóm đang phóng to (ẩn nhóm khác)
   var seq = 0;
-  var VIEWS = {};       // 'view:<id>' → { title(), icon, create(): HTMLElement, el, onShow() }
+  var VIEWS = {};       // 'view:<id>' → { title(), icon, create(): HTMLElement, el, onShow(), keep, onClose() }
+  // keep: phần tử không rời DOM khi đổi tab, chỉ ẩn đi (iframe của công cụ web bị tải lại nếu bị gỡ ra);
+  //       đóng hẳn tab thì phần tử bị bỏ và gọi onClose
   /** <summary>Đường dẫn là tab công cụ (không phải tệp)?</summary> */
   function isView(p){ return typeof p === 'string' && p.indexOf('view:') === 0; }
   /** <summary>Tab mở được: tệp còn trong dự án hoặc công cụ đã đăng ký.</summary> */
@@ -494,25 +496,37 @@
   function viewTab(g, t){
     var v = VIEWS[t.p], nm = v.title();
     return '<div class="tab view' + (t.p === g.active ? ' on' : '') + (t.pin ? ' pin' : '') + '" role="tab" draggable="true" data-p="' + esc(t.p) + '" title="' + esc(nm) + '">' +
-      '<i class="ic view ' + v.icon + '"></i><span class="nm">' + esc(nm) + '</span>' +
+      (/^data:image\//.test(v.icon || '') ? '<img class="ic view ic-img" src="' + esc(v.icon) + '" alt="">' : '<i class="ic view ' + v.icon + '"></i>') + '<span class="nm">' + esc(nm) + '</span>' +
       tabBtns(t) + '</div>';
   }
 
   /** <summary>Gắn phần tử của công cụ vào thân nhóm g (lấy khỏi nhóm cũ nếu có), ẩn Monaco của nhóm.</summary> */
   function mountView(g, path){
     var v = VIEWS[path];
-    if (!v.el) { v.el = v.create(); v.el.classList.add('eg-view'); v.el.tabIndex = -1; }
+    if (!v.el) { v.el = v.create(); v.el.classList.add('eg-view'); v.el.tabIndex = -1; if (v.keep) v.el.dataset.keep = '1'; }
     if (g.editor && g.editor.getModel()) g.editor.setModel(null);
     groups.forEach(function(o){ if (o !== g && o.viewEl === v.el) unmountView(o); });
     if (g.viewEl && g.viewEl !== v.el) unmountView(g);
-    g.el.querySelector('.eg-body').appendChild(v.el);
+    var body = g.el.querySelector('.eg-body');
+    if (v.el.parentNode !== body) body.appendChild(v.el); // gắn lại vào chỗ cũ sẽ làm iframe tải lại
+    v.el.hidden = false;
     g.viewEl = v.el; g.host.hidden = true;
     if (v.onShow) v.onShow();
   }
   /** <summary>Gỡ công cụ khỏi nhóm g (nếu nó còn nằm ở đó) và hiện lại Monaco.</summary> */
   function unmountView(g){
-    if (g.viewEl && g.viewEl.parentNode === g.el.querySelector('.eg-body')) g.viewEl.remove();
+    if (g.viewEl && g.viewEl.parentNode === g.el.querySelector('.eg-body')) {
+      if (g.viewEl.dataset.keep) g.viewEl.hidden = true; else g.viewEl.remove();
+    }
     g.viewEl = null; g.host.hidden = false;
+  }
+  /** <summary>Tab công cụ 'keep' không còn mở ở nhóm nào: bỏ phần tử, báo công cụ (onClose).</summary> */
+  function dropView(path){
+    var v = VIEWS[path];
+    if (!v || !v.keep || !v.el || groups.some(function(o){ return idx(o, path) >= 0; })) return;
+    groups.forEach(function(o){ if (o.viewEl === v.el) unmountView(o); });
+    v.el.remove(); v.el = null;
+    if (v.onClose) v.onClose();
   }
 
   /**
@@ -592,7 +606,8 @@
     delete g.views[path];
     g.mru = g.mru.filter(function(x){ return x !== path; });
     if (g.preview === path) g.preview = null;
-    if (isView(path) && g.viewEl === VIEWS[path].el) unmountView(g);
+    if (isView(path) && VIEWS[path] && g.viewEl === VIEWS[path].el) unmountView(g);
+    if (isView(path)) dropView(path);
     if (g.active === path) {
       g.active = null;
       var next = g.mru.filter(function(x){ return idx(g, x) >= 0; })[0] || (g.tabs[Math.min(i, g.tabs.length - 1)] || {}).p;
@@ -1122,6 +1137,7 @@
     Object.keys(models).forEach(function(p){ models[p].model.dispose(); });
     models = {};
     groups.forEach(function(g){ if (g.editor) g.editor.setModel(null); unmountView(g); });
+    Object.keys(VIEWS).forEach(function(p){ var v = VIEWS[p]; if (v.keep && v.el) { v.el.remove(); v.el = null; if (v.onClose) v.onClose(); } });
     return true;
   }
 
@@ -1202,6 +1218,8 @@
      * <param name="o">{ title(): tên trên tab (đã dịch), icon: lớp Font Awesome, create(): phần tử gốc (tạo một lần), onShow(): gọi mỗi khi hiện }</param>
      */
     registerView: function(path, o){ VIEWS[path] = o; },
+    /** <summary>Bỏ đăng ký tab công cụ (gỡ công cụ). Gọi sau khi đã đóng tab của nó.</summary> */
+    unregisterView: function(path){ var v = VIEWS[path]; if (v && v.el) { v.el.remove(); v.el = null; } delete VIEWS[path]; },
     /** <summary>Mở tệp trong một nhóm mới bên phải nhóm đang chọn (nhóm hiện tại giữ nguyên).</summary> */
     openBeside: function(path){ return openFile(path, { group: split(cur || groups[0], 'right') }); },
     isView: isView
