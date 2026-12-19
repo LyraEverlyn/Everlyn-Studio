@@ -5,7 +5,7 @@
   <summary>
   Everlyn Studio – IDE web chuyên cho Lua của Mini World. Một trang, hai màn hình:
   Start (màn hình "Get started": dự án gần đây + hành động mở/tạo) và Shell (khung editor kiểu VS Code dùng Monaco).
-  Cấu trúc (kiểu Models / Services / Views): assets/data (dữ liệu), assets/services (logic không giao diện), assets/views/<màn hình> (JS + CSS của từng màn hình, shared = dùng chung), assets/themes (chỗ duy nhất có màu).
+  Cấu trúc (kiểu Models / Services / Views): assets/data (dữ liệu), assets/services (logic không giao diện), assets/views/<màn hình> (JS + CSS của từng màn hình, shared = dùng chung), assets/tools/<công cụ> (mỗi công cụ tự chứa), assets/themes (chỗ duy nhất có màu).
   Trang này chỉ là khung: màn hình load + các thẻ <partial name="..."> (kiểu Razor), AppLoader.js thay chúng bằng assets/views/<tên>.html rồi mới nạp JS.
   Thứ tự nạp: mọi CSS/JS của Studio được liệt kê trong assets/AppLoader.js (CSS → ThemeService.js đồng bộ → partial → JS theo thứ tự, index.js cuối). Danh sách tệp: README.md.
   Hai ngôn ngữ giao diện: English (chữ gốc trong HTML/JS) và Tiếng Việt (assets/data/i18n/ViData.js), chọn trong Editor settings › Language (I18nService.js).
@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <!-- Monaco loader (defer) phải đứng trước AppLoader để chạy trước mọi JS của Studio -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
-<script src="assets/AppLoader.js?v=20261220-03"></script>
+<script src="assets/AppLoader.js?v=20261220-04"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
