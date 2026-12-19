@@ -7,7 +7,7 @@
  * - Hộp "Insert ID" (phím tắt mặc định Ctrl+Alt+I, đổi trong Editor settings, hoặc nút # ID trên thanh dưới editor):
  *   đầu hộp giống hộp cài đặt (tiêu đề trái, ô tìm viên thuốc ở giữa, X phải), ba khung cùng mép:
  *   loại | danh sách gọn (ảnh nhỏ, ID, tên; số kết quả ở đầu, chia trang ở đáy) | khung xem (ảnh lớn, mô tả, "Sẽ chèn").
- *   Ảnh khối / vật phẩm lấy theo ID từ kho ảnh MWItemjpg (xem IMG). Tìm theo tên (không cần dấu), số ID hoặc mô tả,
+ *   Ảnh khối / vật phẩm lấy theo ID từ kho ảnh MWItemjpg, ảnh skin từ kho Mini-World-Assets (xem IMG). Tìm theo tên (không cần dấu), số ID hoặc mô tả,
  *   chèn số ID (kèm tên trong chú thích nếu muốn).
  *   Con trỏ đang ở trên một số: hộp mở sẵn ID đó và nút chính thành "Replace" (chọn lại ID).
  * - Đoán loại theo ngữ cảnh: tên tham số của hàm đang gọi (blockid, itemid, actorid...) hoặc tên biến được gán (local blockid = 12).
@@ -26,19 +26,24 @@
    * <summary>Các loại ID. param = tên tham số / tên biến thuộc loại này. Loại sau (trong danh sách) không ghi đè loại trước.</summary>
    */
   var CATS = [
-    { id: 'block', name: 'Blocks', one: 'Block', icon: 'fa-solid fa-cube', file: 'blocks.json', img: true, param: /block(?!range)/i },
-    { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', img: true, param: /item(?!num|ix|cnt|count)|equipid/i },
+    { id: 'block', name: 'Blocks', one: 'Block', icon: 'fa-solid fa-cube', file: 'blocks.json', img: 'MWItem', param: /block(?!range)/i },
+    { id: 'item', name: 'Items', one: 'Item', icon: 'fa-solid fa-gem', file: 'items.json', img: 'MWItem', param: /item(?!num|ix|cnt|count)|equipid/i },
     { id: 'creature', name: 'Creatures', one: 'Creature', icon: 'fa-solid fa-paw', file: 'creatures.json', param: /^(target)?actorid$|creature(?!s?group)|monster|mobid/i },
     // Actor:addEnchant(objid, slot, enchantId, enchantLevel) / removeEnchant: enchantId (không phải enchantLevel)
     { id: 'enchant', name: 'Enchantments', one: 'Enchantment', icon: 'fa-solid fa-wand-magic-sparkles', file: 'enchant.json', param: /enchant(?!s?(level|lv|lvl|list|num|count))/i },
     // Player:openDevGoodsSkinBuyDialog(playerid, skin, desc) / openDevGoodsSkinDetail
-    { id: 'skin', name: 'Skins', one: 'Skin', icon: 'fa-solid fa-shirt', file: 'skin.json', param: /^skin(id)?$|skinid/i }
+    { id: 'skin', name: 'Skins', one: 'Skin', icon: 'fa-solid fa-shirt', file: 'skin.json', img: 'skin', param: /^skin(id)?$|skinid/i }
   ];
   /**
-   * <summary>Ảnh khối / vật phẩm (JPG 103×103, khối và vật phẩm dùng chung số ID). Loại có img: true mới hiện ảnh.
-   * Không phải ID nào cũng có ảnh (404): hiện ô icon thay thế và nhớ lại để không tải lại trong phiên.</summary>
+   * <summary>Nguồn ảnh theo ID. Loại có img: '<tên nguồn>' mới hiện ảnh.
+   * MWItem: khối / vật phẩm (JPG 103×103, khối và vật phẩm dùng chung số ID).
+   * skin: kho Mini-World-Assets (Skin/skin_<id>.png, PNG 128×128 nền trong).
+   * Không phải ID nào cũng có ảnh (404): hiện ô icon thay thế và nhớ lại (theo URL) để không tải lại trong phiên.</summary>
    */
-  var IMG = 'https://raw.githubusercontent.com/Minisquid2718/MWItemjpg/refs/heads/main/';
+  var IMG = {
+    MWItem: function(id){ return 'https://raw.githubusercontent.com/Minisquid2718/MWItemjpg/refs/heads/main/' + id + '.jpg'; },
+    skin: function(id){ return 'https://raw.githubusercontent.com/LyraEverlyn/Mini-World-Assets/main/Skin/skin_' + id + '.png'; }
+  };
   var noImg = new Set();
   /** <summary>Số dòng mỗi trang của hộp chọn (nút mũi tên để sang trang).</summary> */
   var PAGE = 200;
@@ -215,8 +220,9 @@
 
   /** <summary>Ô ảnh của một ID. Mọi loại đều có ô; loại chưa có nguồn ảnh (img không bật) hoặc ID thiếu ảnh: ô icon của loại. cls: idp-thumb (danh sách) hoặc idp-hero-im (khung xem).</summary> */
   function imgHtml(c, id, cls){
-    if (!c.img || noImg.has(id)) return '<span class="idp-im ' + cls + ' none"><i class="' + c.icon + '"></i></span>';
-    return '<span class="idp-im ' + cls + '"><img src="' + IMG + id + '.jpg" alt="" loading="lazy" decoding="async" data-img="' + id + '"></span>';
+    var src = c.img && IMG[c.img] ? IMG[c.img](id) : null;
+    if (!src || noImg.has(src)) return '<span class="idp-im ' + cls + ' none"><i class="' + c.icon + '"></i></span>';
+    return '<span class="idp-im ' + cls + ' im-' + c.img + '"><img src="' + src + '" alt="" loading="lazy" decoding="async" data-img="' + id + '"></span>';
   }
 
   /** <summary>Định dạng số theo ngôn ngữ giao diện (2,040 / 2.040).</summary> */
@@ -276,7 +282,7 @@
         d.addEventListener('error', function(e){
           var im = e.target;
           if (!im || im.tagName !== 'IMG' || !im.dataset.img) return;
-          noImg.add(+im.dataset.img);
+          noImg.add(im.getAttribute('src'));
           var box = im.parentNode; box.classList.add('none'); box.innerHTML = '<i class="' + cat(kind).icon + '"></i>';
         }, true);
         function tab(k){
