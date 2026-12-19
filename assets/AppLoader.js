@@ -97,6 +97,7 @@
     'services/mw/ApiSessionService.js',
     'services/account/AuthService.js',
     'services/account/ToolHubService.js',
+    'services/account/ToolKitService.js',
     'services/account/ToolFrameService.js',
     'views/dialogs/tool-options/ToolOptionsView.js',
     'services/analysis/SymbolService.js',

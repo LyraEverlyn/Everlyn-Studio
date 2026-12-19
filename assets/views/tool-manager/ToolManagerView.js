@@ -152,6 +152,28 @@
     return '<section class="tm-readme"><div class="md">' + body + '</div></section>';
   }
 
+  /**
+   * <summary>Mục "Template & guide" ở tab Publish: nút tải template (có phiên bản) + hướng dẫn viết công cụ (Markdown,
+   * theo ngôn ngữ giao diện; ToolKitService.js).</summary>
+   */
+  var GUIDE = '@guide', guideMd = {};
+  function guidePane(el){
+    var l = S.i18n.lang(), md = guideMd[l];
+    el.classList.add('tm-guide-pane');
+    el.innerHTML = '<div class="tm-dhead"><span class="tm-ic big"><i class="fa-solid fa-book-open"></i></span><div><h2>' + esc(t('Template & guide')) + '</h2>' +
+        '<small>' + esc(t('Template v{0}', S.toolKit.VERSION)) + '</small></div></div>' +
+      '<div class="tm-btns"><button class="btn btn-primary" data-kit="zip"><i class="fa-solid fa-file-zipper"></i>' + esc(t('Download template v{0}', S.toolKit.VERSION)) + '</button></div>' +
+      '<section class="tm-readme"><div class="md">' + (md == null ? '<p class="tm-rd-msg"><i class="fa-solid fa-circle-notch fa-spin"></i></p>' : md === false ? '<p class="tm-rd-msg">' + esc(t('Could not load the guide.')) + '</p>' : S.markdown.html(md)) + '</div></section>';
+    el.querySelector('[data-kit=zip]').onclick = function(){
+      var b = this; b.disabled = true;
+      S.toolKit.download().then(function(n){ S.ui.toast(t('Saved {0}.', n), 'ok'); }, function(e){ S.ui.toast(t('Could not make the template ({0}).', e.message), 'err'); }).then(function(){ b.disabled = false; });
+    };
+    if (md === undefined) {
+      guideMd[l] = null;
+      S.toolKit.guide(l).then(function(x){ guideMd[l] = x; }, function(){ guideMd[l] = false; }).then(function(){ if (st.tab === 'publish' && st.pub === GUIDE) draw(); });
+    }
+  }
+
   /** <summary>Vẽ lại cả trang, giữ chữ đang gõ + con trỏ trong ô tìm.</summary> */
   function draw(){
     if (!root) return;
@@ -161,9 +183,10 @@
       '<button class="btn btn-primary" data-tm="signin"' + (S.auth.busy() ? ' disabled' : '') + '><i class="fa-brands fa-google"></i>' + esc(t('Sign in with Google')) + '</button></div></div>';
     else if (st.tab === 'publish' && isAdmin()) {
       var pv = visible();
-      if (st.pub && !st.loading && st.list && !pv.some(function(r){ return r.id === st.pub; })) st.pub = '';
+      if (st.pub && st.pub !== GUIDE && !st.loading && st.list && !pv.some(function(r){ return r.id === st.pub; })) st.pub = '';
       body = '<div class="tm-cols"><div class="tm-card tm-list">' +
         '<button class="tm-row tm-new' + (!st.pub ? ' on' : '') + '" data-tm-pub=""><span class="tm-ic"><i class="fa-solid fa-plus"></i></span><span class="tm-txt"><span class="tm-name"><b>' + esc(t('New tool')) + '</b></span><small>' + esc(t('Publish a tool folder to the market')) + '</small></span></button>' +
+        '<button class="tm-row tm-guide' + (st.pub === GUIDE ? ' on' : '') + '" data-tm-pub="' + GUIDE + '"><span class="tm-ic"><i class="fa-solid fa-book-open"></i></span><span class="tm-txt"><span class="tm-name"><b>' + esc(t('Template & guide')) + '</b><em>v' + esc(S.toolKit.VERSION) + '</em></span><small>' + esc(t('Start a new tool and learn the tool API')) + '</small></span></button>' +
         '<p class="tm-sub">' + esc(t('On the market')) + '</p>' +
         pv.map(function(r){ return listRow(r).replace('class="tm-row' + (r.id === st.sel ? ' on' : ''), 'class="tm-row' + (r.id === st.pub ? ' on' : '')).replace('data-tm-id=', 'data-tm-pub='); }).join('') +
         '</div><div class="tm-card tm-detail tm-pub"></div></div>';
@@ -178,7 +201,8 @@
     }
     root.innerHTML = head() + (u ? tabs() : '') + body;
     var slot = root.querySelector('.tm-pub');
-    if (slot) {
+    if (slot && st.pub === GUIDE) { guidePane(slot); slot = null; pubEl = pubKey = null; }
+    else if (slot) {
       var pre = st.pub ? (st.list || []).filter(function(x){ return x.id === st.pub; })[0] : null, key = st.pub + '@' + (pre ? pre.version : '');
       if (pubEl && pubKey === key) slot.replaceWith(pubEl);
       else {

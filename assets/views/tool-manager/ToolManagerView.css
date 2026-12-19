@@ -74,6 +74,9 @@
 .tm-sub{margin:10px 12px 4px;color:var(--faint);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
 .tm-new .tm-ic{background:var(--gold-s);color:var(--gold)}
 .tm-row.tm-new.on .tm-ic{background:var(--gold);color:var(--on-gold)}
+.tm-guide .tm-ic,.tm-guide-pane .tm-ic{background:var(--sky-s,var(--lav-s));color:var(--sky)}
+.tm-row.tm-guide.on .tm-ic{background:var(--sky);color:var(--on-accent)}
+.tm-guide-pane .tm-readme{padding-top:14px;border-top:1px solid var(--line)}
 .tm-gap{flex:1}
 .tm-danger{flex-wrap:wrap;justify-content:flex-start}
 .tm-danger>span:first-child{white-space:nowrap}
@@ -137,7 +140,8 @@
 .md hr{height:1px;margin:1.2em 0;border:0;background:var(--line)}
 .md img{max-width:100%;max-height:360px;border-radius:8px;vertical-align:middle}
 .md .md-table{overflow:auto}
-.md table{border-collapse:collapse;min-width:50%}
+.md table{border-collapse:collapse;min-width:50%;overflow-wrap:normal}
+.md th code,.md td code{white-space:nowrap}
 .md th,.md td{padding:6px 12px;border:1px solid var(--line);text-align:left}
 .md th{background:var(--panel);font-weight:600}
 /* #endregion */
