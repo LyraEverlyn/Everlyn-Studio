@@ -12,6 +12,7 @@
 .ag-card{display:flex;flex-direction:column;align-items:center;gap:14px;width:min(420px,100%);text-align:center}
 .ag-logo{position:relative;display:grid;place-items:center;width:84px;height:84px;font-size:40px;color:var(--lav)}
 .ag-logo .logo-cv{position:absolute;inset:0;width:100%;height:100%}
+.ag-logo .ag-icon{width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
 .ag-title{margin:0;font:600 26px 'Lora',Georgia,serif}
 .ag-msg{margin:0;min-height:1.5em;color:var(--muted);line-height:1.5}
 .api-gate.fail .ag-msg{color:var(--text)}
