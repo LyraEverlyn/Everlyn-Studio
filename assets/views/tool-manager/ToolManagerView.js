@@ -23,7 +23,6 @@
   function descOf(info){ var vi = S.i18n.lang() === 'vi', d = info && info.desc; return d ? (vi ? d.vi || d.en : d.en || d.vi) || '' : ''; }
   function kb(n){ return n ? (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB') : ''; }
   function newer(a, b){ var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
-  function roleName(r){ return t({ admin: 'Admin', tester: 'Tester', user: 'Every signed-in account' }[r] || r); }
   function date(s){ return s ? new Date(s * 1000).toLocaleDateString(S.i18n.lang() === 'vi' ? 'vi-VN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
 
   /** <summary>Mọi công cụ biết được: gộp danh sách máy chủ + đã cài. → [{ id, info, remote, have, update }]</summary> */
@@ -118,7 +117,11 @@
       [t('Size'), kb(info.size)],
       [t('Updated'), date(info.updatedAt)]
     ];
-    if (st.admin && r.remote) meta.push([t('Who can download'), [].concat((info.roles || []).map(roleName), info.emails || []).join(', ') || t('Admins only')]);
+    // Ai được tải: công khai thì ẩn, chỉ hiện khi bị giới hạn
+    if (st.admin && r.remote && (info.roles || []).indexOf('user') < 0) {
+      var ro = info.roles || [], em = info.emails || [];
+      meta.push([t('Who can download'), ro.indexOf('tester') >= 0 ? [t('Testers')].concat(em).join(', ') : em.length ? em.join(', ') : t('Only me (admins)')]);
+    }
     return '<div class="tm-dhead">' + icon(info, 'big') + '<div><h2>' + esc(nameOf(info)) + '</h2>' + by(info, 'span') + '<small>' + esc(r.id) + '</small></div></div>' +
       '<div class="tm-btns">' + btns + '</div>' +
       // Hai tab: Tổng quan (mô tả + README) / Thông tin (tác giả, phiên bản, kích thước…)
