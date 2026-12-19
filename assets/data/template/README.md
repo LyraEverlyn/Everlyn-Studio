@@ -9,4 +9,5 @@ One line that says what the tool does.
 
 ## Changes
 
+- **1.0.1** `js/app.js` marks the DO NOT CHANGE blocks and where your code goes.
 - **1.0.0** First version.
