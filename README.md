@@ -59,6 +59,7 @@ assets/
 │  └─ dialogs/<hộp>/        settings, themes, register-event, insert-id, api-reference, api-loading, browser-blocked
 ├─ tools/<công cụ>/         Thư mục riêng cho công cụ, mỗi công cụ tự chứa JS + CSS
 ├─ themes/                  Chỗ DUY NHẤT có mã màu (xem phần Theme)
+├─ img/app-icon.png        Icon app (cùng hình favicon.ico), hiện cố định ở màn hình tải
 └─ img/protected/logo.bin   Logo mã hóa (giữ đúng đường dẫn này: Worker đọc theo nó)
 ```
 
@@ -78,6 +79,7 @@ assets/index.css                                          Bố cục trang, chuy
 assets/data/ids/<loại>.json                               ID khối, vật phẩm, sinh vật, enchant, skin (JSON thường, tải khi cần)
 assets/data/lua/LuaLibData.js                             Dữ liệu Lua 5.1 của sandbox: từ khóa, snippet, hàm toàn cục, thư viện chuẩn (mô tả tiếng Anh + tiếng Việt)
 assets/data/i18n/ViData.js                                Từ điển tiếng Việt cho giao diện
+assets/img/app-icon.png                                   Icon app (PNG 256px, cùng hình favicon.ico): cố định ở màn hình tải; ở Get started và thanh menu thì hiện khi logo mã hóa chưa tải xong
 assets/img/protected/logo.bin                             Logo đã mã hóa (khóa LOGO_KEY nằm trong Cloudflare Worker, không có trong repo). Giữ nguyên đường dẫn: Worker lấy tệp theo đúng chỗ này
 
 # assets/services/: ≈ Services, logic không vẽ giao diện
@@ -87,7 +89,7 @@ assets/services/analysis/IntellisenseService.js           Gợi ý code, gợi �
 assets/services/analysis/SymbolService.js                 Tham chiếu chính xác: go to definition, find/peek references, tô sáng chỗ dùng, đổi tên F2 trên mọi tệp cùng phạm vi, CodeLens "N references"
 assets/services/core/DiskService.js                       Ghi tệp an toàn, quyền truy cập, lỗi → nguyên nhân + cách khắc phục, trình duyệt không hỗ trợ
 assets/services/core/I18nService.js                       Ngôn ngữ giao diện: t()/tn(), dịch chữ tĩnh của index.html, báo module vẽ lại khi đổi
-assets/services/core/LogoService.js                       Lấy logo mã hóa qua Worker, vẽ lên canvas[data-logo] + favicon; lỗi thì giữ icon mặt trăng
+assets/services/core/LogoService.js                       Lấy logo mã hóa qua Worker, vẽ lên canvas[data-logo] + favicon; lỗi thì giữ icon app (app-icon.png)
 assets/services/core/StoreService.js                      IndexedDB: danh sách gần đây, handle thư mục/tệp (không lưu code)
 assets/services/core/ThemeService.js                      Danh sách lớp theme + Combo, áp lựa chọn đã lưu (nạp đồng bộ trong <head> để không nháy màu)
 assets/services/lua/LuaParserService.js                   Tách token + parser Lua chịu lỗi: cây phạm vi từ vựng, biến cục bộ, chỗ dùng, gán toàn cục/trường, chú thích ---@param
@@ -259,7 +261,7 @@ Tệp dự án `.mwproj` là JSON: `{ "format": "everlyn-studio-project", "versi
 
 ## Logo mã hóa
 
-Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `LogoService.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (mảnh WebP xáo trộn) và vẽ lên canvas; lỗi thì giữ icon mặt trăng. Worker tải `logo.bin` từ repo theo đúng đường dẫn trên, nên đừng di chuyển tệp này. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
+Cùng cơ chế với ảnh bảo vệ của lyraeverlyn.github.io. Repo chỉ chứa `assets/img/protected/logo.bin`; khóa `LOGO_KEY` là secret của Cloudflare Worker `image.lyraeverlyn.workers.dev`. `LogoService.js` gọi `POST /token {p:"/Everlyn-Studio/"}` rồi `POST /img {t, p, i:["logo"]}`, nhận gói mã hóa riêng cho lượt xem (mảnh WebP xáo trộn) và vẽ lên canvas; lỗi thì giữ icon app `assets/img/app-icon.png`. Worker tải `logo.bin` từ repo theo đúng đường dẫn trên, nên đừng di chuyển tệp này. Favicon là bản PNG 64px tạo từ logo (favicon buộc phải là URL ảnh).
 
 ## Bản cài trên máy (Windows)
 
