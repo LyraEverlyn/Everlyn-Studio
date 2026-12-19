@@ -151,6 +151,19 @@
     return emails ? 'emails' : 'admin';
   }
 
+  /** <summary>Tệp icon ở gốc thư mục công cụ: icon.* / favicon.* / logo.* (svg, png, webp, ico, jpg, gif). → đường dẫn hoặc ''.</summary> */
+  function rootIcon(files){
+    var names = Object.keys(files).filter(function(k){ return k.indexOf('/') < 0; }), pick = '';
+    ['icon', 'favicon', 'logo'].some(function(b){
+      return ['svg', 'png', 'webp', 'ico', 'jpg', 'jpeg', 'gif'].some(function(e){
+        var hit = names.filter(function(k){ return k.toLowerCase() === b + '.' + e; })[0];
+        if (hit) pick = hit;
+        return !!hit;
+      });
+    });
+    return pick;
+  }
+
   function resolveIcon(v, picked, files){
     v = (v || '').trim();
     if (!v) return { icon: 'fa-solid fa-puzzle-piece' };
@@ -178,7 +191,7 @@
    * <summary>Form đăng / cập nhật công cụ lên chợ, vẽ vào el (tab "Publish" của trang Tool manager).
    * preset: thông tin công cụ trên chợ (cập nhật: điền sẵn, tăng phiên bản) hoặc null (công cụ mới). done(id): sau khi đăng xong.</summary>
    */
-  function publishPane(el, preset, done){
+  function publishPane(el, preset, done, unpublish){
     var cur = S.tools.iconHtml;
     el.innerHTML = '<div class="tlo-form">' +
       '<h3 class="tlo-h">' + (preset ? cur(preset, '') + ' ' + esc(t('Update “{0}” on the market', nameOf(preset))) : '<i class="fa-solid fa-plus"></i> ' + esc(t('Publish a new tool'))) + '</h3>' +
@@ -212,7 +225,7 @@
       }).join('') + '</div>' +
       '<div data-emails hidden><label class="field-lab" for="tpEm">' + esc(t('Accounts (Google email), one per line')) + '</label><div class="field"><textarea id="tpEm" rows="3" spellcheck="false" placeholder="name@gmail.com"></textarea></div></div>' +
       '<p class="field-err" id="tpErr" hidden></p>' +
-      '<div class="tlo-foot"><button type="button" class="btn" data-clear>' + esc(t('Clear')) + '</button><button type="button" class="btn btn-primary" data-go><i class="fa-solid fa-upload"></i>' + esc(t(preset ? 'Publish update' : 'Publish to market')) + '</button></div></div>';
+      '<div class="tlo-foot">' + (preset && unpublish ? '<button type="button" class="btn danger" data-unpub><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish')) + '</button>' : '') + '<button type="button" class="btn" data-clear>' + esc(t('Clear')) + '</button><button type="button" class="btn btn-primary" data-go><i class="fa-solid fa-upload"></i>' + esc(t(preset ? 'Publish update' : 'Publish to market')) + '</button></div></div>';
     var pack = null, picked = {}, q = function(s){ return el.querySelector(s); };
     var me = S.auth.user() || {}, owner = !!me.owner;
     function scope(){ var r = el.querySelector('[name=tpScope]:checked'); return r ? r.value : 'all'; }
@@ -288,7 +301,8 @@
       r.onload = function(){ picked[f.name] = String(r.result).replace(/^data:image\/vnd\.microsoft\.icon/, 'data:image/x-icon').replace(/^data:application\/octet-stream(?=;base64,)/, /\.ico$/i.test(f.name) ? 'data:image/x-icon' : 'data:application/octet-stream'); q('#tpIc').value = f.name; preview(); };
       r.readAsDataURL(f);
     });
-    q('[data-clear]').onclick = function(){ publishPane(el, preset, done); };
+    q('[data-clear]').onclick = function(){ publishPane(el, preset, done, unpublish); };
+    if (q('[data-unpub]')) q('[data-unpub]').onclick = unpublish;
     q('[data-pick]').onclick = function(){ q('#tpDir').click(); };
     q('#tpDir').addEventListener('change', function(){
       // Bỏ tệp/thư mục ẩn (.git, .vscode…) và tệp quá lớn
@@ -318,6 +332,9 @@
         // Cập nhật: giữ phiên bản đã tăng nếu tool.json chưa tăng
         if (preset && man.version && !(newer(man.version, preset.version))) delete man.version;
         if (preset && man.id && man.id !== preset.id) S.ui.toast(t('tool.json says “{0}”, but you are updating “{1}”.', man.id, preset.id), 'err');
+        // Icon: tệp icon ở gốc thư mục (cùng cấp README) được dùng, trừ khi tool.json đã chỉ một ảnh/HTML cụ thể
+        var icf = rootIcon(files);
+        if (icf && !(man.icon && !FA.test(man.icon))) man.icon = icf;
         fill(man);
         preview();
       });

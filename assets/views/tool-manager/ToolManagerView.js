@@ -131,7 +131,7 @@
       (st.dtab === 'info'
         ? '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>'
         : (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') + (readme(r) || (descOf(info) ? '' : '<p class="tm-rd-msg">' + esc(t('This tool has no description yet.')) + '</p>'))) +
-      (st.admin && r.remote && !busy ? '<div class="tm-danger"><span>' + esc(t('Admin')) + '</span><span class="tm-gap"></span><button class="btn btn-sm" data-tm="update-market"><i class="fa-solid fa-upload"></i>' + esc(t('Publish update')) + '</button><button class="btn btn-sm danger" data-tm="unpublish"><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish from server')) + '</button></div>' : '');
+      ''; // Quản trị (đăng bản cập nhật, gỡ khỏi máy chủ) chỉ nằm ở tab Publish, không đặt ở Browse cho đỡ bấm nhầm
   }
 
   /**
@@ -183,7 +183,7 @@
       if (pubEl && pubKey === key) slot.replaceWith(pubEl);
       else {
         pubEl = slot; pubKey = key;
-        S.toolOptions.publishPane(slot, pre, function(id){ st.pub = id; pubEl = pubKey = null; refresh(); });
+        S.toolOptions.publishPane(slot, pre, function(id){ st.pub = id; pubEl = pubKey = null; refresh(); }, pre ? function(){ act('unpublish', pre.id); } : null);
       }
     } else { pubEl = null; pubKey = null; }
     q = root.querySelector('[data-tm-q]');
@@ -199,7 +199,6 @@
     if (a === 'refresh') return refresh();
     if (a === 'publish') { st.tab = 'publish'; st.pub = ''; return draw(); }
     if (!r) return;
-    if (a === 'update-market') { st.tab = 'publish'; st.pub = id; return draw(); }
     if (a === 'open') {
       var it = S.tools.menuItems().filter(function(m){ return m.id === id; })[0];
       return it ? it.run() : S.toolFrame.open(id);

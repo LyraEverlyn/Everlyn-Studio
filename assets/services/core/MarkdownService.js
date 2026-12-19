@@ -129,7 +129,7 @@
         var it = items[pos++], body = it.txt.join('\n'), cb = /^\[( |x|X)\]\s+/.exec(body);
         if (cb) body = body.slice(cb[0].length);
         var sub = pos < items.length && items[pos].ind > it.ind ? build(items[pos].ind) : '';
-        h += '<li' + (cb ? ' class="md-task"' : '') + '>' + (cb ? '<input type="checkbox" disabled' + (cb[1] !== ' ' ? ' checked' : '') + '> ' : '') + inline(body, opts) + sub + '</li>';
+        h += '<li' + (cb ? ' class="md-task"' : '') + '>' + (cb ? '<i class="' + (cb[1] !== ' ' ? 'fa-solid fa-square-check on' : 'fa-regular fa-square') + '" aria-hidden="true"></i>' : '') + inline(body, opts) + sub + '</li>';
       }
       return ord ? '<ol' + (first.start > 1 ? ' start="' + first.start + '"' : '') + '>' + h + '</ol>' : '<ul>' + h + '</ul>';
     }
