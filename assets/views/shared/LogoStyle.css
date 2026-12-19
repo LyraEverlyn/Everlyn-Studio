@@ -15,3 +15,8 @@ img.logo-fb{display:block;width:100%;height:100%;object-fit:contain;pointer-even
 .st-logo .logo-cv{width:48px;height:48px}
 .mb-logo .logo-cv{width:22px;height:22px;margin:auto}
 /* #endregion */
+
+/* #region [Sign] Chữ ký tác giả, góc dưới bên trái màn hình tải + Get started */
+.sign{position:absolute;left:20px;bottom:14px;z-index:2;margin:0;font:italic 400 15px 'Cormorant Garamond','Cormorant',Georgia,serif;letter-spacing:.4px;color:var(--muted);opacity:.8;pointer-events:none;user-select:none}
+.sign b{font-weight:600;color:var(--lav)}
+/* #endregion */
