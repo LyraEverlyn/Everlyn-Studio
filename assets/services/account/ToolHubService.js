@@ -258,6 +258,13 @@
     return run('readwrite', function(s){ return s.delete(id); }).then(emit, emit);
   }
 
+  /** <summary>GET /tools/readme: README của công cụ trên chợ { en, vi, img }. Nhớ theo id@version trong phiên.</summary> */
+  var readmes = {};
+  function readme(id, version){
+    var k = id + '@' + version;
+    if (!readmes[k]) readmes[k] = S.auth.call('/tools/readme?id=' + encodeURIComponent(id)).then(jsonOrThrow).catch(function(e){ delete readmes[k]; throw e; });
+    return readmes[k];
+  }
   function publish(o){ return S.auth.call('/tools/publish', { method: 'POST', body: o }).then(jsonOrThrow); }
   function unpublish(id){ return S.auth.call('/tools/unpublish', { method: 'POST', body: { id: id } }).then(jsonOrThrow); }
   //#endregion
@@ -265,7 +272,7 @@
   function emit(){ subs.forEach(function(f){ try { f(); } catch (e) { console.error(e); } }); }
 
   S.toolHub = {
-    list: list, installed: installed, install: install, remove: remove, publish: publish, unpublish: unpublish, boot: boot,
+    list: list, readme: readme, installed: installed, install: install, remove: remove, publish: publish, unpublish: unpublish, boot: boot,
     /** <summary>Phiên bản đang chạy của một công cụ (undefined = chưa chạy).</summary> */
     loadedVersion: function(id){ return loaded[id] && loaded[id].version; },
     on: function(fn){ subs.push(fn); }

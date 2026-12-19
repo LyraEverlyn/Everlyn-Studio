@@ -123,7 +123,26 @@
       '<div class="tm-btns">' + btns + '</div>' +
       (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') +
       '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>' +
+      readme(r) +
       (st.admin && r.remote && !busy ? '<div class="tm-danger"><span>' + esc(t('Admin')) + '</span><span class="tm-gap"></span><button class="btn btn-sm" data-tm="update-market"><i class="fa-solid fa-upload"></i>' + esc(t('Publish update')) + '</button><button class="btn btn-sm danger" data-tm="unpublish"><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish from server')) + '</button></div>' : '');
+  }
+
+  /**
+   * <summary>README của công cụ trên chợ (README.md / README.vi.md trong thư mục công cụ), theo ngôn ngữ giao diện,
+   * thiếu thì dùng ngôn ngữ còn lại. Tải một lần mỗi phiên bản rồi vẽ lại.</summary>
+   */
+  var rdCache = {};
+  function readme(r){
+    var info = r.remote;
+    if (!info || !info.readme) return '';
+    var k = info.id + '@' + info.version, d = rdCache[k];
+    if (d === undefined) {
+      rdCache[k] = null;
+      S.toolHub.readme(info.id, info.version).then(function(j){ rdCache[k] = j; }, function(){ rdCache[k] = false; }).then(function(){ if (st.sel === info.id) draw(); });
+    }
+    var body = d === false ? '<p class="tm-rd-msg">' + esc(t('Could not load the README.')) + '</p>' : !d ? '<p class="tm-rd-msg"><i class="fa-solid fa-circle-notch fa-spin"></i></p>' :
+      S.markdown.html(S.i18n.lang() === 'vi' ? d.vi || d.en : d.en || d.vi, { img: d.img });
+    return '<section class="tm-readme"><h3><i class="fa-brands fa-readme"></i>README</h3><div class="md">' + body + '</div></section>';
   }
 
   /** <summary>Vẽ lại cả trang, giữ chữ đang gõ + con trỏ trong ô tìm.</summary> */

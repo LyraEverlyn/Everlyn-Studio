@@ -74,6 +74,7 @@
     'services/core/LogoService.js',
     'services/core/StoreService.js',
     'services/core/I18nService.js',
+    'services/core/MarkdownService.js',
     'data/i18n/ViData.js',
     'views/shared/UiView.js',
     'views/shared/SettingsDialogView.js',
