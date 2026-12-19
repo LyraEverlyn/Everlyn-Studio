@@ -3,6 +3,9 @@
  * [Tool kit] Template + hướng dẫn viết công cụ (mục "Template & guide" ở tab Publish của Tool manager).
  * - Template: thư mục assets/data/template/ (tool.json, index.html, css/, js/, lang/, icon.svg, README). Có phiên bản riêng
  *   (VERSION, cũng ghi trong tool.json "template"); đổi template thì tăng VERSION + ghi bảng "Template versions" trong hướng dẫn.
+ * - Dự phòng (người dùng yêu cầu 20/12): luôn giữ ĐÚNG MỘT bản trước ở assets/data/template-previous/ (PREVIOUS + PREV_FILES),
+ *   tải được bằng nút thứ hai. Khi ra bản mới: xóa template-previous/, chép template/ hiện tại sang đó, cập nhật PREVIOUS +
+ *   PREV_FILES = FILES cũ, rồi mới sửa template/ và tăng VERSION.
  * - Hướng dẫn: assets/data/tool-guide/guide.en.md / guide.vi.md (Markdown, vẽ bằng S.markdown).
  * - Tải template = đọc các tệp trong FILES rồi đóng thành .zip ngay trong trình duyệt (zip "store", không nén).
  * © Lyra Everlyn. Code theo giấy phép MIT.
@@ -11,8 +14,11 @@
 (function(S){
   'use strict';
   var VERSION = '1.1.0';
+  var PREVIOUS = '1.0.1';
   var BASE = 'assets/data/';
   /** <summary>Mọi tệp của template (thêm tệp mới thì ghi vào đây).</summary> */
+  /** <summary>Tệp của bản dự phòng (bản trước) trong template-previous/.</summary> */
+  var PREV_FILES = ['tool.json', 'index.html', 'css/style.css', 'js/app.js', 'lang/vi.json', 'icon.svg', 'README.md', 'README.vi.md'];
   var FILES = ['tool.json', 'index.html', 'css/base.css', 'css/style.css', 'js/standalone.js', 'js/app.js', 'lang/vi.json', 'icon.svg', 'README.md', 'README.vi.md'];
 
   function get(p, bin){
@@ -57,11 +63,14 @@
       var l = lang || S.i18n.lang();
       return get('tool-guide/guide.' + l + '.md').catch(function(e){ if (l === 'en') throw e; return get('tool-guide/guide.en.md'); });
     },
-    /** <summary>Tải template: đóng zip "everlyn-tool-template-&lt;VERSION&gt;.zip" (thư mục my-tool/ bên trong) và lưu về máy.</summary> */
-    download: function(){
-      return Promise.all(FILES.map(function(p){ return get('template/' + p, true).then(function(b){ return { name: 'my-tool/' + p, data: new Uint8Array(b) }; }); }))
+    PREVIOUS: PREVIOUS,
+    /** <summary>Tải template: đóng zip "everlyn-tool-template-&lt;phiên bản&gt;.zip" (thư mục my-tool/ bên trong) và lưu về máy.
+     * prev = true: tải bản dự phòng (bản trước) thay cho bản mới nhất.</summary> */
+    download: function(prev){
+      var dir = prev ? 'template-previous/' : 'template/', files = prev ? PREV_FILES : FILES, ver = prev ? PREVIOUS : VERSION;
+      return Promise.all(files.map(function(p){ return get(dir + p, true).then(function(b){ return { name: 'my-tool/' + p, data: new Uint8Array(b) }; }); }))
         .then(function(entries){
-          var a = document.createElement('a'), name = 'everlyn-tool-template-' + VERSION + '.zip';
+          var a = document.createElement('a'), name = 'everlyn-tool-template-' + ver + '.zip';
           a.href = URL.createObjectURL(zip(entries)); a.download = name;
           document.body.appendChild(a); a.click(); a.remove();
           setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
