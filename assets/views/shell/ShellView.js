@@ -628,6 +628,13 @@
       { label: 'Export settings…', icon: 'fa-solid fa-file-export', run: function(){ S.settings.exportAll(); } },
       { label: 'Import settings…', icon: 'fa-solid fa-file-import', run: function(){ S.settings.importAll(); } }
     ]; },
+    format: function(){ // Beautify / Minify / Reformat cho đoạn đang chọn (không chọn = cả tệp), giống menu chuột phải của editor
+      return [
+        { label: 'Beautify…', icon: 'fa-solid fa-wand-magic-sparkles', run: function(){ S.codeTools.form('beautify'); } },
+        { label: 'Minify…', icon: 'fa-solid fa-compress', run: function(){ S.codeTools.form('minify'); } },
+        { label: 'Reformat…', icon: 'fa-solid fa-sliders', run: function(){ S.codeTools.form('reformat'); } }
+      ];
+    },
     api: function(){
       function ref(t){ return function(){ S.mwRef.open(t); }; }
       return [
