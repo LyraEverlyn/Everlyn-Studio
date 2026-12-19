@@ -1057,7 +1057,7 @@
     "Reloading Studio to switch the docs language…": "Đang tải lại Studio để đổi ngôn ngữ tài liệu…"
   });
   //#endregion
-  //#region [Code tools] Menu chuột phải: Beautify / Minify / Reformat (CodeToolsTool.js)
+  //#region [Code tools] Menu chuột phải: Beautify / Minify / Reformat (CodeToolsView.js)
   S.i18n.add('vi', {
     "Beautify": "Làm đẹp",
     "Minify": "Thu gọn",
@@ -1188,6 +1188,13 @@
     "Account: {0} ({1})": "Tài khoản: {0} ({1})",
     "Sign in with Google (optional)": "Đăng nhập bằng Google (không bắt buộc)",
     "Tool manager": "Quản lý công cụ",
+    "Template & guide": "Template & hướng dẫn",
+    "Start a new tool and learn the tool API": "Bắt đầu công cụ mới và tìm hiểu API công cụ",
+    "Template v{0}": "Template v{0}",
+    "Download template v{0}": "Tải template v{0}",
+    "Could not load the guide.": "Không tải được hướng dẫn.",
+    "Saved {0}.": "Đã lưu {0}.",
+    "Could not make the template ({0}).": "Không tạo được template ({0}).",
     "Everyone": "Mọi người",
     "Every signed-in account (public)": "Mọi tài khoản đã đăng nhập (công khai)",
     "Only me": "Chỉ mình tôi",

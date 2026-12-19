@@ -1,0 +1,129 @@
+# Writing a tool for Everlyn Studio
+
+A tool is a **small website** that Studio opens in its own tab. It is a folder with an `index.html`, its CSS, JS and images. You publish the folder from **Tool manager › Publish**, and accounts that are allowed can download it from **Browse**.
+
+## Quick start
+
+1. Press **Download template** above and unzip it.
+2. Open `tool.json` and change `id` (a-z, 0-9 and `-`, 2–40 characters, must be unique on the market), `name` and `desc`.
+3. Write your page in `index.html`, your logic in `js/app.js`.
+4. In Studio, open **Tool manager › Publish › New tool**, choose the folder and press **Publish to market**.
+5. To ship a fix, raise `version` in `tool.json` (for example `1.0.0` → `1.0.1`), then pick the tool under **On the market** and press **Publish update**. People see it in **Updates**.
+
+## Recommended folder
+
+| Path | What it is |
+|---|---|
+| `tool.json` | Id, version, names, template version |
+| `index.html` | First page (full `<!DOCTYPE html>` page) |
+| `css/style.css` | Layout only; colors come from the Studio kit |
+| `js/app.js` | All logic, one wrapped function |
+| `lang/vi.json` | Vietnamese text of the tool |
+| `icon.svg` / `icon.png` | Tool icon, picked up automatically |
+| `README.md` / `README.vi.md` | Shown in the tool's **Overview** tab |
+| `img/`, `data/` | Images and data files the page loads |
+
+More pages are fine (`about.html`, `settings.html`): a link to them opens in the same tab.
+
+## tool.json
+
+| Field | Required | Meaning |
+|---|---|---|
+| `id` | yes | Unique id, never changes after the first publish |
+| `version` | yes | `major.minor.patch`; every update must be higher |
+| `template` | no | Template version the tool was made from (`1.0.0`) |
+| `name` | yes | `{ "en": "…", "vi": "…" }`; one language is enough |
+| `desc` | no | One line, same shape as `name` |
+| `icon` | no | Font Awesome class (`fa-solid fa-flask`) or an image path; an `icon.*` file at the root wins over a class |
+| `entry` | no | First page, default `index.html` |
+
+The author is set by the server from your account. Who can download is chosen in the publish form (default **Everyone**).
+
+## Limits
+
+- At most **300 files** and about **5.5 MB** (images count about 1.3×).
+- File names: letters, digits, space and `. _ - ( )`. Hidden files (`.git`, `.vscode`) and `node_modules` are skipped.
+- No server: the page cannot call a backend of its own. Files are served from inside the package.
+
+## The page at run time
+
+- Studio inserts its **style kit** at the top of `<head>`: theme colors, fonts, Font Awesome, and the classes `.btn`, `.btn-primary`, `.btn-sm`, `.field`, `.field-lab`. The colors follow the theme the user picked. Turn it off with `<meta name="everlyn-kit" content="off">`.
+- Use the theme variables instead of fixed colors: `--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`.
+- Relative paths in `src`, `href`, CSS `url(...)`, `@import` and `fetch('data/x.json')` read files from your package.
+- Errors that you do not catch are shown to the user as a Studio notification.
+- Studio shortcuts (Ctrl+S, Ctrl+W…) still work while the tool has focus. Ctrl+C, V, X, A, Z, Y stay with your page.
+
+## Text in two languages
+
+- In HTML write `[[English text]]`. Studio replaces it with the user's language.
+- In JS use `tool.t('Hello, {0}!', name)`.
+- Put the Vietnamese text in `lang/vi.json`: `{ "English text": "Chữ tiếng Việt" }`.
+- When the language changes the page reloads. Call `tool.onLang(fn)` to redraw yourself instead.
+
+## window.tool
+
+| Member | What it does |
+|---|---|
+| `tool.id`, `tool.version` | This tool's id and installed version |
+| `tool.lang()` | `'en'` or `'vi'` |
+| `tool.t(text, …args)` | Translate English text, fill `{0}`, `{1}` |
+| `tool.file(path)` | Content of a package file (text, or a data URL for images) |
+| `tool.url(path)` | A URL for a package file (`img.src`, `new Worker`) |
+| `tool.files()` | List of every file in the package |
+| `tool.go(path)` | Open another `.html` page of the package in this tab |
+| `tool.open()` / `tool.close()` | Show / close the tool's tab |
+| `tool.onLang(fn)` | Called with the new language instead of reloading |
+| `tool.onTheme(fn)` | Called after the theme changes (for canvas drawings) |
+
+## Studio APIs you can use
+
+`window.Studio` is the Studio app. Use only these; everything else is internal and may change without notice.
+
+| API | What it does |
+|---|---|
+| `Studio.ui.toast(text, type)` | Notification; type `'ok'`, `'err'` or none |
+| `Studio.ui.confirm(title, text, okLabel)` | Yes/no dialog → `Promise<boolean>` |
+| `Studio.ui.prompt(title, label, value)` | Text dialog → `Promise<string or null>` |
+| `Studio.ui.esc(text)` | Escape text before putting it in HTML |
+| `Studio.prefs.get(key, def)` / `set(key, value)` | Small saved settings; use keys `tool.<your id>…` |
+| `Studio.auth.user()` | Signed-in account `{ name, avtUrl, role }` |
+| `Studio.editors.workspace()` | Open project, or `null` |
+| `ws.files[path]`, `ws.exists(path)` | Read a project file / check it exists |
+| `await ws.mkdir(dir)`, `await ws.write(path, text)` | Create a folder / write a file on the user's disk |
+| `Studio.editors.open(path)` / `openBeside(path)` | Open a project file in the editor |
+
+Project paths look like `creative/Triggers/main.lua` or `ui/MyUI/Triggers/main.lua`. Ask before you replace a file the user already has.
+
+## Recommended structure of app.js
+
+```js
+(function(S, tool){
+  'use strict';
+  var t = tool.t, PREF = 'tool.' + tool.id;
+
+  //#region [State]   data + load/save
+  //#region [View]    render() draws everything from state
+  //#region [Actions] one function per button (data-act="…")
+  //#region [Boot]    tool.onLang(render); render();
+})(window.Studio, window.tool);
+```
+
+- Keep everything inside the function: no globals.
+- One `render()` that draws from `state`, so language and theme changes are easy.
+- One click listener for all `data-act` buttons.
+- Wrap disk and network work in `try { … } catch (e) { Studio.ui.toast(…, 'err') }`.
+
+## Template versions
+
+The template has its own version, written in `tool.json` as `template`. When the guide or the template changes in a way that matters, its version goes up and the change is listed below, so you can see what to update in an older tool.
+
+| Template | Changes |
+|---|---|
+| **1.0.0** | First template: `tool.json`, `index.html`, `css/`, `js/app.js`, `lang/vi.json`, `icon.svg`, READMEs |
+
+## Before you publish
+
+- [ ] `id` is final and `version` is higher than the one on the market
+- [ ] Every text in HTML is `[[…]]`, every text in JS goes through `tool.t`, and `lang/vi.json` has them
+- [ ] The tool looks right in a dark and a light theme
+- [ ] `README.md` says what the tool does and lists the changes of this version
