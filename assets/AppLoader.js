@@ -14,7 +14,7 @@
   //#region [Version]
   // Số phiên bản của Studio cho người dùng thấy (góc trang Get started, hộp What's new). Phải trùng "version" trong desktop/package.json:
   // mỗi lần phát hành thì tăng cả hai cùng lúc (khác với ?v= bên dưới, chỉ để chống cache).
-  var APP_VERSION = '1.0.9';
+  var APP_VERSION = '1.1.0';
   (window.Studio = window.Studio || {}).version = APP_VERSION;
   var me = document.currentScript;
   var base = me.src.replace(/AppLoader\.js.*$/, '');
@@ -49,7 +49,6 @@
     'views/editor/CursorSkinView.css',
     'views/shell/StatusBarView.css',
     'views/problems/ProblemsView.css',
-    'tools/pixel-art/PixelArtTool.css',
     'views/dialogs/themes/ThemePickerView.css',
     'views/dialogs/settings/SettingsView.css',
     'views/shared/SettingsDialogView.css',
@@ -60,6 +59,8 @@
     'views/dialogs/api-reference/ApiReferenceView.css',
     'views/dialogs/api-loading/ApiLoadingView.css',
     'views/dialogs/browser-blocked/BrowserBlockedView.css',
+    'views/dialogs/tool-options/ToolOptionsView.css',
+    'views/tool-manager/ToolManagerView.css',
     'index.css'
   ];
   //#endregion
@@ -73,6 +74,7 @@
     'services/core/LogoService.js',
     'services/core/StoreService.js',
     'services/core/I18nService.js',
+    'services/core/MarkdownService.js',
     'data/i18n/ViData.js',
     'views/shared/UiView.js',
     'views/shared/SettingsDialogView.js',
@@ -93,6 +95,11 @@
     'views/start/StartActionsView.js',
     'views/dialogs/settings/SettingsView.js',
     'services/mw/ApiSessionService.js',
+    'services/account/AuthService.js',
+    'services/account/ToolHubService.js',
+    'services/account/ToolKitService.js',
+    'services/account/ToolFrameService.js',
+    'views/dialogs/tool-options/ToolOptionsView.js',
     'services/analysis/SymbolService.js',
     'services/analysis/DiagnosticService.js',
     'services/analysis/FoldingService.js',
@@ -104,8 +111,8 @@
     'views/editor/CursorSkinView.js',
     'tools/code-tools/CodeToolsTool.js',
     'views/editor/EditorView.js',
+    'views/tool-manager/ToolManagerView.js',
     'views/editor/EditorBarView.js',
-    'tools/pixel-art/PixelArtTool.js',
     'views/shell/ShellView.js',
     'views/problems/ProblemsView.js',
     'index.js'

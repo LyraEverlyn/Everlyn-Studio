@@ -548,7 +548,10 @@
   // (và APP_VERSION trong AppLoader.js). Chuỗi có <b> là HTML tin cậy của chính Studio, bản dịch ở data/i18n/ViData.js.
   // Mẫu B (người dùng chọn 18/12): mục mới = [icon, tên, tóm tắt]; nhóm = [icon, tên, tóm tắt một dòng, [chi tiết mở bằng Xem thêm]]
   var NEW_ITEMS = [
-    ['fa-solid fa-shirt', 'Skin pictures', 'in Insert ID, beside every skin']
+    ['fa-solid fa-toolbox', 'Tool manager', 'browse, install and update tools from the toolbox button'],
+    ['fa-solid fa-circle-user', 'Google sign-in', 'optional, at the bottom of the activity bar'],
+    ['fa-solid fa-wand-magic-sparkles', 'Format menu', 'Beautify, Minify and Reformat in the top bar'],
+    ['fa-solid fa-moon', 'New loading screen', 'app icon and signature']
   ];
   var ALL_ITEMS = [
     ['fa-solid fa-wand-magic-sparkles', 'Code smarts', 'API suggestions, go to definition, rename', [
@@ -561,7 +564,11 @@
     ]],
     ['fa-solid fa-cube', 'Mini World tools', 'events, IDs, API reference, color codes', [
       '<b>Register event</b> (Ctrl+Alt+E), <b>Insert ID</b> for blocks, items, creatures, enchants and skins (Ctrl+Alt+I) and the <b>API reference</b> (Ctrl+Alt+R).',
-      '<b>Color codes</b> with a color picker, <b>Image to pixel art</b> (Ctrl+Alt+P) and <b>Code tools</b> to beautify, minify and reformat.'
+      '<b>Color codes</b> with a color picker and the <b>Format</b> menu to beautify, minify and reformat code.'
+    ]],
+    ['fa-solid fa-toolbox', 'Tools', 'tool manager, Google sign-in', [
+      '<b>Tool manager</b> (toolbox button): browse, install and update tools, each with its own Overview and README.',
+      '<b>Google sign-in</b> is optional and only used for tools.'
     ]],
     ['fa-solid fa-code', 'Editor', 'split editors, smart Enter', [
       '<b>Split editors</b> (Ctrl+\\), smart Enter that adds end and commas, indent guides and operator symbols.',

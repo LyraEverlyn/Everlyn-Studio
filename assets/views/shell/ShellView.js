@@ -628,6 +628,13 @@
       { label: 'Export settings…', icon: 'fa-solid fa-file-export', run: function(){ S.settings.exportAll(); } },
       { label: 'Import settings…', icon: 'fa-solid fa-file-import', run: function(){ S.settings.importAll(); } }
     ]; },
+    format: function(){ // Beautify / Minify / Reformat cho đoạn đang chọn (không chọn = cả tệp), giống menu chuột phải của editor
+      return [
+        { label: 'Beautify…', icon: 'fa-solid fa-wand-magic-sparkles', run: function(){ S.codeTools.form('beautify'); } },
+        { label: 'Minify…', icon: 'fa-solid fa-compress', run: function(){ S.codeTools.form('minify'); } },
+        { label: 'Reformat…', icon: 'fa-solid fa-sliders', run: function(){ S.codeTools.form('reformat'); } }
+      ];
+    },
     api: function(){
       function ref(t){ return function(){ S.mwRef.open(t); }; }
       return [
@@ -651,9 +658,6 @@
         { label: 'Insert ID…', icon: 'fa-solid fa-hashtag', kbd: S.settings.get('idKey'), run: function(){ S.mwIds.form(); } }
       ];
     },
-    tools: function(){ return [
-      { label: 'Image to pixel art…', icon: 'fa-regular fa-image', kbd: S.settings.get('pixelKey'), run: function(){ S.pixelArt.open(); } }
-    ]; },
     help: function(){ return [
       { label: "What's new", icon: 'fa-regular fa-star', run: S.actions.news },
       { label: 'Keyboard shortcuts', icon: 'fa-regular fa-keyboard', run: shortcuts },
@@ -665,7 +669,7 @@
   function toggleMinimap(){ S.settings.set('minimap', !S.settings.get('minimap')); }
 
   function shortcuts(){
-    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (' + t('change in Editor settings') + ')'], ['Insert a Mini World ID (block, item, creature, enchantment, skin)', S.settings.get('idKey') + ' (' + t('change in Editor settings') + ')'], ['API reference: look up and insert', S.settings.get('apiKey') + ' (' + t('change in Editor settings') + ')'], ['Image to pixel art', S.settings.get('pixelKey') + ' (' + t('change in Editor settings') + ')'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
+    var rows = [['Save', 'Ctrl+S'], ['Save all', 'Ctrl+Alt+S'], ['New script', 'Alt+N'], ['Close editor', 'Ctrl+W or Alt+W'], ['Reopen closed editor', 'Alt+Shift+T'], ['Split editor right', 'Ctrl+\\'], ['Focus editor group 1, 2, 3…', 'Ctrl+1, 2, 3…'], ['Move editor to next / previous group', 'Ctrl+Alt+→ / ←'], ['Next / previous tab', 'Alt+PageDown / PageUp'], ['Zoom in / out / reset', 'Ctrl+= / Ctrl+- / Ctrl+0'], ['Zoom with the mouse', 'Ctrl+wheel'], ['Editor settings', 'Ctrl+,'], ['Toggle sidebar', 'Ctrl+B'], ['Explorer', 'Ctrl+Shift+E'], ['Find in project', 'Ctrl+Shift+F'], ['Problems panel', 'Ctrl+Shift+M'], ['Next / previous problem', 'F8 / Shift+F8'], ['Go to definition', 'F12'], ['Peek references', 'Shift+F12'], ['Rename symbol', 'F2'], ['Quick fix', 'Ctrl+.'], ['Register a Mini World event', S.settings.get('eventKey') + ' (' + t('change in Editor settings') + ')'], ['Insert a Mini World ID (block, item, creature, enchantment, skin)', S.settings.get('idKey') + ' (' + t('change in Editor settings') + ')'], ['API reference: look up and insert', S.settings.get('apiKey') + ' (' + t('change in Editor settings') + ')'], ['Fold / unfold block', 'Ctrl+Shift+[ / ]'], ['Fold all / unfold all', 'Ctrl+K Ctrl+0 / Ctrl+K Ctrl+J'], ['Get started', 'Ctrl+Shift+H'], ['Rename in Explorer', 'F2'], ['Command palette', 'F1']];
     S.ui.dialog({ title: 'Keyboard shortcuts', html: '<ul>' + rows.map(function(r){ return '<li><b>' + esc(t(r[0])) + '</b> <kbd>' + esc(t(r[1])) + '</kbd></li>'; }).join('') + '</ul>' });
   }
 
@@ -688,7 +692,8 @@
   //#endregion
 
   //#region [Commands]
-  var CMDS = { appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': function(){ newFile(); }, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home };
+  var CMDS = { tools: function(){ S.toolManager.open(); }, appearance: function(){ S.actions.appearance('combo'); }, settings: S.settings.open, 'new-file': function(){ newFile(); }, 'new-folder': newFolder, 'collapse-all': function(){ open = {}; renderTree(); }, home: home,
+    account: function(){ S.toolOptions.accountMenu(document.querySelector('.ac-account')); } };
   document.getElementById('shell').addEventListener('click', function(e){
     var c = e.target.closest('[data-cmd]'), v = e.target.closest('[data-view]'), a = e.target.closest('[data-act]');
     if (c && CMDS[c.dataset.cmd]) CMDS[c.dataset.cmd]();
@@ -703,7 +708,6 @@
     if (S.settings.isKey(e, 'eventKey')) run = function(){ S.mwEvents.form(); }; // phím tắt tự đặt, mặc định Ctrl+Alt+E
     else if (S.settings.isKey(e, 'idKey')) run = function(){ S.mwIds.form(); }; // mặc định Ctrl+Alt+I
     else if (S.settings.isKey(e, 'apiKey')) run = function(){ S.mwRef.open(); }; // mặc định Ctrl+Alt+R
-    else if (S.settings.isKey(e, 'pixelKey')) run = function(){ S.pixelArt.open(); }; // mặc định Ctrl+Alt+P
     else if (ctrl && !e.shiftKey && !e.altKey && k === 's') run = function(){ E.save(); };
     else if (ctrl && e.altKey && k === 's') run = E.saveAll;
     else if ((ctrl && !e.shiftKey && k === 'w') || (e.altKey && !ctrl && !e.shiftKey && k === 'w')) run = E.closeActive;

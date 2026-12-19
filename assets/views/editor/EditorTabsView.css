@@ -22,8 +22,10 @@
 .tab .x{visibility:hidden}
 .tab:hover .x,.tab.on .x{visibility:visible}
 .tab.dirty .x{visibility:visible}
-.tab.dirty .x i::before{content:"\f111";font-size:8px;color:var(--gold)}
-.tab.dirty .x:hover i::before{content:"\f00d";font-size:inherit;color:inherit}
+/* Icon trong nút ghim / đóng: khối 1em căn giữa (chữ nhỏ như chấm "chưa lưu" không bị tụt xuống đường chân chữ) */
+.tab .x i,.tab .pn i{display:block;line-height:1}
+.tab.dirty .x:not(:hover) i{font-size:8px;color:var(--gold)}
+.tab.dirty .x:not(:hover) i::before{content:"\f111"}
 .tab .dir{max-width:90px;overflow:hidden;text-overflow:ellipsis;color:var(--faint);font-size:11px}
 /* Tab xem trước: chữ nghiêng, bị thay khi mở tệp khác */
 .tab.preview .nm{font-style:italic}
