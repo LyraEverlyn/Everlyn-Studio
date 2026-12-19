@@ -1,7 +1,8 @@
 /**
- * My tool — made from the Everlyn Studio tool template 1.0.1.
+ * My tool — made from the Everlyn Studio tool template 1.1.0.
  * Studio runs this page in a tab. Two globals are ready before this file runs:
  *   window.Studio  the Studio app (use only the APIs listed in the tool guide)
+ *                  Opened on its own (outside Studio), js/standalone.js gives a small stand-in: no project, no sign-in.
  *   window.tool    this tool: id, version, t(), lang(), file(), url(), go(), onLang(), onTheme()
  *
  * Blocks marked "DO NOT CHANGE" connect this page to Studio: leave them as they are.
@@ -15,7 +16,7 @@
   var PREF = 'tool.' + tool.id;                                    // your settings key (unique per tool)
   var $ = function(sel){ return document.querySelector(sel); };   // shortcut for querySelector
   var actions = {};                                                // buttons with data-act="name" call actions.name()
-  var render = function(){};                                       // redraw; also called when the language changes
+  var render = function(){};                                       // redraw what JS wrote
 // ================= END OF DO NOT CHANGE =================
 
 
@@ -55,8 +56,7 @@
     var b = e.target.closest('[data-act]');
     if (b && actions[b.dataset.act]) actions[b.dataset.act]();
   });
-  // Without onLang the page reloads when the language changes; with it, only render() runs again.
-  tool.onLang(function(){ render(); });
+  // Language change: Studio reloads the page, so every [[text]] and t('…') is translated again (settings stay in prefs).
   render();
 })(window.Studio, window.tool);
 // ================= END OF DO NOT CHANGE =================

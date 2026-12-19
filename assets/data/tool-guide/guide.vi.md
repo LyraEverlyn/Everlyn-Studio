@@ -16,7 +16,9 @@ Công cụ là một **trang web nhỏ** mà Studio mở trong một tab riêng.
 |---|---|
 | `tool.json` | Id, phiên bản, tên, phiên bản template |
 | `index.html` | Trang đầu (trang đầy đủ `<!DOCTYPE html>`) |
-| `css/style.css` | Chỉ bố cục; màu lấy từ bộ kiểu Studio |
+| `css/base.css` | Kiểu nền riêng của công cụ: màu mặc định, chữ, `.btn`, `.field`, ô tick |
+| `css/style.css` | Bố cục và giao diện riêng, dùng màu của `base.css` |
+| `js/standalone.js` | Cho công cụ chạy ngoài Studio (đừng sửa) |
 | `js/app.js` | Toàn bộ xử lý, gói trong một hàm |
 | `lang/vi.json` | Chữ tiếng Việt của công cụ |
 | `icon.svg` / `icon.png` | Icon công cụ, tự được lấy |
@@ -31,7 +33,7 @@ Có thể thêm trang (`about.html`, `settings.html`): bấm link tới trang đ
 |---|---|---|
 | `id` | có | Id duy nhất, không đổi sau lần đăng đầu |
 | `version` | có | `chính.phụ.vá`; mỗi bản cập nhật phải cao hơn |
-| `template` | không | Phiên bản template đã dùng (`1.0.1`) |
+| `template` | không | Phiên bản template đã dùng (`1.1.0`) |
 | `name` | có | `{ "en": "…", "vi": "…" }`; một ngôn ngữ là đủ |
 | `desc` | không | Một dòng, cùng dạng với `name` |
 | `icon` | không | Lớp Font Awesome (`fa-solid fa-flask`) hoặc đường dẫn ảnh; tệp `icon.*` ở gốc được ưu tiên hơn lớp |
@@ -45,10 +47,22 @@ Tác giả do máy chủ đặt theo tài khoản của bạn. Ai được tải
 - Tên tệp: chữ, số, dấu cách và `. _ - ( )`. Tệp ẩn (`.git`, `.vscode`) và `node_modules` bị bỏ qua.
 - Không có máy chủ riêng: trang không gọi được backend của nó. Tệp được đọc từ trong gói.
 
+## Công cụ phải tự đứng được
+
+Công cụ là một trang web độc lập. Nó phải chạy và nhìn đúng **khi không có Studio**: mở bằng trình duyệt bất kỳ hoặc live preview (VS Code Live Preview, Live Server). Studio chỉ thêm màu theme và các API của nó lên trên.
+
+- **Tự mang toàn bộ kiểu.** Tự nạp phông, Font Awesome và `css/base.css` trong `index.html`; đừng dựa vào kiểu Studio chèn vào.
+- **Màu** là các biến khai báo trong `base.css` (`--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`…). Chúng viết dạng `:where(:root){…}`, nên trong Studio màu theme của người dùng thắng và công cụ đổi theo mọi theme; mở riêng thì dùng màu mặc định. Dùng các biến này thay cho màu cố định.
+- **`js/standalone.js`** phải nạp ngay trước `app.js`. Studio luôn giữ một bản dự phòng: nút **standalone.js** cạnh **Tải template** (cho công cụ cũ, hoặc thay bản bị hỏng). Trong Studio nó không làm gì. Khi mở riêng nó:
+  - hiện `[[English text]]` bằng tiếng Anh, hoặc tiếng Việt từ `lang/vi.json` khi trình duyệt dùng tiếng Việt (cần server cục bộ; trang mở bằng `file://` có thể vẫn là tiếng Anh);
+  - cho một `Studio` thu nhỏ: `prefs` (lưu ở localStorage), `ui.toast`, `ui.esc`, `ui.confirm`, `ui.prompt`;
+  - trả về "không có" cho những gì chỉ Studio có: `Studio.editors.workspace()` → `null`, `Studio.auth.user()` → `null`, `tool.file()` → `null`. `Studio.standalone` là `true`.
+- Vì vậy công cụ phải xử lý được khi **không có dự án** và **không có tài khoản**: ví dụ tắt nút "Lưu vào dự án" kèm lý do, nhưng phần còn lại vẫn chạy.
+- Thử cả hai cách trước khi đăng: mở `index.html` bằng live preview, rồi cài công cụ trong Studio.
+
 ## Trang khi chạy
 
-- Studio chèn **bộ kiểu** vào đầu `<head>`: màu theme, phông, Font Awesome, và các lớp `.btn`, `.btn-primary`, `.btn-sm`, `.field`, `.field-lab`. Màu đổi theo theme người dùng chọn. Tắt bằng `<meta name="everlyn-kit" content="off">`.
-- Dùng biến theme thay cho màu cố định: `--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`.
+- Studio đặt màu theme vào đầu `<head>` (thay màu mặc định của `base.css`). Tắt bằng `<meta name="everlyn-kit" content="off">`.
 - Đường dẫn tương đối trong `src`, `href`, `url(...)` của CSS, `@import` và `fetch('data/x.json')` đều đọc tệp trong gói.
 - Lỗi chưa bắt sẽ hiện thành thông báo của Studio.
 - Phím tắt Studio (Ctrl+S, Ctrl+W…) vẫn dùng được khi đang ở trong công cụ. Ctrl+C, V, X, A, Z, Y để trang tự xử lý.
@@ -58,7 +72,7 @@ Tác giả do máy chủ đặt theo tài khoản của bạn. Ai được tải
 - Trong HTML viết `[[English text]]`. Studio thay bằng ngôn ngữ của người dùng.
 - Trong JS dùng `tool.t('Hello, {0}!', name)`.
 - Chữ tiếng Việt để trong `lang/vi.json`: `{ "English text": "Chữ tiếng Việt" }`.
-- Đổi ngôn ngữ thì trang tải lại. Gọi `tool.onLang(fn)` nếu muốn tự vẽ lại.
+- Đổi ngôn ngữ thì trang tải lại. Nếu gọi `tool.onLang(fn)` thì trang KHÔNG tải lại và bạn phải tự dịch lại mọi chữ, kể cả `[[…]]` trong HTML.
 
 ## window.tool
 
@@ -114,13 +128,13 @@ Tác giả do máy chủ đặt theo tài khoản của bạn. Ai được tải
   // ==================== END OF YOUR CODE ====================
 
 // ==================== DO NOT CHANGE ====================
-  // trình nghe click cho data-act, tool.onLang → render(), render() lần đầu
+  // trình nghe click cho data-act, render() lần đầu
 })(window.Studio, window.tool);
 // ================= END OF DO NOT CHANGE =================
 ```
 
 - Để mọi thứ trong hàm: không tạo biến toàn cục.
-- Gán `render` một lần; nó vẽ từ `state`, đổi ngôn ngữ hay theme đều dễ.
+- Gán `render` một lần; nó vẽ từ `state`. Đổi ngôn ngữ thì Studio tải lại trang, mọi chữ được dịch lại.
 - Thêm nút `data-act="ten"` trong `index.html` và hàm `actions.ten`: không cần tự thêm trình nghe.
 - Việc ghi đĩa, gọi mạng bọc trong `try { … } catch (e) { Studio.ui.toast(…, 'err') }`.
 
@@ -130,6 +144,7 @@ Template có phiên bản riêng, ghi trong `tool.json` ở trường `template`
 
 | Template | Thay đổi |
 |---|---|
+| **1.1.0** | Công cụ tự đứng được: `css/base.css` (màu, nút, ô nhập, ô tick riêng; phông và Font Awesome nạp trong `index.html`) và `js/standalone.js` (chạy ngoài Studio). `app.js` không còn dùng `tool.onLang`, nên đổi ngôn ngữ thì trang tải lại và chữ trong HTML cũng được dịch. Nâng công cụ cũ: chép `css/base.css` và `js/standalone.js`, chép các dòng `<link>` và `<script>` của `index.html` |
 | **1.0.1** | `js/app.js` đánh dấu khối **DO NOT CHANGE** và chỗ **YOUR CODE IS HERE**; `render`, `actions` có sẵn ở khối đầu |
 | **1.0.0** | Template đầu tiên: `tool.json`, `index.html`, `css/`, `js/app.js`, `lang/vi.json`, `icon.svg`, README |
 
@@ -138,4 +153,5 @@ Template có phiên bản riêng, ghi trong `tool.json` ở trường `template`
 - [ ] `id` đã chốt và `version` cao hơn bản trên chợ
 - [ ] Mọi chữ trong HTML là `[[…]]`, mọi chữ trong JS qua `tool.t`, và `lang/vi.json` có đủ
 - [ ] Công cụ nhìn ổn ở theme tối và theme sáng
+- [ ] Công cụ chạy được khi mở riêng (live preview), không cần Studio
 - [ ] `README.md` nói công cụ làm gì và ghi thay đổi của bản này
