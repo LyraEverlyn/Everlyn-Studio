@@ -14,7 +14,7 @@
 (function(S){
   'use strict';
   var t = S.i18n.t, esc = S.ui.esc, PATH = 'view:tool-manager';
-  var st = { tab: 'browse', q: '', sel: null, pub: '', list: null, admin: false, loading: false, busy: {}, inst: [] };
+  var st = { tab: 'browse', q: '', sel: null, pub: '', list: null, admin: false, loading: false, busy: {}, inst: [], dtab: 'overview' };
   var pubEl = null, pubKey = null; // form đăng đang mở: giữ nguyên khi vẽ lại trang (không mất chữ đang gõ, thư mục đã chọn)
   var root = null;
 
@@ -23,7 +23,6 @@
   function descOf(info){ var vi = S.i18n.lang() === 'vi', d = info && info.desc; return d ? (vi ? d.vi || d.en : d.en || d.vi) || '' : ''; }
   function kb(n){ return n ? (n < 1024 ? n + ' B' : n < 1048576 ? Math.round(n / 1024) + ' KB' : (n / 1048576).toFixed(1) + ' MB') : ''; }
   function newer(a, b){ var x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (var i = 0; i < 3; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; }
-  function roleName(r){ return t({ admin: 'Admin', tester: 'Tester', user: 'Every signed-in account' }[r] || r); }
   function date(s){ return s ? new Date(s * 1000).toLocaleDateString(S.i18n.lang() === 'vi' ? 'vi-VN' : 'en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : ''; }
 
   /** <summary>Mọi công cụ biết được: gộp danh sách máy chủ + đã cài. → [{ id, info, remote, have, update }]</summary> */
@@ -118,12 +117,39 @@
       [t('Size'), kb(info.size)],
       [t('Updated'), date(info.updatedAt)]
     ];
-    if (st.admin && r.remote) meta.push([t('Who can download'), [].concat((info.roles || []).map(roleName), info.emails || []).join(', ') || t('Admins only')]);
+    // Ai được tải: công khai thì ẩn, chỉ hiện khi bị giới hạn
+    if (st.admin && r.remote && (info.roles || []).indexOf('user') < 0) {
+      var ro = info.roles || [], em = info.emails || [];
+      meta.push([t('Who can download'), ro.indexOf('tester') >= 0 ? [t('Testers')].concat(em).join(', ') : em.length ? em.join(', ') : t('Only me (admins)')]);
+    }
     return '<div class="tm-dhead">' + icon(info, 'big') + '<div><h2>' + esc(nameOf(info)) + '</h2>' + by(info, 'span') + '<small>' + esc(r.id) + '</small></div></div>' +
       '<div class="tm-btns">' + btns + '</div>' +
-      (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') +
-      '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>' +
+      // Hai tab: Tổng quan (mô tả + README) / Thông tin (tác giả, phiên bản, kích thước…)
+      '<div class="tm-dtabs" role="tablist">' + [['overview', 'Overview'], ['info', 'Info']].map(function(x){
+        return '<button role="tab" data-tm-dtab="' + x[0] + '" aria-selected="' + (st.dtab === x[0]) + '"' + (st.dtab === x[0] ? ' class="on"' : '') + '>' + esc(t(x[1])) + '</button>';
+      }).join('') + '</div>' +
+      (st.dtab === 'info'
+        ? '<dl class="tm-meta">' + meta.filter(function(m){ return m[1]; }).map(function(m){ return '<dt>' + esc(m[0]) + '</dt><dd>' + esc(m[1]) + '</dd>'; }).join('') + '</dl>'
+        : (descOf(info) ? '<p class="tm-desc">' + esc(descOf(info)) + '</p>' : '') + (readme(r) || (descOf(info) ? '' : '<p class="tm-rd-msg">' + esc(t('This tool has no description yet.')) + '</p>'))) +
       (st.admin && r.remote && !busy ? '<div class="tm-danger"><span>' + esc(t('Admin')) + '</span><span class="tm-gap"></span><button class="btn btn-sm" data-tm="update-market"><i class="fa-solid fa-upload"></i>' + esc(t('Publish update')) + '</button><button class="btn btn-sm danger" data-tm="unpublish"><i class="fa-regular fa-trash-can"></i>' + esc(t('Unpublish from server')) + '</button></div>' : '');
+  }
+
+  /**
+   * <summary>README của công cụ trên chợ (README.md / README.vi.md trong thư mục công cụ), theo ngôn ngữ giao diện,
+   * thiếu thì dùng ngôn ngữ còn lại. Tải một lần mỗi phiên bản rồi vẽ lại.</summary>
+   */
+  var rdCache = {};
+  function readme(r){
+    var info = r.remote;
+    if (!info || !info.readme) return '';
+    var k = info.id + '@' + info.version, d = rdCache[k];
+    if (d === undefined) {
+      rdCache[k] = null;
+      S.toolHub.readme(info.id, info.version).then(function(j){ rdCache[k] = j; }, function(){ rdCache[k] = false; }).then(function(){ if (st.sel === info.id) draw(); });
+    }
+    var body = d === false ? '<p class="tm-rd-msg">' + esc(t('Could not load the README.')) + '</p>' : !d ? '<p class="tm-rd-msg"><i class="fa-solid fa-circle-notch fa-spin"></i></p>' :
+      S.markdown.html(S.i18n.lang() === 'vi' ? d.vi || d.en : d.en || d.vi, { img: d.img });
+    return '<section class="tm-readme"><div class="md">' + body + '</div></section>';
   }
 
   /** <summary>Vẽ lại cả trang, giữ chữ đang gõ + con trỏ trong ô tìm.</summary> */
@@ -202,6 +228,8 @@
     root.addEventListener('click', function(e){
       var tb = e.target.closest('[data-tm-tab]');
       if (tb) { st.tab = tb.dataset.tmTab; st.sel = null; draw(); return; }
+      var dt = e.target.closest('[data-tm-dtab]');
+      if (dt) { st.dtab = dt.dataset.tmDtab; draw(); return; }
       var pb = e.target.closest('[data-tm-pub]');
       if (pb) { st.pub = pb.dataset.tmPub; draw(); return; }
       var row = e.target.closest('[data-tm-id]');

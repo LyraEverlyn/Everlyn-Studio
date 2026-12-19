@@ -137,6 +137,20 @@
     });
   }
 
+  /** <summary>Phạm vi tải: [giá trị, tên, giải thích]. Admin luôn tải được.</summary> */
+  var SCOPES = [
+    ['all', 'Everyone', 'Every signed-in account (public)'],
+    ['admin', 'Only me', 'Admin accounts only'],
+    ['tester', 'Testers', 'Accounts with the tester role'],
+    ['emails', 'Chosen accounts', 'Only the Google accounts you list']
+  ];
+  /** <summary>roles + emails cũ → một phạm vi.</summary> */
+  function scopeOf(roles, emails){
+    if (roles.indexOf('user') >= 0) return 'all';
+    if (roles.indexOf('tester') >= 0) return 'tester';
+    return emails ? 'emails' : 'admin';
+  }
+
   function resolveIcon(v, picked, files){
     v = (v || '').trim();
     if (!v) return { icon: 'fa-solid fa-puzzle-piece' };
@@ -191,13 +205,19 @@
         '<button type="button" class="btn btn-sm" data-icpick><i class="fa-regular fa-image"></i>' + esc(t('Choose image…')) + '</button>' +
         '<input type="file" id="tpIcF" accept=".ico,.png,.svg,.webp,.jpg,.jpeg,.gif,image/*" hidden></div>' +
       '<small class="tlo-hint">' + esc(t('A Font Awesome class (fa-solid fa-flask), HTML such as <i class="fa-solid fa-flask"></i> or <svg>…</svg>, an image file in the tool folder (icon.png, favicon.ico), or an image from your computer. Images of any size are shrunk automatically.')) + '</small>' +
-      '<label class="field-lab">' + esc(t('Who can download (admins always can)')) + '</label>' +
-      '<div class="tlo-roles"><label><input type="checkbox" id="tpRt" checked><span>' + esc(t('Tester')) + '</span></label><label><input type="checkbox" id="tpRu"><span>' + esc(t('Every signed-in account')) + '</span></label></div>' +
-      '<label class="field-lab" for="tpEm">' + esc(t('Extra emails, one per line')) + '</label><div class="field"><textarea id="tpEm" rows="2" spellcheck="false"></textarea></div>' +
+      // Ai được tải: mặc định công khai (mọi tài khoản đã đăng nhập); admin thu hẹp: chỉ admin / tester / tài khoản chỉ định
+      '<label class="field-lab">' + esc(t('Who can download')) + '</label>' +
+      '<div class="tlo-scope" role="radiogroup">' + SCOPES.map(function(x){
+        return '<label><input type="radio" name="tpScope" value="' + x[0] + '"' + (x[0] === 'all' ? ' checked' : '') + '><span><b>' + esc(t(x[1])) + '</b><small>' + esc(t(x[2])) + '</small></span></label>';
+      }).join('') + '</div>' +
+      '<div data-emails hidden><label class="field-lab" for="tpEm">' + esc(t('Accounts (Google email), one per line')) + '</label><div class="field"><textarea id="tpEm" rows="3" spellcheck="false" placeholder="name@gmail.com"></textarea></div></div>' +
       '<p class="field-err" id="tpErr" hidden></p>' +
       '<div class="tlo-foot"><button type="button" class="btn" data-clear>' + esc(t('Clear')) + '</button><button type="button" class="btn btn-primary" data-go><i class="fa-solid fa-upload"></i>' + esc(t(preset ? 'Publish update' : 'Publish to market')) + '</button></div></div>';
     var pack = null, picked = {}, q = function(s){ return el.querySelector(s); };
     var me = S.auth.user() || {}, owner = !!me.owner;
+    function scope(){ var r = el.querySelector('[name=tpScope]:checked'); return r ? r.value : 'all'; }
+    function setScope(v){ el.querySelectorAll('[name=tpScope]').forEach(function(r){ r.checked = r.value === v; }); q('[data-emails]').hidden = v !== 'emails'; }
+    el.querySelectorAll('[name=tpScope]').forEach(function(r){ r.addEventListener('change', function(){ setScope(scope()); if (scope() === 'emails') q('#tpEm').focus(); }); });
     // Chữ đang soạn của cả hai ngôn ngữ; ô trên màn hình chỉ hiện ngôn ngữ wl
     var txt = { name: { en: '', vi: '' }, desc: { en: '', vi: '' } }, wl = S.i18n.lang() === 'vi' ? 'vi' : 'en';
     function keep(){ txt.name[wl] = q('#tpN').value.trim(); txt.desc[wl] = q('#tpD').value.trim(); }
@@ -246,8 +266,8 @@
       var put = function(f, l, v){ if (v != null && v !== '') txt[f][l] = String(v).trim(); };
       put('name', 'en', o['name.en'] || o.name); put('name', 'vi', o['name.vi']); put('desc', 'en', o['desc.en'] || o.desc); put('desc', 'vi', o['desc.vi']);
       showLang(wl); auCheck();
-      if (o.roles != null) { var r = o.roles.split(/[\s,]+/); q('#tpRt').checked = r.indexOf('tester') >= 0; q('#tpRu').checked = r.indexOf('user') >= 0; }
       if (o.emails != null) q('#tpEm').value = o.emails.split(/[\s,;]+/).filter(Boolean).join('\n');
+      if (o.roles != null || o.emails != null) setScope(scopeOf((o.roles || '').split(/[\s,]+/), q('#tpEm').value.trim()));
       preview();
     }
     // Cập nhật công cụ trên chợ: điền từ thông tin hiện có, tăng số phiên bản
@@ -310,14 +330,14 @@
       var o = {
         id: v('#tpId'), version: v('#tpVer'), icon: ic.icon, iconImg: ic.iconImg,
         name: { en: txt.name.en, vi: txt.name.vi }, desc: { en: txt.desc.en, vi: txt.desc.vi }, author: v('#tpAu').normalize('NFC'),
-        roles: [q('#tpRt').checked && 'tester', q('#tpRu').checked && 'user'].filter(Boolean),
-        emails: v('#tpEm').split(/[\s,;]+/).filter(Boolean)
+        roles: { all: ['user', 'tester'], tester: ['tester'], admin: [], emails: [] }[scope()],
+        emails: scope() === 'emails' ? v('#tpEm').split(/[\s,;]+/).filter(Boolean) : []
       };
       if (pack && pack.web) { o.entry = pack.entry; o.files = pack.files; }
       else { o.js = pack ? pack.js : ''; o.css = pack ? pack.css : ''; o.html = pack ? pack.html : {}; }
       var msg = !pack ? 'Choose the tool folder.' : !/^[a-z0-9][a-z0-9-]{1,39}$/.test(o.id) ? 'The id must be 2–40 characters: a-z, 0-9 and -.' :
         !/^\d+\.\d+\.\d+$/.test(o.version) ? 'The version must look like 1.0.0.' : preset && !newer(o.version, preset.version) ? t('The new version must be higher than v{0}.', preset.version) :
-        !o.name.en && !o.name.vi ? 'Give the tool a name.' : ic.err || auCheck() || '';
+        !o.name.en && !o.name.vi ? 'Give the tool a name.' : scope() === 'emails' && !o.emails.length ? 'Add at least one account email.' : ic.err || auCheck() || '';
       if (!msg && pack.web) msg = pack.bad.length ? t('Rename these files (use a-z, 0-9, space, . _ - ( ) only): {0}', pack.bad.slice(0, 5).join(', ')) :
         pack.list.length > 300 ? 'A tool can have at most 300 files.' : pack.size > 5.5 * 1024 * 1024 ? 'The tool folder is too big (5.5 MB at most, images count about 1.3×).' : '';
       else if (!msg) msg = !o.js.trim() ? 'The folder has no index.html or .js file.' :

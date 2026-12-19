@@ -91,7 +91,7 @@
 .tlo-lhead .field-lab{margin:0}
 .tlo-lang{display:inline-flex;gap:2px;padding:2px;border:1px solid var(--line);border-radius:999px}
 .tlo-lang button{position:relative;min-width:38px;padding:3px 10px;border:0;border-radius:999px;background:none;color:var(--muted);font:600 11px/1.4 inherit;letter-spacing:.06em;cursor:pointer}
-.tlo-lang button:hover{color:var(--fg)}
+.tlo-lang button:hover{color:var(--text)}
 .tlo-lang button.on{background:var(--lav-s);color:var(--lav-t)}
 .tlo-lang button i{display:none;position:absolute;top:3px;right:4px;width:5px;height:5px;border-radius:50%;background:var(--sky)}
 .tlo-lang button.has:not(.on) i{display:block}
@@ -103,3 +103,39 @@
 .tm-ok{color:var(--sky);font-size:.95em}
 .tm-by{display:block;margin-bottom:2px;color:var(--muted)}
 .tm-name .tm-by{display:inline;margin:0}
+
+/* #region [Readme] README của công cụ (Markdown, MarkdownService.js) */
+.tm-desc+.tm-readme{padding-top:14px;border-top:1px solid var(--line)}
+/* Tab Tổng quan / Thông tin trong khung chi tiết: gạch chân, nhẹ hơn tab chính */
+.tm-dtabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}
+.tm-dtabs button{margin-bottom:-1px;padding:6px 2px 9px;border:0;border-bottom:2px solid transparent;background:none;color:var(--muted);font:600 13px/1.4 inherit;cursor:pointer}
+.tm-dtabs button:hover{color:var(--text)}
+.tm-dtabs button.on{border-bottom-color:var(--lav);color:var(--text)}
+.tm-rd-msg{margin:0;color:var(--muted)}
+.md{color:var(--text);font-size:13.5px;line-height:1.65;overflow-wrap:anywhere}
+.md>:first-child{margin-top:0}
+.md>:last-child{margin-bottom:0}
+.md h1,.md h2,.md h3,.md h4,.md h5,.md h6{margin:1.2em 0 .5em;font-family:'Lora',Georgia,serif;font-weight:600;line-height:1.3}
+.md h1{font-size:1.5em}
+.md h2{font-size:1.3em;padding-bottom:.25em;border-bottom:1px solid var(--line)}
+.md h3{font-size:1.12em}
+.md h4,.md h5,.md h6{font-size:1em;color:var(--muted)}
+.md p,.md ul,.md ol,.md blockquote,.md pre,.md .md-table{margin:0 0 .9em}
+.md ul,.md ol{padding-left:1.5em}
+.md li+li{margin-top:.2em}
+.md li>ul,.md li>ol{margin:.2em 0 0}
+.md .md-task{list-style:none;margin-left:-1.3em}
+.md .md-task input{margin:0 .4em 0 0;vertical-align:-1px}
+.md a{color:var(--sky);text-decoration:none}
+.md a:hover{text-decoration:underline}
+.md code{padding:.1em .4em;border-radius:6px;background:var(--panel);font-family:'Cascadia Code',Consolas,monospace;font-size:.88em}
+.md pre{padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:auto}
+.md pre code{padding:0;background:none;font-size:12.5px;line-height:1.55}
+.md blockquote{padding:2px 0 2px 14px;border-left:3px solid var(--lav-s);color:var(--muted)}
+.md hr{height:1px;margin:1.2em 0;border:0;background:var(--line)}
+.md img{max-width:100%;max-height:360px;border-radius:8px;vertical-align:middle}
+.md .md-table{overflow:auto}
+.md table{border-collapse:collapse;min-width:50%}
+.md th,.md td{padding:6px 12px;border:1px solid var(--line);text-align:left}
+.md th{background:var(--panel);font-weight:600}
+/* #endregion */
