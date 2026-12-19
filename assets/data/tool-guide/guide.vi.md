@@ -31,7 +31,7 @@ Có thể thêm trang (`about.html`, `settings.html`): bấm link tới trang đ
 |---|---|---|
 | `id` | có | Id duy nhất, không đổi sau lần đăng đầu |
 | `version` | có | `chính.phụ.vá`; mỗi bản cập nhật phải cao hơn |
-| `template` | không | Phiên bản template đã dùng (`1.0.0`) |
+| `template` | không | Phiên bản template đã dùng (`1.0.1`) |
 | `name` | có | `{ "en": "…", "vi": "…" }`; một ngôn ngữ là đủ |
 | `desc` | không | Một dòng, cùng dạng với `name` |
 | `icon` | không | Lớp Font Awesome (`fa-solid fa-flask`) hoặc đường dẫn ảnh; tệp `icon.*` ở gốc được ưu tiên hơn lớp |
@@ -96,21 +96,32 @@ Tác giả do máy chủ đặt theo tài khoản của bạn. Ai được tải
 
 ## Cấu trúc đề xuất cho app.js
 
-```js
-(function(S, tool){
-  'use strict';
-  var t = tool.t, PREF = 'tool.' + tool.id;
+`js/app.js` được chia khối bằng các dòng chú thích lớn:
 
+- **DO NOT CHANGE** (đầu và cuối tệp): nối trang với Studio. Khối này cho bạn `S`, `tool`, `t`, `PREF`, `$`, `actions`, `render`, và tự nối nút bấm, đổi ngôn ngữ. Đừng sửa các dòng này.
+- **YOUR CODE IS HERE … END OF YOUR CODE**: mọi code của bạn viết giữa hai dòng này.
+
+```js
+// ==================== DO NOT CHANGE ====================
+(function(S, tool){
+  var t = tool.t, PREF = 'tool.' + tool.id, $ = …, actions = {}, render = …;
+// ================= END OF DO NOT CHANGE =================
+
+  // ==================== YOUR CODE IS HERE ====================
   //#region [State]   dữ liệu + đọc/lưu
-  //#region [View]    render() vẽ mọi thứ từ state
-  //#region [Actions] mỗi nút một hàm (data-act="…")
-  //#region [Boot]    tool.onLang(render); render();
+  //#region [View]    render = function(){ … } vẽ mọi thứ từ state
+  //#region [Actions] actions.ten = function(){ … } cho nút data-act="ten"
+  // ==================== END OF YOUR CODE ====================
+
+// ==================== DO NOT CHANGE ====================
+  // trình nghe click cho data-act, tool.onLang → render(), render() lần đầu
 })(window.Studio, window.tool);
+// ================= END OF DO NOT CHANGE =================
 ```
 
 - Để mọi thứ trong hàm: không tạo biến toàn cục.
-- Một hàm `render()` vẽ từ `state`, đổi ngôn ngữ hay theme đều dễ.
-- Một trình nghe click cho mọi nút `data-act`.
+- Gán `render` một lần; nó vẽ từ `state`, đổi ngôn ngữ hay theme đều dễ.
+- Thêm nút `data-act="ten"` trong `index.html` và hàm `actions.ten`: không cần tự thêm trình nghe.
 - Việc ghi đĩa, gọi mạng bọc trong `try { … } catch (e) { Studio.ui.toast(…, 'err') }`.
 
 ## Phiên bản template
@@ -119,6 +130,7 @@ Template có phiên bản riêng, ghi trong `tool.json` ở trường `template`
 
 | Template | Thay đổi |
 |---|---|
+| **1.0.1** | `js/app.js` đánh dấu khối **DO NOT CHANGE** và chỗ **YOUR CODE IS HERE**; `render`, `actions` có sẵn ở khối đầu |
 | **1.0.0** | Template đầu tiên: `tool.json`, `index.html`, `css/`, `js/app.js`, `lang/vi.json`, `icon.svg`, README |
 
 ## Trước khi đăng

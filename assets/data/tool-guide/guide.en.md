@@ -31,7 +31,7 @@ More pages are fine (`about.html`, `settings.html`): a link to them opens in the
 |---|---|---|
 | `id` | yes | Unique id, never changes after the first publish |
 | `version` | yes | `major.minor.patch`; every update must be higher |
-| `template` | no | Template version the tool was made from (`1.0.0`) |
+| `template` | no | Template version the tool was made from (`1.0.1`) |
 | `name` | yes | `{ "en": "…", "vi": "…" }`; one language is enough |
 | `desc` | no | One line, same shape as `name` |
 | `icon` | no | Font Awesome class (`fa-solid fa-flask`) or an image path; an `icon.*` file at the root wins over a class |
@@ -96,21 +96,32 @@ Project paths look like `creative/Triggers/main.lua` or `ui/MyUI/Triggers/main.l
 
 ## Recommended structure of app.js
 
-```js
-(function(S, tool){
-  'use strict';
-  var t = tool.t, PREF = 'tool.' + tool.id;
+`js/app.js` is split into blocks with big comment lines:
 
+- **DO NOT CHANGE** (top and bottom): connects the page to Studio. It gives you `S`, `tool`, `t`, `PREF`, `$`, `actions` and `render`, and wires the buttons and language changes. Leave these lines as they are.
+- **YOUR CODE IS HERE … END OF YOUR CODE**: everything of your own goes between these two lines.
+
+```js
+// ==================== DO NOT CHANGE ====================
+(function(S, tool){
+  var t = tool.t, PREF = 'tool.' + tool.id, $ = …, actions = {}, render = …;
+// ================= END OF DO NOT CHANGE =================
+
+  // ==================== YOUR CODE IS HERE ====================
   //#region [State]   data + load/save
-  //#region [View]    render() draws everything from state
-  //#region [Actions] one function per button (data-act="…")
-  //#region [Boot]    tool.onLang(render); render();
+  //#region [View]    render = function(){ … } draws everything from state
+  //#region [Actions] actions.name = function(){ … } for data-act="name"
+  // ==================== END OF YOUR CODE ====================
+
+// ==================== DO NOT CHANGE ====================
+  // click listener for data-act, tool.onLang → render(), first render()
 })(window.Studio, window.tool);
+// ================= END OF DO NOT CHANGE =================
 ```
 
 - Keep everything inside the function: no globals.
-- One `render()` that draws from `state`, so language and theme changes are easy.
-- One click listener for all `data-act` buttons.
+- Set `render` once; it draws from `state`, so language and theme changes are easy.
+- Add a button with `data-act="name"` in `index.html` and an `actions.name` function: no extra listeners needed.
 - Wrap disk and network work in `try { … } catch (e) { Studio.ui.toast(…, 'err') }`.
 
 ## Template versions
@@ -119,6 +130,7 @@ The template has its own version, written in `tool.json` as `template`. When the
 
 | Template | Changes |
 |---|---|
+| **1.0.1** | `js/app.js` marks the **DO NOT CHANGE** blocks and where **YOUR CODE IS HERE**; `render` and `actions` come from the top block |
 | **1.0.0** | First template: `tool.json`, `index.html`, `css/`, `js/app.js`, `lang/vi.json`, `icon.svg`, READMEs |
 
 ## Before you publish

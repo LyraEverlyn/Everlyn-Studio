@@ -1193,7 +1193,7 @@
     "Minify…": "Thu gọn…",
     "Reformat…": "Định dạng lại…",
     "Template & guide": "Template & hướng dẫn",
-    "Start a new tool and learn the tool API": "Bắt đầu công cụ mới và tìm hiểu API công cụ",
+    "Create your own tool and publish it to Studio": "Tạo công cụ của riêng bạn và đăng lên Studio",
     "Template v{0}": "Template v{0}",
     "Download template v{0}": "Tải template v{0}",
     "Could not load the guide.": "Không tải được hướng dẫn.",

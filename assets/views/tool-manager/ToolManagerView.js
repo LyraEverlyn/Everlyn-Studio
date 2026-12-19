@@ -186,7 +186,7 @@
       if (st.pub && st.pub !== GUIDE && !st.loading && st.list && !pv.some(function(r){ return r.id === st.pub; })) st.pub = '';
       body = '<div class="tm-cols"><div class="tm-card tm-list">' +
         '<button class="tm-row tm-new' + (!st.pub ? ' on' : '') + '" data-tm-pub=""><span class="tm-ic"><i class="fa-solid fa-plus"></i></span><span class="tm-txt"><span class="tm-name"><b>' + esc(t('New tool')) + '</b></span><small>' + esc(t('Publish a tool folder to the market')) + '</small></span></button>' +
-        '<button class="tm-row tm-guide' + (st.pub === GUIDE ? ' on' : '') + '" data-tm-pub="' + GUIDE + '"><span class="tm-ic"><i class="fa-solid fa-book-open"></i></span><span class="tm-txt"><span class="tm-name"><b>' + esc(t('Template & guide')) + '</b><em>v' + esc(S.toolKit.VERSION) + '</em></span><small>' + esc(t('Start a new tool and learn the tool API')) + '</small></span></button>' +
+        '<button class="tm-row tm-guide' + (st.pub === GUIDE ? ' on' : '') + '" data-tm-pub="' + GUIDE + '"><span class="tm-ic"><i class="fa-solid fa-book-open"></i></span><span class="tm-txt"><span class="tm-name"><b>' + esc(t('Template & guide')) + '</b><em>v' + esc(S.toolKit.VERSION) + '</em></span><small>' + esc(t('Create your own tool and publish it to Studio')) + '</small></span></button>' +
         '<p class="tm-sub">' + esc(t('On the market')) + '</p>' +
         pv.map(function(r){ return listRow(r).replace('class="tm-row' + (r.id === st.sel ? ' on' : ''), 'class="tm-row' + (r.id === st.pub ? ' on' : '')).replace('data-tm-id=', 'data-tm-pub='); }).join('') +
         '</div><div class="tm-card tm-detail tm-pub"></div></div>';
