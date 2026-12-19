@@ -40,7 +40,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
 <!-- Monaco loader (defer) phải đứng trước AppLoader để chạy trước mọi JS của Studio -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.52.2/min/vs/loader.min.js" defer></script>
-<script src="assets/AppLoader.js?v=20261219-01"></script>
+<script src="assets/AppLoader.js?v=20261219-02"></script>
 <!-- #endregion -->
 </head>
 <body class="on-start">
@@ -48,7 +48,7 @@
 <!-- #region [API gate] Màn hình load: kiểm tra bảo mật + mở phiên dữ liệu API (ApiSessionService.js) -->
 <div class="api-gate" id="apiGate" role="status" aria-live="polite">
   <div class="ag-card">
-    <span class="ag-logo"><i class="fa-solid fa-moon logo-fb"></i><canvas class="logo-cv" data-logo width="96" height="96" role="img" aria-label="Everlyn Studio logo"></canvas></span>
+    <span class="ag-logo"><img class="ag-icon" src="assets/img/app-icon.png" alt="Everlyn Studio" draggable="false"></span>
     <h1 class="ag-title" data-no-i18n>Everlyn Studio</h1>
     <p class="ag-msg">Loading Studio…</p>
     <div class="ag-ts" id="agTs"></div>
