@@ -145,10 +145,15 @@
   document.addEventListener('click', onClick);
   //#endregion
 
-  //#region [Publish] admin đăng / cập nhật công cụ: chọn CẢ THƯ MỤC công cụ (tool.json + .html + .css + .js)
+  //#region [Publish] admin đăng / cập nhật công cụ: chọn CẢ THƯ MỤC công cụ
   /**
-   * <summary>Thư mục công cụ:
-   *   tool.json  { id, version, name: {en, vi}, desc: {en, vi}, icon, roles: ["tester"], emails: [], scripts?: [...], styles?: [...] }
+   * <summary>Thư mục công cụ dạng web con (có index.html, hoặc tool.json "entry"): gửi NGUYÊN thư mục, mỗi tệp giữ đường dẫn
+   *   (chữ giữ nguyên, ảnh/phông thành data URL), chạy như một trang web trong tab (ToolFrameService.js).
+   *   tool.json  { id, version, name: {en, vi}, desc: {en, vi}, icon, roles: ["tester"], emails: [], entry?: "index.html" }
+   *   index.html trang đầu vào, có &lt;!DOCTYPE html&gt; như web thường; .css, .js, ảnh… gọi bằng đường dẫn tương đối
+   *   lang/vi.json chữ tiếng Việt riêng { "English": "Tiếng Việt" }
+   * Kiểu cũ (không có index.html):
+   *   tool.json  { …, scripts?: [...], styles?: [...] }
    *   *.js       nối lại theo "scripts" (không có thì theo tên tệp) → chạy như một tệp
    *   *.css      nối lại theo "styles" (không có thì theo tên tệp)
    *   *.html     giữ nguyên theo đường dẫn tương đối, công cụ lấy bằng Studio.tools.template(id, 'Tên.html', vars)
@@ -173,10 +178,19 @@
     if (Array.isArray(j.emails)) o.emails = j.emails.join(',');
     return o;
   }
-  /** <summary>Gom các tệp đã đọc thành gói { js, css, html, manifest, list }.</summary> */
+  var TEXT = /\.(html?|css|m?js|json|txt|md|svg|xml|csv|lua|map)$/i, FILE = /^[\w.\/ ()-]{1,160}$/;
+  /** <summary>Gom các tệp đã đọc thành gói: web { web, entry, files, manifest, list, size } hoặc kiểu cũ { js, css, html, manifest, list }.</summary> */
   function packFolder(files){
     var man = files['tool.json'] ? (function(){ try { return JSON.parse(files['tool.json']); } catch (e) { return { _bad: true }; } })() : null;
     var paths = Object.keys(files).sort();
+    var entry = man && !man._bad && typeof man.entry === 'string' && files[man.entry] != null ? man.entry : files['index.html'] != null ? 'index.html' : '';
+    if (entry) {
+      var web = {};
+      paths.forEach(function(p){ if (p !== 'tool.json') web[p] = files[p]; });
+      return { web: true, entry: entry, files: web, manifest: man, list: paths,
+        size: paths.reduce(function(n, p){ return n + files[p].length; }, 0),
+        bad: paths.filter(function(p){ return !FILE.test(p) || p.indexOf('..') >= 0; }) };
+    }
     function ordered(ext, list){
       var all = paths.filter(function(p){ return new RegExp('\\.' + ext + '$', 'i').test(p); });
       if (!Array.isArray(list)) return all;
@@ -186,7 +200,7 @@
     paths.filter(function(p){ return /\.html?$/i.test(p); }).forEach(function(p){ html[p] = files[p]; });
     return {
       manifest: man, js: js.map(function(p){ return '/* ' + p + ' */\n' + files[p]; }).join('\n;\n'), css: css.map(function(p){ return files[p]; }).join('\n'), html: html,
-      list: { js: js, css: css, html: Object.keys(html), json: man ? ['tool.json'] : [] },
+      list: [].concat(man ? ['tool.json'] : [], Object.keys(html), css, js),
       firstJs: js.length ? files[js[0]] : ''
     };
   }
@@ -195,7 +209,7 @@
     var html = '<div class="tlo-form">' +
       '<div class="tlo-folder" data-folder><input type="file" id="tpDir" webkitdirectory multiple hidden>' +
         '<span class="tlo-ic"><i class="fa-regular fa-folder-open"></i></span>' +
-        '<div class="tlo-txt"><b data-fname>' + esc(t('Choose the tool folder')) + '</b><small data-fsum>' + esc(t('tool.json + .html + .css + .js, like Studio’s own tools')) + '</small></div>' +
+        '<div class="tlo-txt"><b data-fname>' + esc(t('Choose the tool folder')) + '</b><small data-fsum>' + esc(t('index.html + .css + .js + images, like a small website')) + '</small></div>' +
         '<button type="button" class="btn btn-sm" data-pick><i class="fa-regular fa-folder-open"></i>' + esc(t('Choose folder…')) + '</button></div>' +
       '<div class="tlo-flist" data-flist hidden></div>' +
       '<div class="tlo-2">' +
@@ -234,24 +248,29 @@
         q('#tpIc').addEventListener('input', function(){ q('#tpIcPv').className = this.value.trim(); });
         q('[data-pick]').onclick = function(){ q('#tpDir').click(); };
         q('#tpDir').addEventListener('change', function(){
-          var list = [].filter.call(this.files, function(f){ return /\.(js|css|html?|json)$/i.test(f.name) && f.size < 1500000; });
+          // Bỏ tệp/thư mục ẩn (.git, .vscode…) và tệp quá lớn
+          var list = [].filter.call(this.files, function(f){ var rp = f.webkitRelativePath || f.name; return !/(^|\/)\./.test(rp) && !/(^|\/)node_modules\//.test(rp) && f.size < 3000000; });
           if (!list.length) return;
           var root = (list[0].webkitRelativePath || '').split('/')[0];
-          Promise.all(list.map(function(f){ return f.text().then(function(s){ return [(f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name, s]; }); })).then(function(pairs){
+          var read = function(f){
+            if (TEXT.test(f.name)) return f.text();
+            return new Promise(function(res, rej){ var r = new FileReader(); r.onload = function(){ res(r.result); }; r.onerror = rej; r.readAsDataURL(f); });
+          };
+          Promise.all(list.map(function(f){ return read(f).then(function(s){ return [(f.webkitRelativePath || f.name).split('/').slice(1).join('/') || f.name, s]; }); })).then(function(pairs){
             var files = {}; pairs.forEach(function(p){ files[p[0]] = p[1]; });
             pack = packFolder(files);
-            var size = pack.js.length + pack.css.length + Object.keys(pack.html).reduce(function(n, k){ return n + pack.html[k].length; }, 0);
+            var size = pack.web ? pack.size : pack.js.length + pack.css.length + Object.keys(pack.html).reduce(function(n, k){ return n + pack.html[k].length; }, 0);
             q('[data-folder]').classList.add('on');
             q('[data-fname]').textContent = root || t('Tool folder');
-            q('[data-fsum]').textContent = t('{0} JS · {1} CSS · {2} HTML · {3}', pack.list.js.length, pack.list.css.length, pack.list.html.length, kb(size)) + (pack.manifest ? '' : ' · ' + t('no tool.json'));
+            q('[data-fsum]').textContent = (pack.web ? t('Web page · {0} files · starts at {1} · {2}', pack.list.length, pack.entry, kb(size)) : t('Old style (no index.html) · {0} files · {1}', pack.list.length, kb(size))) + (pack.manifest ? '' : ' · ' + t('no tool.json'));
             var fl = q('[data-flist]');
             fl.hidden = false;
-            fl.innerHTML = [].concat(pack.list.json, pack.list.html, pack.list.css, pack.list.js).map(function(p){
-              var ic = /\.json$/.test(p) ? 'fa-solid fa-gear' : /\.html?$/.test(p) ? 'fa-brands fa-html5' : /\.css$/.test(p) ? 'fa-brands fa-css3-alt' : 'fa-brands fa-js';
+            fl.innerHTML = pack.list.map(function(p){
+              var ic = /\.json$/.test(p) ? 'fa-solid fa-gear' : /\.html?$/.test(p) ? 'fa-brands fa-html5' : /\.css$/.test(p) ? 'fa-brands fa-css3-alt' : /\.m?js$/.test(p) ? 'fa-brands fa-js' : /\.(png|jpe?g|gif|webp|svg|ico|bmp)$/i.test(p) ? 'fa-regular fa-image' : 'fa-regular fa-file';
               return '<span><i class="' + ic + '"></i>' + esc(p) + '</span>';
             }).join('');
             if (pack.manifest && pack.manifest._bad) S.ui.toast(t('tool.json is not valid JSON.'), 'err');
-            fill(pack.manifest && !pack.manifest._bad ? flatManifest(pack.manifest) : readHeader(pack.firstJs));
+            fill(pack.manifest && !pack.manifest._bad ? flatManifest(pack.manifest) : pack.web ? {} : readHeader(pack.firstJs));
           });
         });
       },
@@ -261,10 +280,15 @@
           id: v('#tpId'), version: v('#tpVer'), icon: v('#tpIc'),
           name: { en: v('#tpNe'), vi: v('#tpNv') }, desc: { en: v('#tpDe'), vi: v('#tpDv') },
           roles: [d.querySelector('#tpRt').checked && 'tester', d.querySelector('#tpRu').checked && 'user'].filter(Boolean),
-          emails: v('#tpEm').split(/[\s,;]+/).filter(Boolean), js: pack ? pack.js : '', css: pack ? pack.css : '', html: pack ? pack.html : {}
+          emails: v('#tpEm').split(/[\s,;]+/).filter(Boolean)
         };
-        var msg = !pack ? 'Choose the tool folder.' : !o.js.trim() ? 'The folder has no .js file.' : !/^[a-z0-9][a-z0-9-]{1,39}$/.test(o.id) ? 'The id must be 2–40 characters: a-z, 0-9 and -.' :
-          !/^\d+\.\d+\.\d+$/.test(o.version) ? 'The version must look like 1.0.0.' : !o.name.en && !o.name.vi ? 'Give the tool a name.' :
+        if (pack && pack.web) { o.entry = pack.entry; o.files = pack.files; }
+        else { o.js = pack ? pack.js : ''; o.css = pack ? pack.css : ''; o.html = pack ? pack.html : {}; }
+        var msg = !pack ? 'Choose the tool folder.' : !/^[a-z0-9][a-z0-9-]{1,39}$/.test(o.id) ? 'The id must be 2–40 characters: a-z, 0-9 and -.' :
+          !/^\d+\.\d+\.\d+$/.test(o.version) ? 'The version must look like 1.0.0.' : !o.name.en && !o.name.vi ? 'Give the tool a name.' : '';
+        if (!msg && pack.web) msg = pack.bad.length ? t('Rename these files (use a-z, 0-9, space, . _ - ( ) only): {0}', pack.bad.slice(0, 5).join(', ')) :
+          pack.list.length > 300 ? 'A tool can have at most 300 files.' : pack.size > 5.5 * 1024 * 1024 ? 'The tool folder is too big (5.5 MB at most, images count about 1.3×).' : '';
+        else if (!msg) msg = !o.js.trim() ? 'The folder has no index.html or .js file.' :
           o.js.indexOf("'" + o.id + "'") < 0 && o.js.indexOf('"' + o.id + '"') < 0 ? t('tool.js never mentions the id “{0}”. It must call Studio.tools.register({ id: \'{0}\', … }).', o.id) : '';
         if (msg) { er.textContent = t(msg); er.hidden = false; return false; }
         S.toolHub.publish(o).then(function(){ S.ui.toast(t('Published “{0}” v{1}.', o.id, o.version), 'ok'); openOptions(); loadList(); },

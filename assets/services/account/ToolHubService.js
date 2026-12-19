@@ -5,8 +5,10 @@
  * - "Tải công cụ" = lưu nguyên gói ĐÃ MÃ HOÁ vào IndexedDB 'everlyn-tools' (không phải thư mục dự án). Khoá không lưu trên máy:
  *   mỗi lần mở Studio (đã đăng nhập) POST /tools/keys → Worker chỉ trả khoá cho công cụ còn quyền → giải mã trong bộ nhớ rồi chạy.
  *   Hết quyền (Worker trả lời nhưng không có khoá) thì gói bị xoá. Mạng lỗi thì giữ gói, lần sau thử lại.
- * - Gói = cả thư mục công cụ: mọi .js nối lại, mọi .css nối lại, các .html giữ theo tên tệp (S.tools.html / S.tools.template).
- * - Chạy: CSS vào &lt;style data-tool&gt;, JS qua Blob URL. Mã công cụ tự đăng ký vào menu Tools bằng
+ * - Gói web (mặc định): cả thư mục công cụ như một trang web con (index.html + .css, .js, ảnh…), chạy trong iframe ở một tab
+ *   (ToolFrameService.js). Menu Tools tự có dòng mở tab, không cần đăng ký.
+ * - Gói kiểu cũ: mọi .js nối lại, mọi .css nối lại, các .html giữ theo tên tệp (S.tools.html / S.tools.template);
+ *   CSS vào &lt;style data-tool&gt;, JS qua Blob URL, mã tự đăng ký menu bằng
  *   Studio.tools.register({ id, label: 'Tên' | { en, vi }, icon: 'fa-solid fa-…', run: function(){…} }).
  * - Đăng xuất: xoá mọi gói trên máy, gỡ công cụ khỏi menu + CSS; JS đã chạy chỉ hết hẳn khi tải lại trang.
  * © Lyra Everlyn. Code theo giấy phép MIT.
@@ -59,6 +61,7 @@
         var o = registry.filter(function(x){ return x.id === id; })[0], m = loaded[id] || {}, info = m.info || {};
         var l = pick(o && o.label, pick(info.name, id)), icon = (o && o.icon) || info.icon || 'fa-solid fa-puzzle-piece';
         return { label: l, icon: icon, run: function(){
+          if (m.web) return S.toolFrame.open(id);
           if (m.error) return S.ui.toast(t('The tool “{0}” could not start: {1}', l, m.error), 'err');
           if (!o) return S.ui.toast(t('The tool “{0}” has no action. Its code must call Studio.tools.register({ id: \'{1}\', run }).', l, id), 'err');
           try { o.run(); } catch (e) { console.error(e); S.ui.toast(t('The tool “{0}” hit an error: {1}', l, e.message), 'err'); }
@@ -120,6 +123,12 @@
 
   function execute(o, info){
     unload(o.id);
+    if (o.entry && o.files) { // web con: không chạy gì trong trang chính, chỉ đăng ký tab
+      loaded[o.id] = { version: o.version, info: info || { id: o.id, version: o.version }, web: true };
+      S.toolFrame.register(o.id, o, loaded[o.id].info);
+      emit();
+      return;
+    }
     htmlOf[o.id] = o.html || {};
     if (o.css) {
       var st = document.createElement('style');
@@ -136,6 +145,7 @@
   }
 
   function unload(id){
+    S.toolFrame.unregister(id);
     document.querySelectorAll('style[data-tool="' + id + '"]').forEach(function(el){ el.remove(); });
     registry = registry.filter(function(x){ return x.id !== id; });
     delete loaded[id];
