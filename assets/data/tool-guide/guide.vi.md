@@ -140,7 +140,7 @@ Công cụ là một trang web độc lập. Nó phải chạy và nhìn đúng 
 
 ## Phiên bản template
 
-Template có phiên bản riêng, ghi trong `tool.json` ở trường `template`. Studio luôn giữ bản ngay trước bản mới nhất để dự phòng: nút **Bản trước** cạnh **Tải template**. Khi hướng dẫn hoặc template đổi điều quan trọng, phiên bản tăng lên và thay đổi được ghi ở bảng dưới, để bạn biết cần sửa gì ở công cụ cũ.
+Template có phiên bản riêng, ghi trong `tool.json` ở trường `template`. Khi hướng dẫn hoặc template đổi điều quan trọng, phiên bản tăng lên và thay đổi được ghi ở bảng dưới, để bạn biết cần sửa gì ở công cụ cũ.
 
 | Template | Thay đổi |
 |---|---|

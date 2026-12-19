@@ -140,7 +140,7 @@ Project paths look like `creative/Triggers/main.lua` or `ui/MyUI/Triggers/main.l
 
 ## Template versions
 
-The template has its own version, written in `tool.json` as `template`. Studio always keeps the version before the latest as a backup: **Previous** next to **Download template**. When the guide or the template changes in a way that matters, its version goes up and the change is listed below, so you can see what to update in an older tool.
+The template has its own version, written in `tool.json` as `template`. When the guide or the template changes in a way that matters, its version goes up and the change is listed below, so you can see what to update in an older tool.
 
 | Template | Changes |
 |---|---|

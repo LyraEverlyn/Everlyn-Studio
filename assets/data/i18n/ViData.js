@@ -1205,8 +1205,6 @@
     "Minify…": "Thu gọn…",
     "Reformat…": "Định dạng lại…",
     "Template & guide": "Template & hướng dẫn",
-    "Backup: the template version before the latest one": "Dự phòng: bản template ngay trước bản mới nhất",
-    "Previous v{0}": "Bản trước v{0}",
     "Create your own tool and publish it to Studio": "Tạo công cụ của riêng bạn và đăng lên Studio",
     "Template v{0}": "Template v{0}",
     "Download template v{0}": "Tải template v{0}",
