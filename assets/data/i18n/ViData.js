@@ -1158,6 +1158,8 @@
     "Fades from the cursor color into the keyword color": "Chuyển từ màu con trỏ sang màu từ khóa",
     "Halo": "Quầng sáng",
     "A bright core inside a see-through glass bar": "Lõi sáng nằm trong thanh kính trong suốt",
+    "Skin pictures": "Ảnh skin",
+    "in Insert ID, beside every skin": "trong Chèn ID, cạnh mỗi skin",
     "Cursor skins": "Skin con trỏ",
     "7 looks, blink styles, gliding cursor": "7 kiểu, kiểu nháy, lướt mượt",
     "Version number": "Số phiên bản",

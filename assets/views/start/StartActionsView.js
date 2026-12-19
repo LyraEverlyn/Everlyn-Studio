@@ -548,8 +548,7 @@
   // (và APP_VERSION trong AppLoader.js). Chuỗi có <b> là HTML tin cậy của chính Studio, bản dịch ở data/i18n/ViData.js.
   // Mẫu B (người dùng chọn 18/12): mục mới = [icon, tên, tóm tắt]; nhóm = [icon, tên, tóm tắt một dòng, [chi tiết mở bằng Xem thêm]]
   var NEW_ITEMS = [
-    ['fa-solid fa-i-cursor', 'Cursor skins', '7 looks, blink styles, gliding cursor'],
-    ['fa-solid fa-moon', 'Version number', 'in the corner of Get started']
+    ['fa-solid fa-shirt', 'Skin pictures', 'in Insert ID, beside every skin']
   ];
   var ALL_ITEMS = [
     ['fa-solid fa-wand-magic-sparkles', 'Code smarts', 'API suggestions, go to definition, rename', [
