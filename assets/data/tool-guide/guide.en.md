@@ -53,7 +53,7 @@ A tool is an independent website. It must work and look right **without Studio**
 
 - **Bring all of your own style.** Link your fonts, Font Awesome and `css/base.css` in `index.html`; never count on styles that Studio adds.
 - **Colors** are variables declared in `base.css` (`--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`…). They are written as `:where(:root){…}`, so inside Studio the user's theme wins and the tool follows every theme; on its own it uses the defaults. Use these variables instead of fixed colors.
-- **`js/standalone.js`** must be loaded right before `app.js`. Inside Studio it does nothing. On its own it:
+- **`js/standalone.js`** must be loaded right before `app.js`. Studio always keeps a backup copy: the **standalone.js** button next to **Download template** (for an older tool, or to replace a broken copy). Inside Studio it does nothing. On its own it:
   - shows `[[English text]]` in English, or in Vietnamese from `lang/vi.json` when the browser language is Vietnamese (needs a local server; a page opened as `file://` may stay in English);
   - gives a small `Studio`: `prefs` (kept in localStorage), `ui.toast`, `ui.esc`, `ui.confirm`, `ui.prompt`;
   - answers "nothing" for what only Studio has: `Studio.editors.workspace()` → `null`, `Studio.auth.user()` → `null`, `tool.file()` → `null`. `Studio.standalone` is `true`.

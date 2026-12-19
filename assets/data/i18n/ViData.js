@@ -1205,6 +1205,7 @@
     "Minify…": "Thu gọn…",
     "Reformat…": "Định dạng lại…",
     "Template & guide": "Template & hướng dẫn",
+    "Backup copy of js/standalone.js: put it in an older tool, or replace a broken one": "Bản dự phòng của js/standalone.js: chép vào công cụ cũ, hoặc thay bản bị hỏng",
     "Create your own tool and publish it to Studio": "Tạo công cụ của riêng bạn và đăng lên Studio",
     "Template v{0}": "Template v{0}",
     "Download template v{0}": "Tải template v{0}",

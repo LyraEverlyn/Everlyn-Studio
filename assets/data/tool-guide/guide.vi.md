@@ -53,7 +53,7 @@ Công cụ là một trang web độc lập. Nó phải chạy và nhìn đúng 
 
 - **Tự mang toàn bộ kiểu.** Tự nạp phông, Font Awesome và `css/base.css` trong `index.html`; đừng dựa vào kiểu Studio chèn vào.
 - **Màu** là các biến khai báo trong `base.css` (`--page`, `--surface`, `--panel`, `--row`, `--line`, `--text`, `--muted`, `--faint`, `--lav`, `--sky`, `--rose`, `--gold`…). Chúng viết dạng `:where(:root){…}`, nên trong Studio màu theme của người dùng thắng và công cụ đổi theo mọi theme; mở riêng thì dùng màu mặc định. Dùng các biến này thay cho màu cố định.
-- **`js/standalone.js`** phải nạp ngay trước `app.js`. Trong Studio nó không làm gì. Khi mở riêng nó:
+- **`js/standalone.js`** phải nạp ngay trước `app.js`. Studio luôn giữ một bản dự phòng: nút **standalone.js** cạnh **Tải template** (cho công cụ cũ, hoặc thay bản bị hỏng). Trong Studio nó không làm gì. Khi mở riêng nó:
   - hiện `[[English text]]` bằng tiếng Anh, hoặc tiếng Việt từ `lang/vi.json` khi trình duyệt dùng tiếng Việt (cần server cục bộ; trang mở bằng `file://` có thể vẫn là tiếng Anh);
   - cho một `Studio` thu nhỏ: `prefs` (lưu ở localStorage), `ui.toast`, `ui.esc`, `ui.confirm`, `ui.prompt`;
   - trả về "không có" cho những gì chỉ Studio có: `Studio.editors.workspace()` → `null`, `Studio.auth.user()` → `null`, `tool.file()` → `null`. `Studio.standalone` là `true`.

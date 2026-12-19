@@ -57,6 +57,16 @@
       var l = lang || S.i18n.lang();
       return get('tool-guide/guide.' + l + '.md').catch(function(e){ if (l === 'en') throw e; return get('tool-guide/guide.en.md'); });
     },
+    /** <summary>Tải riêng js/standalone.js của template hiện tại (bản dự phòng Studio luôn giữ, để chép vào công cụ cũ hoặc thay bản hỏng).</summary> */
+    standalone: function(){
+      return get('template/js/standalone.js', true).then(function(b){
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob([b], { type: 'text/javascript' })); a.download = 'standalone.js';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function(){ URL.revokeObjectURL(a.href); }, 4000);
+        return 'standalone.js';
+      });
+    },
     /** <summary>Tải template: đóng zip "everlyn-tool-template-&lt;VERSION&gt;.zip" (thư mục my-tool/ bên trong) và lưu về máy.</summary> */
     download: function(){
       return Promise.all(FILES.map(function(p){ return get('template/' + p, true).then(function(b){ return { name: 'my-tool/' + p, data: new Uint8Array(b) }; }); }))
