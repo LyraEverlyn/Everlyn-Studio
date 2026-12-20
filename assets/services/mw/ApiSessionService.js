@@ -8,6 +8,9 @@
  * - fetch(list): tải nhiều fragment một lần (/api/batch, tối đa 16 mỗi lần), giải mã AES-GCM (AAD = "lang/fragment"), trả JSON.
  *   Dữ liệu chỉ nằm trong bộ nhớ, không ghi localStorage / IndexedDB. Phiên hết hạn thì tự xin phiên mới (Turnstile lại) một lần.
  * - deviceId ngẫu nhiên lưu ở localStorage (chỉ là mã thiết bị, không phải dữ liệu API).
+ * - Dùng lại phiên khi tải lại trang: token + CryptoKey (non-extractable) lưu trong IndexedDB 'everlyn-api' đến gần hết hạn.
+ *   Lần vào sau chỉ cần GET /api/manifest, không chạy Turnstile (nhanh hơn và ít lỗi hơn). Worker không nhận phiên cũ
+ *   (401/403) thì xoá và xin phiên mới như thường. Không lưu dữ liệu API, chỉ lưu phiên.
  * © Lyra Everlyn. Code theo giấy phép MIT; dữ liệu API bảo lưu mọi quyền.
  * </summary>
  */
@@ -20,6 +23,8 @@
   var TURNSTILE_JS = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
   var DEVICE_LS = 'everlyn.device';
   var MAX_BATCH = 16, TIMEOUT = 30000, TS_TRIES = 3;
+  /** <summary>Phiên đã lưu chỉ dùng lại khi còn hơn REUSE_MIN ms trước khi hết hạn.</summary> */
+  var REUSE_MIN = 10 * 60 * 1000, CACHE_DB = 'everlyn-api', CACHE_ID = 'session';
   //#endregion
 
   var t = S.i18n.t, te = new TextEncoder(), td = new TextDecoder();
@@ -66,8 +71,45 @@
   function jsonOf(r){ return r.json().catch(function(){ return {}; }); }
   //#endregion
 
+  //#region [Session cache] IndexedDB: { token, key: CryptoKey, lang, exp, maxFragments }
+  var dbP = null;
+  /** <summary>Mở DB lưu phiên (lỗi / trình duyệt chặn → null, coi như không có cache).</summary> */
+  function cacheDb(){
+    return dbP || (dbP = new Promise(function(res){
+      try {
+        var r = indexedDB.open(CACHE_DB, 1);
+        r.onupgradeneeded = function(){ r.result.createObjectStore('kv'); };
+        r.onsuccess = function(){ res(r.result); };
+        r.onerror = r.onblocked = function(){ res(null); };
+      } catch (e) { res(null); }
+    }));
+  }
+  function cacheOp(mode, fn){
+    return cacheDb().then(function(db){
+      if (!db) return null;
+      return new Promise(function(res){
+        try {
+          var q = fn(db.transaction('kv', mode).objectStore('kv'));
+          q.onsuccess = function(){ res(q.result || null); };
+          q.onerror = function(){ res(null); };
+        } catch (e) { res(null); }
+      });
+    });
+  }
+  /** <summary>Phiên đã lưu còn dùng được cho ngôn ngữ lang (null = không có).</summary> */
+  function cacheGet(lang){
+    return cacheOp('readonly', function(st){ return st.get(CACHE_ID); }).then(function(c){
+      return c && c.token && c.key && c.lang === lang && c.exp - Date.now() > REUSE_MIN ? c : null;
+    });
+  }
+  function cacheSet(s){ return cacheOp('readwrite', function(st){ return st.put(s, CACHE_ID); }); }
+  function cacheDrop(){ return cacheOp('readwrite', function(st){ return st.delete(CACHE_ID); }); }
+  //#endregion
+
   //#region [Turnstile]
   var tsP = null, widget = null;
+  /** <summary>Huỷ lần lấy token đang chạy (người dùng bấm vào app không chờ). null = không có lần nào đang chạy.</summary> */
+  var cancelTs = null;
   function turnstileLib(){
     return tsP || (tsP = new Promise(function(res, rej){
       if (window.turnstile) return res(window.turnstile);
@@ -94,14 +136,15 @@
         var timer = 0, fails = 0;
         function arm(){ clearTimeout(timer); timer = setTimeout(function(){ done(); rej(err('turnstile_timeout')); }, TIMEOUT); }
         arm();
-        function done(){ clearTimeout(timer); box.classList.remove('ask'); setTimeout(function(){ if (widget != null) { try { ts.remove(widget); } catch (e) {} widget = null; } }, 0); }
+        cancelTs = function(){ done(); rej(err('skipped')); };
+        function done(){ cancelTs = null; clearTimeout(timer); box.classList.remove('ask'); setTimeout(function(){ if (widget != null) { try { ts.remove(widget); } catch (e) {} widget = null; } }, 0); }
         // Widget Managed + appearance interaction-only: thường tự qua, không hiện gì; chỉ khi Cloudflare chưa chắc
         // mới hiện ô "Tôi là người" để bấm. Lúc đó chờ người dùng, không tính hết giờ.
         widget = ts.render(box, {
           sitekey: SITE_KEY, action: 'session', 'refresh-expired': 'never', appearance: 'interaction-only', retry: 'never',
           language: S.settings && S.settings.get('uiLang') === 'vi' ? 'vi' : 'en',
           'before-interactive-callback': function(){
-            clearTimeout(timer); box.classList.add('ask');
+            clearTimeout(timer); box.classList.add('ask'); asking = true;
             if (onGate) { var m = document.querySelector('#apiGate .ag-msg'); if (m) m.textContent = t('Tick the box below to continue.'); var sp = document.querySelector('#apiGate .ag-spin'); if (sp) sp.hidden = true; }
             else S.ui.toast(t('Tick the box to keep the Mini World docs loading.'));
           },
@@ -140,6 +183,7 @@
         return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['decrypt']).then(function(key){
           raw.fill(0);
           sess = { token: j.token, key: key, lang: j.lang, exp: j.exp * 1000, maxFragments: j.maxFragments };
+          cacheSet(sess);
           cooldown = { lang: j.lang, until: Math.max(cooldown.lang === j.lang ? cooldown.until : 0, 0) };
           return sess;
         });
@@ -161,26 +205,46 @@
   function start(){
     if (startP) return startP;
     gate('busy');
-    startP = open(docLang()).catch(function(e){
-      if (e.code !== 'lang_cooldown' || !e.lang || e.lang === docLang()) throw e;
-      if (S.settings) S.settings.set('docsLang', e.lang);
-      S.ui.toast(t('Docs language stays {0} for {1} more. You can switch again after that.', e.lang === 'vi' ? 'Tiếng Việt' : 'English', clock(e.retryAfter)));
-      return open(e.lang);
-    }).then(loadManifest).then(function(){
+    startP = resume(docLang()).then(function(ok){
+      if (ok) return;
+      return open(docLang()).catch(function(e){
+        if (e.code !== 'lang_cooldown' || !e.lang || e.lang === docLang()) throw e;
+        if (S.settings) S.settings.set('docsLang', e.lang);
+        S.ui.toast(t('Docs language stays {0} for {1} more. You can switch again after that.', e.lang === 'vi' ? 'Tiếng Việt' : 'English', clock(e.retryAfter)));
+        return resume(e.lang).then(function(ok2){ if (!ok2) return open(e.lang); });
+      }).then(loadManifest);
+    }).then(function(){
       lastError = null; gate(null); return api;
     }, function(e){
       startP = null; sess = null; lastError = e;
       console.warn('[api-session]', e && (e.code || e.message));
-      gate('fail', e);
+      if (!(e && e.code === 'skipped')) gate('fail', e); // bỏ qua màn hình load: lần mở dự án sau sẽ thử lại, ô kiểm tra hiện ở góc
       throw e;
     });
     return startP;
   }
 
+  /**
+   * <summary>Dùng lại phiên đã lưu của ngôn ngữ lang: nạp manifest bằng token cũ. Được → true (đã có manifest);
+   * không có phiên / Worker từ chối → false (đã xoá phiên lưu). Lỗi mạng thì ném ra như bình thường.</summary>
+   */
+  function resume(lang){
+    return cacheGet(lang).then(function(c){
+      if (!c) return false;
+      sess = c;
+      return loadManifest().then(function(){ return true; }, function(e){
+        sess = null;
+        if (e && (e.status === 401 || e.status === 403)) { return cacheDrop().then(function(){ return false; }); }
+        // lỗi mạng / Worker tạm hỏng: thử phiên mới luôn, không bắt người dùng chờ lại
+        return false;
+      });
+    });
+  }
+
   /** <summary>Phiên hết hạn / Worker không nhận token: xin phiên mới cùng ngôn ngữ (một lần).</summary> */
   function renew(){
     var lang = sess ? sess.lang : docLang();
-    sess = null; startP = null;
+    sess = null; startP = null; cacheDrop();
     return (startP = open(lang).then(loadManifest).then(function(){ return api; }, function(e){ startP = null; throw e; }));
   }
   //#endregion
@@ -258,11 +322,14 @@
     return t('Could not load the Mini World docs. Check your connection and try again.') + (c ? ' (' + c + ')' : '');
   }
 
-  var gateDone = false;
+  var gateDone = false, asking = false, slowTimer = 0;
+  /** <summary>Chờ quá SLOW ms mà chưa xong (và không phải đang chờ bấm ô kiểm tra): hiện nút vào app không chờ.</summary> */
+  var SLOW = 8000;
   /** <summary>mode: 'busy' (đang kết nối), 'fail' (lỗi + nút), null (ẩn hẳn).</summary> */
   function gate(mode, e){
     var g = document.getElementById('apiGate');
     if (!g) return;
+    clearTimeout(slowTimer);
     if (!mode) { gateDone = true; g.classList.add('out'); setTimeout(function(){ g.hidden = true; }, 260); return; }
     if (gateDone) { // đã vào app: lỗi về sau chỉ báo bằng toast
       if (mode === 'fail') S.ui.toast(message(e), 'err');
@@ -272,14 +339,26 @@
     g.querySelector('.ag-msg').textContent = mode === 'busy' ? t('Loading Studio…') : message(e);
     g.querySelector('.ag-spin').hidden = mode !== 'busy';
     g.querySelector('.ag-btns').hidden = mode !== 'fail';
+    g.querySelector('[data-ag=retry]').hidden = false;
     g.classList.toggle('fail', mode === 'fail');
+    if (mode === 'busy') {
+      asking = false;
+      slowTimer = setTimeout(function(){
+        if (gateDone || asking || g.classList.contains('fail')) return;
+        g.querySelector('[data-ag=retry]').hidden = true;
+        g.querySelector('.ag-btns').hidden = false;
+      }, SLOW);
+    }
   }
 
   function wireGate(){
     var g = document.getElementById('apiGate');
     if (!g) return;
     g.querySelector('[data-ag=retry]').onclick = function(){ start().catch(function(){}); };
-    g.querySelector('[data-ag=skip]').onclick = function(){ gate(null); };
+    g.querySelector('[data-ag=skip]').onclick = function(){
+      var c = cancelTs; gate(null);
+      if (c) c(); // đang chờ Turnstile trên màn hình load: huỷ, lần sau làm lại với ô ở góc
+    };
   }
   //#endregion
 
