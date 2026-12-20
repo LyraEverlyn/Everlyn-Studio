@@ -17,7 +17,7 @@
 .ag-msg{margin:0;min-height:1.5em;color:var(--muted);line-height:1.5}
 .api-gate.fail .ag-msg{color:var(--text)}
 .ag-spin{color:var(--lav);font-size:20px}
-.ag-spin[hidden],.ag-btns[hidden]{display:none}
+.ag-spin[hidden],.ag-btns[hidden],.ag-btns [hidden]{display:none}
 .ag-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
 .ag-ts{display:flex;justify-content:center;min-height:0}
 .ag-ts:empty{display:none}
